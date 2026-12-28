@@ -6,6 +6,8 @@ import { type FlatSidebarConversations, flattenSidebarConversations } from "../s
 interface UseFlatSidebarConversationsArgs {
 	/** 平铺且来源为普通对话时才合并项目会话；Claw 只有自己的记录。 */
 	enabled: boolean;
+	/** 需要全部项目的会话（平铺，或正按标签筛选）；没展开过的项目据此补读。 */
+	loadAll: boolean;
 	defaultSessions: readonly SidebarConversationInfo[];
 	/** 当前工作空间可见的用户项目。 */
 	projects: readonly Project[];
@@ -20,6 +22,7 @@ interface UseFlatSidebarConversationsArgs {
  */
 export function useFlatSidebarConversations({
 	enabled,
+	loadAll,
 	defaultSessions,
 	projects,
 	projectSessions,
@@ -29,7 +32,7 @@ export function useFlatSidebarConversations({
 	// 每个项目在一次平铺期间只主动读取一次；读取失败不在 effect 里反复重试。
 	const requestedRef = useRef(new Set<string>());
 	useEffect(() => {
-		if (!enabled) {
+		if (!loadAll) {
 			requestedRef.current.clear();
 			return;
 		}
@@ -38,7 +41,7 @@ export function useFlatSidebarConversations({
 			requestedRef.current.add(cwd);
 			void loadSessions(cwd, true);
 		}
-	}, [enabled, loadSessions, projects, sessionsMap]);
+	}, [loadAll, loadSessions, projects, sessionsMap]);
 
 	return useMemo(
 		() =>

@@ -100,7 +100,6 @@ it("reorders rows by dragging and edits a workspace from the row actions", () =>
 	const work = screen.getByText("Work").closest<HTMLElement>("[draggable]");
 	const personal = screen.getByText("Personal").closest<HTMLElement>("[draggable]");
 	expect(work?.querySelector('[class*="grip-vertical"]')).not.toBeNull();
-	expect(work?.querySelector(".bg-primary.rounded-full")).not.toBeNull();
 	expect(screen.queryByRole("button", { name: /Move Work (up|down)/ })).toBeNull();
 
 	const data = new Map<string, string>();

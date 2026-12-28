@@ -1,5 +1,5 @@
 import { Dialog } from "radix-ui";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 import { ButtonGroup, ButtonGroupItem, cn } from "@vetta-org/ui";
 import { StageDialogContent } from "../shared/StageDialogContent";
 import { SettingSection, settingRowDividerClass, type SettingSectionMeta } from "./SettingChrome";
@@ -13,7 +13,6 @@ export interface SpacesFeatureView {
 export interface SpacesSettingsViewItem {
 	readonly id: string;
 	readonly name: string;
-	readonly icon: ReactNode;
 }
 
 export interface SpacesSettingsViewLabels {
@@ -23,7 +22,7 @@ export interface SpacesSettingsViewLabels {
 	readonly close: string;
 	readonly edit: (name: string) => string;
 	readonly remove: (name: string) => string;
-	/** 主工作空间固定存在，只有名称与图标，没有移动、编辑和移除动作。 */
+	/** 主工作空间固定存在，只有名称，没有移动、编辑和移除动作。 */
 	readonly main: SpacesSettingsViewItem;
 }
 
@@ -39,14 +38,6 @@ export interface SpacesSettingsViewProps {
 	readonly onEdit: (id: string) => void;
 	readonly onRemove: (id: string) => void;
 	readonly onReorder: (sourceId: string, targetId: string) => void;
-}
-
-function SpaceIconBadge({ children }: { children: ReactNode }): JSX.Element {
-	return (
-		<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-			{children}
-		</span>
-	);
 }
 
 /**
@@ -100,8 +91,7 @@ export function SpacesSettingsView({
 
 			<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
 				<SettingSection section={section} title={null}>
-					<div className={cn("relative flex items-center gap-3 px-4 py-3.5", settingRowDividerClass)}>
-						<SpaceIconBadge>{labels.main.icon}</SpaceIconBadge>
+					<div className={cn("relative flex items-center gap-2 py-3.5 pr-4 pl-10", settingRowDividerClass)}>
 						<div className="min-w-0 flex-1 text-[13px] font-medium text-foreground">{labels.main.name}</div>
 					</div>
 					{spaces.map((space) => (
@@ -120,7 +110,6 @@ export function SpacesSettingsView({
 								aria-hidden="true"
 								className="icon-[tabler--grip-vertical] size-4 shrink-0 cursor-grab text-muted-foreground/60"
 							/>
-							<SpaceIconBadge>{space.icon}</SpaceIconBadge>
 							<div className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{space.name}</div>
 							<ButtonGroup blur={false} shape="square" variant="flat">
 								<ButtonGroupItem

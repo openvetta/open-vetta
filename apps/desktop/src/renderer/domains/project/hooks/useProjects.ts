@@ -21,6 +21,7 @@ import {
 	sessionsMapAtom,
 } from "@shared/store/atoms";
 import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
+import { sidebarHiddenProjectsAtom } from "@shared/store/sidebar-sections";
 import { assignSpace, selectSpace, spaceOf, spacesAtom } from "@shared/store/spaces";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
@@ -371,23 +372,34 @@ export function useProjectActions() {
 		[store, collapseProject, expandProject],
 	);
 
+	/** 项目离开列表时清掉它的「过滤」记录，否则以后再添加回来会看不见。 */
+	const showInSidebar = useCallback(
+		(cwd: string) => {
+			const hidden = new Set(store.get(sidebarHiddenProjectsAtom));
+			if (hidden.delete(cwd)) store.set(sidebarHiddenProjectsAtom, hidden);
+		},
+		[store],
+	);
+
 	const removeProject = useCallback(
 		async (cwd: string) => {
 			// 默认「对话」项目不允许从列表中移除。
 			if (cwd === store.get(defaultConversationCwdAtom)) return;
 			await window.vetta.project.remove(cwd);
+			showInSidebar(cwd);
 			await refreshProjects();
 		},
-		[refreshProjects, store],
+		[refreshProjects, showInSidebar, store],
 	);
 
 	const archiveProject = useCallback(
 		async (cwd: string) => {
 			if (cwd === store.get(defaultConversationCwdAtom)) return;
 			await window.vetta.project.archive(cwd);
+			showInSidebar(cwd);
 			await refreshProjects();
 		},
-		[refreshProjects, store],
+		[refreshProjects, showInSidebar, store],
 	);
 
 	const unarchiveProject = useCallback(

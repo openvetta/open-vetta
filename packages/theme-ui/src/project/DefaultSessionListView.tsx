@@ -34,6 +34,8 @@ export interface DefaultSessionListViewProps<T extends DefaultSessionListViewIte
 	onEmptyAction?: () => void;
 	onToggleShowAll: () => void;
 	renderSession: (session: T) => ReactNode;
+	/** 长列表虚拟滚动的初始估高；行布局比默认的单行高时传入。 */
+	rowHeight?: number;
 	scrollParent: HTMLElement | null;
 	sessions: readonly T[];
 	/** Full sorted list length for empty check; visible list may be sliced. */
@@ -49,6 +51,7 @@ export function DefaultSessionListView<T extends DefaultSessionListViewItem>({
 	loading = false,
 	onToggleShowAll,
 	renderSession,
+	rowHeight = VIRTUAL_SESSION_ROW_HEIGHT,
 	scrollParent,
 	sessions,
 	showAll,
@@ -73,7 +76,7 @@ export function DefaultSessionListView<T extends DefaultSessionListViewItem>({
 					ref={virtuosoRef}
 					customScrollParent={scrollParent}
 					data={sessions as T[]}
-					defaultItemHeight={VIRTUAL_SESSION_ROW_HEIGHT}
+					defaultItemHeight={rowHeight}
 					overscan={VIRTUAL_SESSION_OVERSCAN}
 					itemContent={(_, session) => (
 						<div className="pb-px">{renderSession(session)}</div>

@@ -351,10 +351,7 @@ export function useSessionOpener(): SessionOpenerController {
 			// 其余交互式项目 → project。此前普通项目被 sessionKind="conversation" 误标成
 			// "conversation"，导致 scope_use:["project"] 的工具/插件插槽永不命中。
 			// 新会话页与项目详情页复用同一个纯函数，插槽过滤才不会与建会话时的判定错位。
-			// 标签只落在「对话」项目的会话上；与新会话的场景用同一个归桶谓词。
-			const defaultCwd = defaultConversationCwdRef.current;
-			const requestedBucketCwd = conversationBucketCwd(cwd, defaultCwd);
-			const isDefaultConversation = !!defaultCwd && requestedBucketCwd === defaultCwd;
+			const requestedBucketCwd = conversationBucketCwd(cwd, defaultConversationCwdRef.current);
 			const scenario = resolveConversationScenario({
 				cwd,
 				defaultConversationCwd: defaultConversationCwdRef.current,
@@ -602,9 +599,9 @@ export function useSessionOpener(): SessionOpenerController {
 				finishCancelledOpen();
 				return;
 			}
-			// 标签只落在「对话」项目的会话上（右键菜单也只对这一档开放打标）。
+			// 正按标签筛选时新会话继承该标签，否则一建出来就从侧栏消失；批量任务的会话不是用户在侧栏里开的，不标。
 			// 不 await：标注是旁路的用户资产写入，失败不该拖慢或中断会话打开。
-			if (!isExistingSessionOpen && isDefaultConversation) {
+			if (!isExistingSessionOpen && sessionKind === "conversation") {
 				void applyActiveTagFilterToNewConversation(resolvedSessionPath).catch((error) => {
 					console.error("[useSessionOpener] inherit tag filter failed:", error);
 				});

@@ -1,4 +1,5 @@
 import { ModelSelect } from "@shared/components/ModelSelect";
+import { settingRowDividerClass } from "@vetta-org/theme-ui/settings";
 import { TEXTAREA_FILL_CLASS } from "@vetta-org/ui";
 import { cn } from "@vetta-org/ui/utils";
 import { Switch } from "@vetta-org/ui/switch";
@@ -79,7 +80,12 @@ export function SchedulerTaskFieldsView({
 			/>
 
 			<FieldGroup title={t("form.sectionDetails")}>
-				<div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground">
+				<div
+					className={cn(
+						"relative flex items-center gap-2 px-4 py-2 text-[11px] text-muted-foreground",
+						settingRowDividerClass,
+					)}
+				>
 					<span className="icon-[mdi--shield-alert-outline] h-3.5 w-3.5 shrink-0 text-amber-400" />
 					<span>{t("taskForm.runsWithFullAccess")}</span>
 				</div>

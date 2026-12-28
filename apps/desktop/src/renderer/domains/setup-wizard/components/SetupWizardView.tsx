@@ -1,10 +1,12 @@
-import { cn } from "@shared/lib/utils";
+import { WindowControls } from "@shared/app-shell/window-controls";
 import { Button } from "@vetta-org/ui/button";
 import type { SetupWizardModel } from "../hooks/useSetupWizard";
 import type { SetupWizardStepId } from "../steps";
+import { SetupWizardStepper } from "./SetupWizardStepper";
 import { ExecutionModeStep } from "./steps/ExecutionModeStep";
 import { LanguageAppearanceStep } from "./steps/LanguageAppearanceStep";
 import { PermissionsStep } from "./steps/PermissionsStep";
+import { SessionGroupingStep } from "./steps/SessionGroupingStep";
 import { WelcomeStep } from "./steps/WelcomeStep";
 
 function StepBody({ step }: { step: SetupWizardStepId }): JSX.Element {
@@ -15,46 +17,23 @@ function StepBody({ step }: { step: SetupWizardStepId }): JSX.Element {
 			return <LanguageAppearanceStep />;
 		case "executionMode":
 			return <ExecutionModeStep />;
+		case "sessionGrouping":
+			return <SessionGroupingStep />;
 		case "welcome":
 			return <WelcomeStep />;
 	}
 }
 
-function StepIndicator({
-	stepIndex,
-	totalSteps,
-}: {
-	stepIndex: number;
-	totalSteps: number;
-}): JSX.Element {
-	return (
-		<div className="flex items-center gap-2" aria-hidden>
-			{Array.from({ length: totalSteps }, (_, i) => {
-				const active = i === stepIndex;
-				const done = i < stepIndex;
-				return (
-					<span
-						key={i}
-						className={cn(
-							"block h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out",
-							active ? "w-5 bg-primary" : done ? "w-1.5 bg-primary/50" : "w-1.5 bg-muted-foreground/25",
-						)}
-					/>
-				);
-			})}
-		</div>
-	);
-}
-
 export function SetupWizardView({ model }: { model: SetupWizardModel }): JSX.Element | null {
 	if (!model.open) return null;
 
-	const { actions, currentStep, isFirst, isLast, labels, stepIndex, totalSteps } = model;
+	const { actions, currentStep, direction, isFirst, isLast, labels, stepIndex, steps } = model;
 
 	return (
 		<div className="fixed inset-0 z-[100] flex flex-col bg-background text-foreground">
-			{/* macOS traffic-light 区拖拽 + 右上角 Skip */}
-			<div className="relative flex h-12 shrink-0 items-center justify-end px-4 [-webkit-app-region:drag]">
+			{/* 整条可拖拽，右上角 Skip。引导页盖住了页头，Windows / Linux 的窗口按钮要在这里另放一份，
+			    否则没走完引导就无法关闭应用；macOS 用系统红绿灯，WindowControls 不渲染。 */}
+			<div className="relative flex h-12 shrink-0 items-center justify-end gap-2 px-4 [-webkit-app-region:drag]">
 				<Button
 					variant="ghost"
 					size="sm"
@@ -63,52 +42,42 @@ export function SetupWizardView({ model }: { model: SetupWizardModel }): JSX.Ele
 				>
 					{labels.skip}
 				</Button>
+				<WindowControls className="[-webkit-app-region:no-drag]" />
 			</div>
 
-			<div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pb-2 pt-1">
-				<div className="flex w-full max-w-[560px] flex-1 flex-col justify-center py-3">
-					<div key={currentStep} className="setup-wizard-enter">
+			<div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+				<div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-8 py-8">
+					<div key={currentStep} data-direction={direction} className="setup-wizard-step">
 						<StepBody step={currentStep} />
 					</div>
 				</div>
 			</div>
 
-			{/* 无边框 stepper：指示点 + 操作，居中紧凑 */}
-			<div className="flex shrink-0 flex-col items-center gap-4 px-6 pb-10 pt-2">
-				<StepIndicator stepIndex={stepIndex} totalSteps={totalSteps} />
-
-				<div className="flex items-center gap-3">
-					<div className="flex h-9 w-[5.5rem] items-center justify-end">
-						{!isFirst && (
-							<div className="setup-wizard-enter">
-								<Button
-									variant="ghost"
-									size="sm"
-									onClick={actions.back}
-									className="gap-1 text-muted-foreground transition-transform hover:-translate-x-0.5 hover:text-foreground active:scale-[0.96]"
-								>
-									<span className="icon-[solar--alt-arrow-left-linear] h-3.5 w-3.5" />
-									{labels.back}
-								</Button>
-							</div>
-						)}
-					</div>
-
-					<div key={isLast ? "done" : "next"} className="setup-wizard-enter min-w-[9.5rem]">
-						<Button
-							className="h-9 w-full gap-1.5 px-5 transition-[transform,background-color] hover:scale-[1.02] active:scale-[0.97]"
-							onClick={isLast ? actions.complete : actions.next}
-						>
-							{isLast ? labels.getStarted : labels.next}
-							<span
-								className={
-									isLast
-										? "icon-[solar--arrow-right-linear] h-3.5 w-3.5"
-										: "icon-[solar--alt-arrow-right-linear] h-3.5 w-3.5"
-								}
-							/>
-						</Button>
-					</div>
+			{/* 底栏不随换步重建：焦点留在「下一步」上，可以一路回车走完。 */}
+			<div className="mx-auto grid w-full max-w-[600px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-8 pt-4 pb-8">
+				<div>
+					<Button
+						variant="ghost"
+						disabled={isFirst}
+						onClick={actions.back}
+						aria-label={labels.back}
+						className="-ml-2.5 gap-1.5 text-muted-foreground hover:text-foreground disabled:opacity-0"
+					>
+						<span className="icon-[solar--alt-arrow-left-linear] size-4" />
+						<span className="max-[520px]:hidden">{labels.back}</span>
+					</Button>
+				</div>
+				<SetupWizardStepper
+					labels={labels.steps}
+					onSelect={actions.goTo}
+					progressLabel={labels.progress}
+					stepIndex={stepIndex}
+					steps={steps}
+				/>
+				<div className="flex justify-end">
+					<Button className="h-9 rounded-full px-5" onClick={isLast ? actions.complete : actions.next}>
+						{isLast ? labels.getStarted : labels.next}
+					</Button>
 				</div>
 			</div>
 		</div>

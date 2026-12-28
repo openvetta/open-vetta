@@ -8,7 +8,6 @@ export interface GeneralSettingsViewLabels {
 	readonly title: string;
 	readonly sections: {
 		readonly basics: string;
-		readonly app: string;
 		readonly developer: string;
 	};
 	readonly workspaceTitle: string;
@@ -21,8 +20,6 @@ export interface GeneralSettingsViewLabels {
 	readonly debugModeDescription: string;
 	readonly exportDiagnostics: string;
 	readonly exportDiagnosticsDescription: string;
-	readonly startAppGuide: string;
-	readonly startAppGuideAction: string;
 	readonly fullAccess: string;
 	readonly useSandbox: string;
 	readonly export: string;
@@ -34,7 +31,6 @@ export interface GeneralSettingsViewProps {
 	readonly sections: {
 		readonly basics: SettingSectionMeta;
 		readonly notifications: SettingSectionMeta;
-		readonly app: SettingSectionMeta;
 		readonly developer: SettingSectionMeta;
 	};
 	readonly workspacePath: string;
@@ -50,7 +46,6 @@ export interface GeneralSettingsViewProps {
 	readonly debugMode: boolean;
 	readonly onDebugChange: (checked: boolean) => void;
 	readonly onExportDiagnostics: () => void;
-	readonly onStartAppGuide: () => void;
 	/** 网络代理区块，由宿主注入（需要读 models.json 的服务商列表）。 */
 	readonly networkSection?: ReactNode;
 }
@@ -79,7 +74,6 @@ export function GeneralSettingsView({
 	debugMode,
 	onDebugChange,
 	onExportDiagnostics,
-	onStartAppGuide,
 	networkSection,
 }: GeneralSettingsViewProps): JSX.Element {
 	return (
@@ -135,14 +129,6 @@ export function GeneralSettingsView({
 			<NotificationSettingsView {...notifications} section={sections.notifications} />
 
 			{networkSection}
-
-			<SettingSection title={labels.sections.app} section={sections.app}>
-				<SettingRow title={labels.startAppGuide} border={false}>
-					<Button variant="field" onClick={onStartAppGuide}>
-						{labels.startAppGuideAction}
-					</Button>
-				</SettingRow>
-			</SettingSection>
 
 			<SettingSection title={labels.sections.developer} section={sections.developer}>
 				<SettingRow title={labels.debugMode} description={labels.debugModeDescription}>

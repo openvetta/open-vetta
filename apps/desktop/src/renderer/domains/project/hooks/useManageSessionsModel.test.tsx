@@ -43,23 +43,27 @@ const alpha = session("alpha", 3);
 const beta = session("beta", 2);
 const gamma = session("gamma", 1);
 const project = { cwd: "/work/app", name: "app" } as never;
+const clawChat = session("claw-chat", 1);
+const clawProject = { cwd: "/im", name: "Claw", isDefault: true } as never;
 const defaultProject = { cwd: "/work/chat", name: "chat", isDefault: true } as never;
 
-function setup(options: { project?: unknown; filter?: string } = {}) {
+function setup(options: { project?: unknown } = {}) {
 	const store = createStore();
+	/** 实际被清空的会话来源。 */
+	const cleared: string[] = [];
 	const actions = {
 		deleteSession: vi.fn(),
 		selectSession: vi.fn(),
 		defaultSelectSession: vi.fn(),
 		renameSession: vi.fn(),
-		clearConversation: vi.fn(),
-		clearClaw: vi.fn(),
+		clearConversation: vi.fn(() => void cleared.push("conversation")),
+		clearClaw: vi.fn(() => void cleared.push("claw")),
 		loadSessions: vi.fn(),
 	};
 	const panel = {
-		defaultConversationFilter: options.filter ?? "conversation",
+		clawProject,
+		clawSessions: [clawChat],
 		defaultSessions: [alpha, beta, gamma],
-		defaultSessionsCwd: "/work/chat",
 		projectSessions: () => [alpha, beta, gamma],
 		projectSessionsLoading: () => false,
 		defaultSessionsLoading: false,
@@ -68,7 +72,7 @@ function setup(options: { project?: unknown; filter?: string } = {}) {
 	store.set(manageSessionsProjectAtom, (options.project ?? project) as never);
 	const wrapper = ({ children }: PropsWithChildren): JSX.Element => <Provider store={store}>{children}</Provider>;
 	const hook = renderHook(() => useManageSessionsModel(panel), { wrapper });
-	return { store, actions, ...hook };
+	return { store, actions, cleared, ...hook };
 }
 
 function press(key: string, init: KeyboardEventInit = {}): void {
@@ -143,19 +147,25 @@ describe("useManageSessionsModel", () => {
 		expect(result.current.open).toBe(true);
 	});
 
-	it("only offers move-to-tag for the default conversation list", () => {
+	it("offers move-to-tag for project sessions too", () => {
 		const { result } = setup();
 		press("k", { ctrlKey: true });
-		expect(result.current.menuItems.map((item) => item.id)).not.toContain("tags");
+		expect(result.current.menuItems.map((item) => item.id)).toContain("tags");
 	});
 
 	it("keeps claw sessions read-only: no rename, delete, tag or Ctrl+X", () => {
-		const { result, actions } = setup({ project: defaultProject, filter: "claw" });
+		const { result, actions, cleared } = setup({ project: clawProject });
+		// 列的是 Claw 自己的会话，不是「对话」的。
+		expect(result.current.rows.map((row) => row.title)).toEqual(["claw-chat"]);
 		press("x", { ctrlKey: true });
 		expect(actions.deleteSession).not.toHaveBeenCalled();
 
 		press("k", { ctrlKey: true });
 		expect(result.current.menuItems.map((item) => item.id)).toEqual(["pin", "open-in-folder"]);
+
+		press("Escape");
+		act(() => result.current.onClearAll());
+		expect(cleared).toEqual(["claw"]);
 	});
 
 	it("renames through the menu and submits on Enter", () => {
@@ -200,7 +210,7 @@ describe("useManageSessionsModel", () => {
 		expect(actions.deleteSession).not.toHaveBeenCalled();
 	});
 
-	it("cycles tag tabs with Tab and narrows the list, only for the default conversation list", () => {
+	it("cycles tag tabs with Tab and narrows the list", () => {
 		const { result, store } = setup({ project: defaultProject });
 		expect(result.current.tabs).toEqual([]);
 
@@ -223,8 +233,8 @@ describe("useManageSessionsModel", () => {
 		expect(result.current.activeTabId).toBe("t1");
 	});
 
-	it("shows no tag tabs for a regular project", () => {
-		const { result, store } = setup();
+	it("shows no tag tabs for Claw, whose sessions cannot be tagged", () => {
+		const { result, store } = setup({ project: clawProject });
 		act(() =>
 			store.set(conversationTagsAtom, { tags: [{ id: "t1", name: "Work", color: "#f00" }], assignments: {} } as never),
 		);

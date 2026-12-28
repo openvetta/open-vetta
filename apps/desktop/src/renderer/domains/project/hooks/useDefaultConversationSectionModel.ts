@@ -1,19 +1,14 @@
-import type { DefaultConversationFilter, Project, SessionInfo } from "@shared/store/atoms";
+import type { Project } from "@shared/store/atoms";
 import { projectContextMenuAtom } from "@shared/store/atoms";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 interface UseDefaultConversationSectionModelArgs {
 	project: Project;
-	defaultConversationFilter: DefaultConversationFilter;
 	onNewSession: (cwd: string) => void;
 }
 
-export function useDefaultConversationSectionModel({
-	project,
-	defaultConversationFilter,
-	onNewSession,
-}: UseDefaultConversationSectionModelArgs) {
+export function useDefaultConversationSectionModel({ project, onNewSession }: UseDefaultConversationSectionModelArgs) {
 	const { t } = useTranslation("project");
 	const [, setProjectMenu] = useAtom(projectContextMenuAtom);
 
@@ -21,8 +16,8 @@ export function useDefaultConversationSectionModel({
 		labels: {
 			more: t("actions.more"),
 			newSession: t("sidebar.nav.newSession"),
+			title: t("filterTabs.conversation"),
 		},
-		showNewSession: defaultConversationFilter !== "claw",
 		actions: {
 			newSession: () => onNewSession(project.cwd),
 			openContextMenu: (event: React.MouseEvent) => {
@@ -37,5 +32,3 @@ export function useDefaultConversationSectionModel({
 		},
 	};
 }
-
-export type { Project, SessionInfo, DefaultConversationFilter };

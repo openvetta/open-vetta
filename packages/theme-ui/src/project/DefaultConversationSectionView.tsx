@@ -1,23 +1,25 @@
 import { cn } from "@vetta-org/ui/utils";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useId } from "react";
 import { SidebarSectionActionButton } from "../sidebar/SidebarSectionActionButton";
+import { SidebarProjectDisclosureContent, SidebarProjectDisclosureTrigger } from "./SidebarProjectDisclosure";
 
 export interface DefaultConversationSectionViewLabels {
 	more: string;
 	newSession: string;
+	title: string;
 }
 
 export interface DefaultConversationSectionViewProps {
 	className?: string;
-	filterSelect: ReactNode;
-	/** 标题行上额外的操作，排在「更多」之前。 */
-	headerActions?: ReactNode;
+	/** 折叠时显示在标题右侧的会话数；读取中为空。 */
+	count?: number;
 	labels: DefaultConversationSectionViewLabels;
 	list: ReactNode;
 	onMoreClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
-	onNewSession?: () => void;
+	onNewSession: () => void;
+	onOpenChange: (open: boolean) => void;
 	onOpenContextMenu: (event: React.MouseEvent) => void;
-	showNewSession: boolean;
+	open: boolean;
 	/** 对话列表为空时常驻标题行操作，引导开始第一个对话；有对话后只在悬停标题行时出现。 */
 	actionsAlwaysVisible?: boolean;
 }
@@ -27,43 +29,49 @@ export interface DefaultConversationSectionViewProps {
  */
 export function DefaultConversationSectionView({
 	className,
-	filterSelect,
-	headerActions,
+	count,
 	labels,
 	list,
 	onMoreClick,
 	onNewSession,
+	onOpenChange,
 	onOpenContextMenu,
-	showNewSession,
+	open,
 	actionsAlwaysVisible = false,
 }: DefaultConversationSectionViewProps): JSX.Element {
+	const contentId = useId();
 	const reveal = actionsAlwaysVisible ? "always" : "hover";
 	return (
-		<div className={cn("flex flex-col", className)}>
+		<div className={cn("-mx-1.5 flex flex-col", className)}>
 			<div
-				className="group -mx-1.5 flex shrink-0 items-center justify-between pb-1 pl-1.5 pr-2.5 pt-1"
+				className="group flex shrink-0 items-center justify-between pb-1 pl-1.5 pr-2.5 pt-1"
 				onContextMenu={onOpenContextMenu}
 			>
-				<div className="flex min-w-0 items-center gap-0.5">{filterSelect}</div>
-				<div className="flex items-center">
-					{headerActions}
+				<SidebarProjectDisclosureTrigger
+					contentId={contentId}
+					count={open ? undefined : count}
+					label={labels.title}
+					open={open}
+					onOpenChange={onOpenChange}
+				/>
+				<div className="flex shrink-0 items-center">
 					<SidebarSectionActionButton
 						iconClassName="icon-[solar--menu-dots-bold]"
 						label={labels.more}
 						onClick={onMoreClick}
 						reveal={reveal}
 					/>
-					{showNewSession && onNewSession && (
-						<SidebarSectionActionButton
-							iconClassName="icon-[solar--add-linear]"
-							label={labels.newSession}
-							onClick={onNewSession}
-							reveal={reveal}
-						/>
-					)}
+					<SidebarSectionActionButton
+						iconClassName="icon-[solar--add-linear]"
+						label={labels.newSession}
+						onClick={onNewSession}
+						reveal={reveal}
+					/>
 				</div>
 			</div>
-			{list}
+			<SidebarProjectDisclosureContent id={contentId} open={open}>
+				{list}
+			</SidebarProjectDisclosureContent>
 		</div>
 	);
 }

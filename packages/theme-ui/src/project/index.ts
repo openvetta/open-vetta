@@ -1,3 +1,5 @@
+export type { ActiveTagChipProps } from "./ActiveTagChip";
+export { ActiveTagChip } from "./ActiveTagChip";
 export type {
 	BatchQueueStatusViewLabels,
 	BatchQueueStatusViewProps,
@@ -8,11 +10,11 @@ export { BatchQueueStatusView } from "./BatchQueueStatusView";
 export type { ConversationTagDotsViewProps } from "./ConversationTagDotsView";
 export { ConversationTagDotsView } from "./ConversationTagDotsView";
 export type {
-	ConversationTagEditorDialogViewLabels,
-	ConversationTagEditorDialogViewProps,
+	ConversationTagEditorSplashViewLabels,
+	ConversationTagEditorSplashViewProps,
 	ConversationTagEditorTagView,
-} from "./ConversationTagEditorDialogView";
-export { ConversationTagEditorDialogView } from "./ConversationTagEditorDialogView";
+} from "./ConversationTagEditorSplashView";
+export { ConversationTagEditorSplashView } from "./ConversationTagEditorSplashView";
 export type {
 	DefaultConversationSectionViewLabels,
 	DefaultConversationSectionViewProps,
@@ -68,7 +70,7 @@ export { ProjectSessionsView } from "./ProjectSessionsView";
 export { ProjectsLoadingView } from "./ProjectsLoadingView";
 export type { ProjectsPanelMenusViewProps } from "./ProjectsPanelMenusView";
 export { ProjectsPanelMenusView } from "./ProjectsPanelMenusView";
-export type { ProjectsPanelViewProps } from "./ProjectsPanelView";
+export type { ProjectsPanelSection, ProjectsPanelViewProps } from "./ProjectsPanelView";
 export { ProjectsPanelView } from "./ProjectsPanelView";
 export type { QuickScrollLabels, QuickScrollOverlayProps } from "./QuickScrollOverlay";
 export { QuickScrollOverlay } from "./QuickScrollOverlay";
@@ -89,11 +91,18 @@ export type { SessionRowMoreButtonProps } from "./SessionRowMoreButton";
 export { SessionRowMoreButton } from "./SessionRowMoreButton";
 export type { SessionRowViewProps } from "./SessionRowView";
 export { SessionRowView } from "./SessionRowView";
+export type { SessionStatusSectionViewProps } from "./SessionStatusSectionView";
+export { SessionStatusSectionView } from "./SessionStatusSectionView";
 export type { SidebarProjectsSectionViewProps } from "./SidebarProjectsSectionView";
 export { SidebarProjectsSectionView } from "./SidebarProjectsSectionView";
+export type { StatusConversationSectionViewProps } from "./StatusConversationSectionView";
+export { StatusConversationSectionView } from "./StatusConversationSectionView";
+export type { StatusSessionRowViewProps } from "./StatusSessionRowView";
+export { StatusSessionRowView } from "./StatusSessionRowView";
 export type { ProjectSessionRowItem, ProjectTypeIconKey } from "./types";
 export {
 	DEFAULT_VISIBLE_SESSIONS,
+	NO_PROJECT_ICON,
 	PROJECT_TYPE_ICONS,
 	REMOTE_PROJECT_ICON,
 	VIRTUAL_SESSION_OVERSCAN,

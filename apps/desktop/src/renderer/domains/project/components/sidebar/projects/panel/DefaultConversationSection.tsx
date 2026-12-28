@@ -1,8 +1,9 @@
 import type { DefaultConversationFilter, Project } from "@shared/store/atoms";
 import { cn } from "@shared/lib/utils";
-import type { ReactNode } from "react";
 import { DefaultConversationSectionView } from "@vetta-org/theme-ui/project/DefaultConversationSectionView";
-import { DefaultConversationFilterSelect } from "../../filters/DefaultConversationFilterSelect";
+import { StatusConversationSectionView } from "@vetta-org/theme-ui/project/StatusConversationSectionView";
+import { sidebarConversationsOpenAtom } from "@shared/store/sidebar-sections";
+import { useAtom } from "jotai";
 import { useDefaultConversationSectionModel } from "../../../../hooks/useDefaultConversationSectionModel";
 import { DefaultSessionList } from "./DefaultSessionList";
 import type { SidebarConversationInfo } from "../../../../services/sidebar-conversation-projection";
@@ -11,24 +12,20 @@ import type { SidebarConversationOrigin } from "../../../../services/sidebar-fla
 interface DefaultConversationSectionProps {
 	activeSessionPath: string;
 	className?: string;
+	/** 符合当前筛选的会话数。 */
+	count: number;
 	defaultConversationFilter: DefaultConversationFilter;
-	/** 标题行上额外的操作（如平铺时的「添加项目」）。 */
-	headerActions?: ReactNode;
 	listClassName?: string;
 	onNewSession: (cwd: string) => void;
 	onRenameSession: (cwd: string, sessionPath: string, name: string) => void;
 	onSelectSession: (cwd: string, session: SidebarConversationInfo) => void;
+	/** 按状态分组：不要「对话」标题行，「更多」并到第一段状态标题上。 */
+	groupByStatus?: boolean;
 	project: Project;
-	/** 平铺展示时混入的项目会话来源；按项目分组时缺省。 */
+	/** 合并展示时混入的项目会话来源；按项目分组时缺省。 */
 	projectOrigins?: ReadonlyMap<string, SidebarConversationOrigin>;
 	scrollParent: HTMLElement | null;
 	sessions: SidebarConversationInfo[];
-	/**
-	 * `sessions` 真正所属的 cwd。claw 过滤下会话来自 im-gateway 的 cwd（ADR-0005），
-	 * 与 `project.cwd` 是两个物理目录；选中 / 重命名必须用这个值，否则按 project.cwd
-	 * 查不到会话，access 缺失后会错误地走交互式恢复而进不了只读视图。
-	 */
-	sessionsCwd: string;
 	sessionsLoading: boolean;
 }
 
@@ -37,36 +34,47 @@ export function DefaultConversationSection(
 ): JSX.Element {
 	const model = useDefaultConversationSectionModel({
 		project: props.project,
-		defaultConversationFilter: props.defaultConversationFilter,
 		onNewSession: props.onNewSession,
 	});
+	const [open, setOpen] = useAtom(sidebarConversationsOpenAtom);
 	const isEmpty = !props.sessionsLoading && props.sessions.length === 0;
+	const list = (
+		<DefaultSessionList
+			activeSessionPath={props.activeSessionPath}
+			className={cn("project-list-containment px-1.5", props.groupByStatus && "-mx-1.5", props.listClassName)}
+			cwd={props.project.cwd}
+			filter={props.defaultConversationFilter}
+			onNewSession={model.actions.newSession}
+			onSectionContextMenu={model.actions.openContextMenu}
+			projectOrigins={props.projectOrigins}
+			scrollParent={props.scrollParent}
+			onRenameSession={props.onRenameSession}
+			onSelectSession={props.onSelectSession}
+			sessions={props.sessions}
+			loading={props.sessionsLoading}
+		/>
+	);
+	if (props.groupByStatus) {
+		return (
+			<StatusConversationSectionView
+				list={list}
+				moreLabel={model.labels.more}
+				onMoreClick={model.actions.openMoreMenu}
+			/>
+		);
+	}
 	return (
 		<DefaultConversationSectionView
-			actionsAlwaysVisible={isEmpty && model.showNewSession}
+			actionsAlwaysVisible={isEmpty}
 			className={props.className}
-			filterSelect={<DefaultConversationFilterSelect />}
-			headerActions={props.headerActions}
+			count={props.sessionsLoading ? undefined : props.count}
 			labels={model.labels}
-			list={
-				<DefaultSessionList
-					activeSessionPath={props.activeSessionPath}
-					className={cn("project-list-containment -mx-1.5 px-1.5", props.listClassName)}
-					cwd={props.sessionsCwd || props.project.cwd}
-					filter={props.defaultConversationFilter}
-					onNewSession={model.actions.newSession}
-					projectOrigins={props.projectOrigins}
-					scrollParent={props.scrollParent}
-					onRenameSession={props.onRenameSession}
-					onSelectSession={props.onSelectSession}
-					sessions={props.sessions}
-					loading={props.sessionsLoading}
-				/>
-			}
+			list={list}
 			onMoreClick={model.actions.openMoreMenu}
 			onNewSession={model.actions.newSession}
+			onOpenChange={setOpen}
 			onOpenContextMenu={model.actions.openContextMenu}
-			showNewSession={model.showNewSession}
+			open={open}
 		/>
 	);
 }

@@ -70,6 +70,7 @@ const SETTINGS_TABS = new Set<AppMonitorSettingsTab>([
 	"archived",
 	"subscription",
 	"newSession",
+	"about",
 ]);
 const SETTINGS_ACTIONS = new Set<AppMonitorSettingsAction>([
 	"selected",

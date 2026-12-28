@@ -353,13 +353,13 @@ describe("live sync", () => {
 });
 
 describe("applySharedSpaceData", () => {
-	it("keeps spaces whose icon this version does not know, with a fallback icon", () => {
+	it("keeps an icon this version does not know as it is", () => {
 		const state = applySharedSpaceData(LOCAL, {
 			spaces: [{ id: "future", name: "Future", icon: { kind: "solar", value: "hologram" } }],
 			projects: { "/x": "future" },
 			conversations: {},
 		});
-		expect(state.spaces).toEqual([{ id: "future", name: "Future", icon: { kind: "solar", value: "folder" } }]);
+		expect(state.spaces).toEqual([{ id: "future", name: "Future", icon: { kind: "solar", value: "hologram" } }]);
 		expect(state.projects).toEqual({ "/x": "future" });
 	});
 });

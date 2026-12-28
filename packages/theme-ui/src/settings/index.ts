@@ -224,7 +224,6 @@ export { ShortcutsSettingsView } from "./ShortcutsSettingsView";
 export type {
 	SpaceEditorDialogViewLabels,
 	SpaceEditorDialogViewProps,
-	SpaceEditorIconOption,
 } from "./SpaceEditorDialogView";
 export { SpaceEditorDialogView } from "./SpaceEditorDialogView";
 export type {

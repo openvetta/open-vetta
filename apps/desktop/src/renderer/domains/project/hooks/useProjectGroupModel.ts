@@ -3,6 +3,9 @@ import type { Project, ProjectType } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
 	busySessionPathsAtom,
+	conversationFilterTagId,
+	conversationTagsAtom,
+	defaultConversationFilterAtom,
 	pinnedSessionPathsAtom,
 	projectContextMenuAtom,
 	renamingSessionPathAtom,
@@ -23,6 +26,7 @@ import {
 	collapseAutomationSessions,
 	expandAutomationGroupRows,
 } from "../services/automation-session-groups";
+import { sessionTagColors } from "../services/session-tag-colors";
 import {
 	isSidebarConversationActive,
 	type SidebarConversationInfo,
@@ -52,6 +56,7 @@ export interface ProjectGroupSessionView extends AutomationGroupRowFields {
 	scheduled: boolean;
 	pinned: boolean;
 	iconClassName?: string;
+	tagColors?: readonly string[];
 	titleExtra?: string;
 	session: SidebarConversationInfo;
 }
@@ -115,6 +120,9 @@ export function useProjectGroupModel({
 		() => collapseAutomationSessions(sessions, automationLinks, pinnedSessionPaths),
 		[automationLinks, pinnedSessionPaths, sessions],
 	);
+	const tags = useAtomValue(conversationTagsAtom);
+	const tagColorById = useMemo(() => new Map(tags.tags.map((tag) => [tag.id, tag.color])), [tags.tags]);
+	const filteringByTag = conversationFilterTagId(useAtomValue(defaultConversationFilterAtom)) !== null;
 	const [expandedTaskIds, setExpandedTaskIds] = useState<ReadonlySet<string>>(() => new Set<string>());
 	const sessionOrder = useSidebarSessionOrder();
 	const ordering = useMemo(
@@ -199,6 +207,8 @@ export function useProjectGroupModel({
 				waiting: isWaiting,
 				scheduled: isSchedule,
 				iconClassName: isWorktreeSession(session, project.cwd) ? WORKTREE_SESSION_ICON : undefined,
+				// 筛选中每行都是同一个标签，不再重复画色点。
+				tagColors: filteringByTag ? undefined : sessionTagColors(tags, tagColorById, session.path),
 				session,
 			};
 		};
@@ -222,6 +232,9 @@ export function useProjectGroupModel({
 		scheduledSessionPaths,
 		ordering.visible,
 		project.cwd,
+		filteringByTag,
+		tagColorById,
+		tags,
 	]);
 
 	// per-row 回调必须引用稳定，否则行组件的 memo 永远命中不了。
@@ -245,7 +258,7 @@ export function useProjectGroupModel({
 				y: event.clientY,
 				session,
 				allowMutations: true,
-				canTag: false,
+				canTag: true,
 			});
 		},
 		[setContextMenu],

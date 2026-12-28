@@ -347,29 +347,22 @@ export const sidebarProjectsOpenAtom = atomWithStorage<boolean>(
 	{ getOnInit: true },
 );
 
-/** 会话来源维度：普通对话 / Claw。 */
-export type DefaultConversationSource = "conversation" | "claw";
-/**
- * 标签档与来源档是同一个下拉里的平级选项，因此编码进同一个字符串。
- * 标签只能打在普通对话上，所以选中标签时来源维度固定回落为 "conversation"。
- */
+/** 侧栏的标签筛选档，对项目、对话、已归档的会话同时生效。 */
 export type DefaultConversationTagFilter = `tag:${string}`;
-export type DefaultConversationFilter = DefaultConversationSource | DefaultConversationTagFilter;
+export type DefaultConversationFilter = "conversation" | DefaultConversationTagFilter;
+/** 会话列表展示的内容：「对话」区的筛选档，或独立的 Claw 分段。 */
+export type SidebarSessionListScope = DefaultConversationFilter | "claw";
 
 export function tagConversationFilter(tagId: string): DefaultConversationTagFilter {
 	return `tag:${tagId}`;
 }
 
-export function isTagConversationFilter(filter: DefaultConversationFilter): filter is DefaultConversationTagFilter {
+export function isTagConversationFilter(filter: SidebarSessionListScope): filter is DefaultConversationTagFilter {
 	return filter.startsWith("tag:");
 }
 
-export function conversationFilterTagId(filter: DefaultConversationFilter): string | null {
+export function conversationFilterTagId(filter: SidebarSessionListScope): string | null {
 	return isTagConversationFilter(filter) ? filter.slice("tag:".length) : null;
-}
-
-export function conversationFilterSource(filter: DefaultConversationFilter): DefaultConversationSource {
-	return filter === "claw" ? "claw" : "conversation";
 }
 
 const DEFAULT_CONVERSATION_FILTER_STORAGE_KEY = "vetta-default-conversation-filter";
@@ -384,7 +377,6 @@ export function parseDefaultConversationFilter(value: unknown): DefaultConversat
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return "conversation";
 	const input = value as { schemaVersion?: unknown; filter?: unknown };
 	if (input.schemaVersion !== DEFAULT_CONVERSATION_FILTER_SCHEMA_VERSION) return "conversation";
-	if (input.filter === "claw") return "claw";
 	// 标签可能已被删除，这里只认形状；存在性由标签快照到位后再校验并回落。
 	if (typeof input.filter === "string" && input.filter.startsWith("tag:") && input.filter.length > "tag:".length) {
 		return input.filter as DefaultConversationTagFilter;
@@ -421,8 +413,18 @@ export const defaultConversationFilterAtom = atom(
 		set(defaultConversationFilterStateAtom, next);
 	},
 );
-/** 侧栏会话的分组方式：按项目分区，或把对话与项目会话平铺成一个列表。 */
-export type SidebarSessionGrouping = "project" | "flat";
+/** 按状态分组时「空闲」段是否展开；「进行中」「未读」始终展开，没有开关。 */
+export const sidebarIdleSessionsOpenAtom = atomWithStorage<boolean>(
+	"vetta-sidebar-idle-sessions-open",
+	true,
+	undefined,
+	{
+		getOnInit: true,
+	},
+);
+
+/** 侧栏会话的分组方式：按项目分区，或把对话与项目会话合成一个列表、按状态分段。 */
+export type SidebarSessionGrouping = "project" | "status";
 /** 侧栏会话的排序依据：最近回复时间（活跃会话靠前）或创建时间。 */
 export type SidebarSessionSort = "updated" | "created";
 
@@ -441,7 +443,8 @@ export function parseSidebarSessionView(value: unknown): SidebarSessionView {
 	const input = value as { schemaVersion?: unknown; grouping?: unknown; sort?: unknown };
 	if (input.schemaVersion !== SIDEBAR_SESSION_VIEW_SCHEMA_VERSION) return DEFAULT_SIDEBAR_SESSION_VIEW;
 	return {
-		grouping: input.grouping === "flat" ? "flat" : "project",
+		// "flat" 是按状态分组的前身（平铺成一个列表），已存的选择直接沿用。
+		grouping: input.grouping === "status" || input.grouping === "flat" ? "status" : "project",
 		sort: input.sort === "created" ? "created" : "updated",
 	};
 }
@@ -490,7 +493,7 @@ export const sessionContextMenuAtom = atom<{
 	/** Read-only sources still allow pin/folder actions, but hide rename/delete. */
 	allowMutations: boolean;
 	independent?: boolean;
-	/** 仅侧边栏下方的普通会话可打标签；项目内会话没有承载标签筛选的入口。 */
+	/** 「对话」与项目里的会话都可打标签；Claw 与已归档的不行。 */
 	canTag: boolean;
 } | null>(null);
 export const renamingSessionPathAtom = atom<string | null>(null);

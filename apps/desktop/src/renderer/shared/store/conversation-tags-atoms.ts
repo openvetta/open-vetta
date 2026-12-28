@@ -7,7 +7,7 @@ import { type ConversationTagsSnapshot, emptyConversationTags } from "../../../s
  */
 export const conversationTagsAtom = atom<ConversationTagsSnapshot>(emptyConversationTags());
 
-/** 标签弹窗：create 来自右键菜单的「新标签」（带上下文会话），manage 来自「管理标签…」。 */
+/** 标签面板：create 来自右键菜单的「新标签」（带上下文会话），manage 来自「管理标签…」。 */
 export type ConversationTagEditorState =
 	| { readonly mode: "create"; readonly sessionPath?: string }
 	| { readonly mode: "manage" };

@@ -2,7 +2,7 @@ import { useMemo, type JSX, type RefCallback } from "react";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
 import type { NavIndicatorBounds, SidebarNavItem } from "@vetta-org/theme-sdk/sidebar";
 import { cn } from "@vetta-org/ui/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@vetta-org/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 import { SidebarNavBadgeView } from "./SidebarNavBadgeView";
 import { SidebarNavIcon } from "./SidebarNavIcon";
@@ -133,8 +133,8 @@ export function SidebarNavigation({
 				);
 			})}
 			{hasMore && (
-				<Popover open={moreOpen} onOpenChange={onMoreOpenChange}>
-					<PopoverTrigger asChild>
+				<DropdownMenu modal={false} open={moreOpen} onOpenChange={onMoreOpenChange}>
+					<DropdownMenuTrigger asChild>
 						<button
 							ref={setMoreButtonRef}
 							type="button"
@@ -174,15 +174,8 @@ export function SidebarNavigation({
 								/>
 							)}
 						</button>
-					</PopoverTrigger>
-					<PopoverContent
-						side="right"
-						align="start"
-						// 负偏移让弹层压进侧栏一点，不要飘在侧栏外面。
-						sideOffset={-40}
-						// 外观（无边框、大圆角、柔和投影）由 PopoverContent 基础样式统一提供，这里只管尺寸。
-						className="w-[240px] gap-0.5 overflow-hidden p-2"
-					>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent side="right" align="start" className="w-[240px]">
 						{customizable && navCustomizeLabels ? (
 							<SidebarNavMorePanel
 								canPinMore={canPinMore}
@@ -190,42 +183,30 @@ export function SidebarNavigation({
 								labels={navCustomizeLabels}
 								moreItems={moreItems}
 								pinnedItems={items}
-								onItemClick={(item) => {
-									onItemClick(item);
-									onMoreOpenChange?.(false);
-								}}
+								onItemClick={onItemClick}
 								onItemIntent={onItemIntent}
+								onMove={onNavMove}
 								onPin={onPinNavItem ?? noop}
 								onUnpin={onUnpinNavItem ?? noop}
 								onReset={onResetNavLayout ?? noop}
 							/>
 						) : (
 							moreItems.map((item) => (
-								<button
+								<DropdownMenuItem
 									key={item.key}
-									type="button"
 									title={item.title ?? item.label}
-										onClick={() => {
-											onItemClick(item);
-											onMoreOpenChange?.(false);
-										}}
-										onFocus={() => onItemIntent?.(item)}
-										onMouseEnter={() => onItemIntent?.(item)}
-									className={cn(
-										"flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px]",
-										item.active
-											? "bg-accent font-semibold text-foreground"
-											: "text-foreground hover:bg-accent/50",
-									)}
+									className={cn(item.active && "bg-foreground/[0.06] font-medium")}
+									onFocus={() => onItemIntent?.(item)}
+									onSelect={() => onItemClick(item)}
 								>
 									<SidebarNavIcon icon={item.icon} iconUrl={item.iconUrl} />
-									<span className="truncate">{item.label}</span>
+									<span className="min-w-0 flex-1 truncate">{item.label}</span>
 									{item.badge && <SidebarNavBadgeView badge={item.badge} />}
-								</button>
+								</DropdownMenuItem>
 							))
 						)}
-					</PopoverContent>
-				</Popover>
+					</DropdownMenuContent>
+				</DropdownMenu>
 			)}
 		</nav>
 	);

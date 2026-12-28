@@ -5,6 +5,8 @@ import { SIDEBAR_SECTION_TRIGGER_CLASS, SidebarSectionTriggerLabel } from "../si
 interface SidebarProjectDisclosureTriggerProps {
 	className?: string;
 	contentId: string;
+	/** 显示在标题文字右侧的数量。 */
+	count?: number;
 	label: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -13,6 +15,7 @@ interface SidebarProjectDisclosureTriggerProps {
 export function SidebarProjectDisclosureTrigger({
 	className,
 	contentId,
+	count,
 	label,
 	open,
 	onOpenChange,
@@ -28,7 +31,7 @@ export function SidebarProjectDisclosureTrigger({
 				onOpenChange(!open);
 			}}
 		>
-			<SidebarSectionTriggerLabel label={label} open={open} />
+			<SidebarSectionTriggerLabel count={count} label={label} open={open} />
 		</button>
 	);
 }

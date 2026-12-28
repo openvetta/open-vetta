@@ -665,13 +665,29 @@
 			"types": "./src/project/BatchQueueStatusView.tsx",
 			"import": "./src/project/BatchQueueStatusView.tsx"
 		},
-		"./project/ConversationTagEditorDialogView": {
-			"types": "./src/project/ConversationTagEditorDialogView.tsx",
-			"import": "./src/project/ConversationTagEditorDialogView.tsx"
+		"./project/ConversationTagEditorSplashView": {
+			"types": "./src/project/ConversationTagEditorSplashView.tsx",
+			"import": "./src/project/ConversationTagEditorSplashView.tsx"
 		},
 		"./project/DefaultConversationSectionView": {
 			"types": "./src/project/DefaultConversationSectionView.tsx",
 			"import": "./src/project/DefaultConversationSectionView.tsx"
+		},
+		"./project/SessionStatusSectionView": {
+			"types": "./src/project/SessionStatusSectionView.tsx",
+			"import": "./src/project/SessionStatusSectionView.tsx"
+		},
+		"./project/ActiveTagChip": {
+			"types": "./src/project/ActiveTagChip.tsx",
+			"import": "./src/project/ActiveTagChip.tsx"
+		},
+		"./project/StatusConversationSectionView": {
+			"types": "./src/project/StatusConversationSectionView.tsx",
+			"import": "./src/project/StatusConversationSectionView.tsx"
+		},
+		"./project/StatusSessionRowView": {
+			"types": "./src/project/StatusSessionRowView.tsx",
+			"import": "./src/project/StatusSessionRowView.tsx"
 		},
 		"./project/DefaultSessionListView": {
 			"types": "./src/project/DefaultSessionListView.tsx",
@@ -817,6 +833,10 @@
 			"types": "./src/sidebar/RunningPulseDot.tsx",
 			"import": "./src/sidebar/RunningPulseDot.tsx"
 		},
+		"./sidebar/SessionStatusIcon": {
+			"types": "./src/sidebar/SessionStatusIcon.tsx",
+			"import": "./src/sidebar/SessionStatusIcon.tsx"
+		},
 		"./sidebar/SettingsMenuDivider": {
 			"types": "./src/sidebar/SettingsMenuDivider.tsx",
 			"import": "./src/sidebar/SettingsMenuDivider.tsx"
@@ -836,10 +856,6 @@
 		"./sidebar/SettingsMenuTriggerView": {
 			"types": "./src/sidebar/SettingsMenuTriggerView.tsx",
 			"import": "./src/sidebar/SettingsMenuTriggerView.tsx"
-		},
-		"./sidebar/SidebarFilterSelectView": {
-			"types": "./src/sidebar/SidebarFilterSelectView.tsx",
-			"import": "./src/sidebar/SidebarFilterSelectView.tsx"
 		},
 		"./sidebar/SidebarSectionActionButton": {
 			"types": "./src/sidebar/SidebarSectionActionButton.tsx",

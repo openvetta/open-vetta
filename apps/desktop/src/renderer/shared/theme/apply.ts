@@ -86,6 +86,8 @@ let viewTransitionSequence = 0;
 export interface ThemeTransitionOptions {
 	x?: number;
 	y?: number;
+	/** 传 false 时直接换色、不做圆形揭示：揭示要给整窗拍快照再逐帧裁剪，低配机上会卡。 */
+	animate?: boolean;
 }
 
 function prefersReducedMotion(): boolean {
@@ -120,6 +122,10 @@ function animateThemeReveal(root: HTMLElement, x: number, y: number, endRadius: 
 
 // 切换主题/模式时优先使用 View Transition 做圆形揭示；不支持时回退为颜色过渡。
 export function withThemeTransition(fn: () => void, options: ThemeTransitionOptions = {}): void {
+	if (options.animate === false) {
+		fn();
+		return;
+	}
 	const root = document.documentElement;
 	if (!("startViewTransition" in document) || prefersReducedMotion()) {
 		runFallbackTransition(root, fn);

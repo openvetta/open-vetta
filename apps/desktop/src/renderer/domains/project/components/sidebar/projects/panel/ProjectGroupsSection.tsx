@@ -12,13 +12,13 @@ export function ProjectGroupsSection({
 }: ProjectGroupsSectionProps): JSX.Element {
 	return (
 		<>
-			{model.userProjects.map((project) => (
+			{model.projectGroups.map(({ project, sessions }) => (
 				<ProjectGroup
 					key={project.cwd}
 					project={project}
 					scrollParent={scrollParent}
-					sessions={model.projectSessions(project.cwd)}
-					isExpanded={model.expandedProjects.has(project.cwd)}
+					sessions={sessions}
+					isExpanded={model.isProjectExpanded(project.cwd)}
 					sessionsLoading={model.projectSessionsLoading(project.cwd)}
 					isActive={model.actions.isProjectActive(project.cwd)}
 					activeSessionPath={model.activeSessionPath}
@@ -30,13 +30,13 @@ export function ProjectGroupsSection({
 					onRenameSession={model.actions.renameSession}
 				/>
 			))}
-			{model.batchProjects.map(({ project, sessions }) => (
+			{model.batchGroups.map(({ project, sessions }) => (
 					<ProjectGroup
 						key={project.cwd}
 						project={project}
 						scrollParent={scrollParent}
 						sessions={sessions}
-						isExpanded={model.expandedBatchProjects.has(project.cwd)}
+						isExpanded={model.isProjectExpanded(project.cwd)}
 						sessionsLoading={false}
 						isActive={model.actions.isProjectActive(project.cwd)}
 						activeSessionPath={model.activeSessionPath}

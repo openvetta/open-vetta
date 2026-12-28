@@ -4,6 +4,19 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 新增 `useMenuReorder`：让菜单里的一组项可以拖动或用 Alt+↑/↓ 排序，外观由调用方决定；`MenuDropLine` 一并导出。
+- 「App 引导」从通用设置移到关于页：`GeneralSettingsView` 移除 `onStartAppGuide`、`labels.startAppGuide`、`labels.startAppGuideAction` 与 `app` 分区，`AboutSettingsView` 新增必填的 `appGuideAction`。
+- `SpaceEditorDialogView` 新增必填的 `nameMaxLength`；`InputField` 新增可选的 `maxLength`。
+- `VettaKbd` 新增外观 `plain`：不画键帽，只有一段文字，用在菜单行尾。
+- 侧边栏分段可排序：`ProjectsPanelView` 用 `sections` 取代 `projectsSection`、`defaultSection`、`archivedSection`、`showProjectsRegion`、`showDefaultRegion`。
+- 「对话」分段可折叠：`DefaultConversationSectionView` 新增 `open`、`onOpenChange`、`count`、`labels.title`，移除 `filterSelect`、`headerActions`、`showNewSession`。移除 `SidebarFilterSelectView`，标签筛选改用 `ContextMenuNodes` 加 `ActiveTagChip`。
+- 标签管理改用 Splash 面板：`ConversationTagEditorDialogView` 更名为 `ConversationTagEditorSplashView`，新增必填的 `open`；`labels` 移除 `cancel`、`done`，新增 `back`、`hintBack`、`hintClose`。
+- 新增按状态分组的两行会话行 `StatusSessionRowView`；`DefaultSessionListView` 新增可选的 `rowHeight`。
+- 菜单节点新增类型 `checkbox`：可勾选的一项，勾选后菜单不关闭。
+- `SettingsMenuTriggerView` 改用 `@vetta-org/ui` 的 `GlassButton`，不再套一层按钮组。
+- 工作空间不再有图标：`SpaceEditorDialogView` 移除 `icons`、`selectedIcon`、`onSelectIcon`、`labels.icon` 与类型 `SpaceEditorIconOption`，`SpacesSettingsViewItem` 移除 `icon`。
+- 新增 `StatusConversationSectionView`、`SortableMenuItems` 与菜单节点类型 `sortable`；`SessionRowView` 新增 `tagColors`。
+- 侧边栏「更多」改用通用 `DropdownMenu`：入口的角色由 `button` 变为 `menuitem`，菜单在按下时打开，可用 Alt+↑ / Alt+↓ 调整顺序或跨区移动。`SidebarNavMorePanel` 须放在 `DropdownMenuContent` 里，新增必填的 `onMove` 与可选文案 `labels.reorderHint`。
 - `MotionSelect` 弹出的面板改用 `DropdownMenu` 的 `glass` 外观，支持方向键与首字母选择；选项的角色由 `button` 变为 `menuitemradio`，菜单在按下时打开。属性不变。
 
 ## [0.7.0] — 2026-12-25

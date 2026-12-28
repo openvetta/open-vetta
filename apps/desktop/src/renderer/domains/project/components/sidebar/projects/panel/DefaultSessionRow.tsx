@@ -1,10 +1,10 @@
-import type { DefaultConversationFilter, SessionInfo } from "@shared/store/atoms";
+import type { SessionInfo, SidebarSessionListScope } from "@shared/store/atoms";
 import { DefaultSessionRowView } from "@vetta-org/theme-ui/project";
 import { useDefaultSessionRowModel } from "../../../../hooks/useDefaultSessionRowModel";
 
 interface DefaultSessionRowProps {
 	active: boolean;
-	filter: DefaultConversationFilter;
+	filter: SidebarSessionListScope;
 	onOpenContextMenu: (event: React.MouseEvent, session: SessionInfo) => void;
 	onRename: (name: string) => void;
 	onRenameDone: () => void;

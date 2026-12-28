@@ -1,20 +1,17 @@
 // @vitest-environment jsdom
-import type { Project, SessionInfo } from "@shared/store/atoms";
+import type { Project } from "@shared/store/atoms";
 import type { SidebarConversationInfo } from "../../../../services/sidebar-conversation-projection";
 import { render } from "@testing-library/react";
 import type { JSX, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// 只关心 section 往会话列表交出的 cwd，其余视图与筛选器都替换成最小替身。
+// 只关心 section 往会话列表交出的 cwd，其余视图替换成最小替身。
 const sectionProps = vi.fn();
 vi.mock("@vetta-org/theme-ui/project", () => ({
 	DefaultConversationSectionView: (props: { list: ReactNode }): JSX.Element => {
 		sectionProps(props);
 		return <div>{props.list}</div>;
 	},
-}));
-vi.mock("../../filters/DefaultConversationFilterSelect", () => ({
-	DefaultConversationFilterSelect: (): JSX.Element => <div />,
 }));
 
 const listProps = vi.fn();
@@ -36,29 +33,27 @@ const DEFAULT_PROJECT: Project = {
 	isDefault: true,
 } as Project;
 
-const IM_CWD = "/home/user/.vetta/im-gateway/conversation";
-
-const CLAW_SESSION: SessionInfo = {
-	id: "claw-1",
-	path: `${IM_CWD}/2026-08-14/a.jsonl`,
-	cwd: IM_CWD,
-	firstMessage: "微信来的消息",
+const SESSION: SidebarConversationInfo = {
+	kind: "conversation",
+	id: "chat-1",
+	path: `${DEFAULT_PROJECT.cwd}/a.jsonl`,
+	cwd: DEFAULT_PROJECT.cwd,
+	firstMessage: "hi",
 	modifiedAt: 1,
-	access: { readHistory: true, resume: false, rename: true, delete: true },
 };
 
-function renderSection(sessionsCwd: string, filter: "conversation" | "claw"): void {
+function renderSection(): void {
 	render(
 		<DefaultConversationSection
 			activeSessionPath=""
-			defaultConversationFilter={filter}
+			count={1}
+			defaultConversationFilter="conversation"
 			onNewSession={() => {}}
 			onRenameSession={() => {}}
 			onSelectSession={() => {}}
 			project={DEFAULT_PROJECT}
 			scrollParent={null}
-			sessions={[{ ...CLAW_SESSION, kind: "conversation" } satisfies SidebarConversationInfo]}
-			sessionsCwd={sessionsCwd}
+			sessions={[SESSION]}
 			sessionsLoading={false}
 		/>,
 	);
@@ -67,21 +62,8 @@ function renderSection(sessionsCwd: string, filter: "conversation" | "claw"): vo
 describe("DefaultConversationSection", () => {
 	beforeEach(() => listProps.mockClear());
 
-	it("claw 过滤下把 im-gateway 的 cwd 交给会话列表", () => {
-		// 回归点：这里若回落成 project.cwd，点击 Claw 会话时按错的 cwd 查不到
-		// session.access，判定会退化为交互式恢复，主进程抛 SESSION_READ_ONLY，
-		// 只读视图永远打不开。
-		renderSection(IM_CWD, "claw");
-		expect(listProps).toHaveBeenCalledWith(expect.objectContaining({ cwd: IM_CWD }));
-	});
-
-	it("普通对话过滤下仍用默认项目的 cwd", () => {
-		renderSection(DEFAULT_PROJECT.cwd, "conversation");
-		expect(listProps).toHaveBeenCalledWith(expect.objectContaining({ cwd: DEFAULT_PROJECT.cwd }));
-	});
-
-	it("sessionsCwd 缺失时回落到 project.cwd", () => {
-		renderSection("", "conversation");
+	it("用默认项目的 cwd 打开会话", () => {
+		renderSection();
 		expect(listProps).toHaveBeenCalledWith(expect.objectContaining({ cwd: DEFAULT_PROJECT.cwd }));
 	});
 });

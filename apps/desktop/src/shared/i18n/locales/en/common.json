@@ -1074,13 +1074,17 @@
 		"back": "Back",
 		"getStarted": "Get started",
 		"progress": "{{current}} / {{total}}",
+		"star": {
+			"title": "Enjoying Vetta? Give it a star",
+			"desc": "Vetta is open source. Your star helps more people find it",
+			"action": "Star on GitHub",
+			"opened": "Opened in your browser. Thank you!"
+		},
 		"permissions": {
 			"title": "Grant permissions",
 			"subtitle": "Enable screenshots, automation, and system notifications. You can finish this later in Settings",
-			"systemSection": "System permissions",
 			"computerUseTitle": "Vetta Computer Use",
-			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants",
-			"optionalHint": "All permissions are optional. Adjust anytime in Settings → Permissions"
+			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants"
 		},
 		"executionMode": {
 			"title": "Tool access",
@@ -1090,6 +1094,21 @@
 			"fullAccess": "Full access",
 			"fullAccessDesc": "Commands can reach every file on this computer; use only for trusted tasks",
 			"unavailable": "Sandbox is not available on this computer: {{reason}}"
+		},
+		"sessionGrouping": {
+			"title": "How to arrange sessions",
+			"subtitle": "Pick what feels natural. You can switch anytime from the filter menu at the bottom right of the sidebar",
+			"project": "By project",
+			"projectDesc": "Sessions sit under their project. Good for focusing on one or two projects and finding work by project",
+			"status": "By status",
+			"statusDesc": "Like an inbox: what needs you comes first, then what's in progress and unread. Good for running many tasks at once",
+			"sample": {
+				"website": "Website",
+				"report": "Report",
+				"waiting": "Confirm colors",
+				"running": "Redo sign-in",
+				"unread": "Sum up the week"
+			}
 		},
 		"languageAppearance": {
 			"title": "Language & appearance",
@@ -1105,21 +1124,7 @@
 		},
 		"welcome": {
 			"title": "Welcome to Vetta",
-			"subtitle": "Your desktop AI coding assistant is ready. Start with a conversation",
-			"highlights": {
-				"chat": {
-					"title": "Smart chat",
-					"desc": "Ask questions, edit code, and run commands in project context"
-				},
-				"skills": {
-					"title": "Skills & connectors",
-					"desc": "Extend capabilities and connect the tools you already use"
-				},
-				"automation": {
-					"title": "Automation",
-					"desc": "Scheduled tasks and batch jobs for repetitive work"
-				}
-			}
+			"subtitle": "Your desktop AI coding assistant is ready. Start with a conversation"
 		}
 	},
 	"commandMenu": {

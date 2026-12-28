@@ -5,17 +5,16 @@ import { ProjectsPanelView } from "./ProjectsPanelView";
 import type { ProjectsPanelViewProps } from "./ProjectsPanelView";
 
 const baseProps: ProjectsPanelViewProps = {
-	archivedSection: null,
-	defaultSection: <div>conversations</div>,
 	emptyState: <div>empty</div>,
 	menus: null,
 	onScrollRef: () => {},
-	projectsSection: <div>projects</div>,
 	quickScrollLabels: { bottom: "Bottom", top: "Top" },
 	scrollElement: null,
-	showDefaultRegion: true,
+	sections: [
+		{ key: "conversations", content: <div>conversations</div> },
+		{ key: "projects", content: <div>projects</div>, tourAnchor: "sidebar-projects" },
+	],
 	showEmpty: false,
-	showProjectsRegion: true,
 };
 
 /**
@@ -30,6 +29,14 @@ describe("ProjectsPanelView 滚动容器", () => {
 		expect(scroller).not.toBeNull();
 		expect(scroller?.className).toContain("overflow-x-hidden");
 		expect(scroller?.className).toContain("overflow-y-auto");
+	});
+
+	it("按宿主给的顺序排列分段，并保留新手引导锚点", () => {
+		const container = document.createElement("div");
+		container.innerHTML = renderToStaticMarkup(<ProjectsPanelView {...baseProps} />);
+		const scroller = container.querySelector<HTMLElement>("[data-sidebar-selection-scroll]");
+		expect(scroller?.textContent).toBe("conversationsprojects");
+		expect(container.querySelector('[data-tour="sidebar-projects"]')?.textContent).toBe("projects");
 	});
 
 	it("空状态滚动容器同样禁止横向滚动", () => {

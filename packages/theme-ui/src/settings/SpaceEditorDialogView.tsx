@@ -1,7 +1,6 @@
 import type { JSX } from "react";
 import {
 	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -13,18 +12,11 @@ import {
 import spaceEditorIllustrationUrl from "./assets/space-editor-illustration.webp";
 import { InputField } from "./SettingsFormFields";
 
-export interface SpaceEditorIconOption {
-	readonly value: string;
-	readonly label: string;
-	readonly iconClassName: string;
-}
-
 export interface SpaceEditorDialogViewLabels {
 	readonly title: string;
 	readonly description: string;
 	readonly name: string;
 	readonly namePlaceholder: string;
-	readonly icon: string;
 	readonly siblingProjects: string;
 	readonly siblingProjectsDescription: string;
 	readonly cancel: string;
@@ -34,13 +26,12 @@ export interface SpaceEditorDialogViewLabels {
 export interface SpaceEditorDialogViewProps {
 	readonly labels: SpaceEditorDialogViewLabels;
 	readonly name: string;
-	readonly icons: readonly SpaceEditorIconOption[];
-	readonly selectedIcon: string;
+	/** 名称最多几个字符，输入框上方显示已用字数。 */
+	readonly nameMaxLength: number;
 	/** 空间内的会话能否看见同空间的兄弟项目（ADR-0159）。 */
 	readonly siblingProjects: boolean;
 	readonly canSave: boolean;
 	readonly onNameChange: (name: string) => void;
-	readonly onSelectIcon: (value: string) => void;
 	readonly onSiblingProjectsChange: (enabled: boolean) => void;
 	readonly onCancel: () => void;
 	readonly onSave: () => void;
@@ -49,12 +40,10 @@ export interface SpaceEditorDialogViewProps {
 export function SpaceEditorDialogView({
 	labels,
 	name,
-	icons,
-	selectedIcon,
+	nameMaxLength,
 	siblingProjects,
 	canSave,
 	onNameChange,
-	onSelectIcon,
 	onSiblingProjectsChange,
 	onCancel,
 	onSave,
@@ -91,40 +80,20 @@ export function SpaceEditorDialogView({
 						}}
 					>
 						<div className="grid gap-1.5">
-							<span className="text-[12px] font-medium text-muted-foreground">{labels.name}</span>
+							<div className="flex items-baseline justify-between text-[12px] text-muted-foreground">
+								<span className="font-medium">{labels.name}</span>
+								<span aria-hidden="true" className="tabular-nums opacity-70">
+									{name.length}/{nameMaxLength}
+								</span>
+							</div>
 							<InputField
 								value={name}
 								onChange={onNameChange}
 								placeholder={labels.namePlaceholder}
 								autoFocus
+								maxLength={nameMaxLength}
 								aria-label={labels.name}
 							/>
-						</div>
-						<div className="grid gap-1.5">
-							<span className="text-[12px] font-medium text-muted-foreground">{labels.icon}</span>
-							<div className="grid grid-cols-10 gap-1" role="group" aria-label={labels.icon}>
-								{icons.map((option) => {
-									const active = option.value === selectedIcon;
-									return (
-										<Button
-											key={option.value}
-											type="button"
-											size="icon-sm"
-											variant="ghost"
-											aria-label={option.label}
-											title={option.label}
-											aria-pressed={active}
-											className={cn(
-												"text-muted-foreground",
-												active && "border border-primary bg-primary/10 text-primary hover:bg-primary/15",
-											)}
-											onClick={() => onSelectIcon(option.value)}
-										>
-											<span className={cn(option.iconClassName, "size-4")} aria-hidden="true" />
-										</Button>
-									);
-								})}
-							</div>
 						</div>
 						<div className="flex items-start justify-between gap-4 rounded-lg border border-border/60 px-3 py-2.5">
 							<div className="grid gap-0.5">

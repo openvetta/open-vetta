@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import { SettingsMenuTriggerView } from "./SettingsMenuTriggerView";
 
 describe("SettingsMenuTriggerView", () => {
-	it("renders one button of the sidebar button group with the settings glyph", () => {
+	it("renders a glass button with the settings glyph", () => {
 		const markup = renderToStaticMarkup(
 			<SettingsMenuTriggerView active={false} iconOnly settingsFallbackLabel="设置" />,
 		);
-		expect(markup).toContain('data-slot="button-group"');
+		expect(markup).toContain('data-slot="glass-button"');
 		expect(markup).toContain('aria-label="设置"');
-		expect(markup).toContain("icon-[solar--settings-minimalistic-linear]");
+		expect(markup).toContain("icon-[solar--settings-linear]");
 	});
 
 	it("marks the item as pressed while the settings page is open", () => {

@@ -14,6 +14,7 @@ vi.mock("@shared/components/ModelSelect", () => ({ ModelSelect: () => null }));
 vi.mock("./AutomationPromptField", () => ({ AutomationPromptField: () => null }));
 vi.mock("./schedule-picker/ScheduleEditorView", () => ({ ScheduleEditorView: () => null }));
 vi.mock("@vetta-org/theme-ui/settings", () => ({
+	settingRowDividerClass: "",
 	MotionSelect: ({
 		value,
 		onValueChange,

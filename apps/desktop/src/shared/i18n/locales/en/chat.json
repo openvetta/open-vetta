@@ -18,7 +18,8 @@
 		"close": "Close"
 	},
 	"sandboxReason": {
-		"binary_not_found": "sandbox component was not found (Linux needs bubblewrap)",
+		"binary_not_found": "sandbox component was not found",
+		"binary_not_found_linux": "sandbox component was not found; bubblewrap is required",
 		"userns_unavailable": "unprivileged user namespaces are disabled",
 		"binary_not_executable": "sandbox helper is not executable",
 		"probe_command_failed": "sandbox probe command failed",

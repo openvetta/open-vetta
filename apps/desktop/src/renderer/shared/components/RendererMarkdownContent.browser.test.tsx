@@ -80,13 +80,15 @@ describe("Markdown file links", () => {
 		);
 	}
 
-	function stubDesktop(stat: { size: number } | null): { revealedPaths: string[] } {
+	function stubDesktop(exists: boolean): { revealedPaths: string[] } {
 		const revealedPaths: string[] = [];
 		vi.stubGlobal("vetta", {
-			fs: { stat: async () => (stat ? { ...stat, modifiedAt: 0, createdAt: 0 } : null) },
+			// 与主进程一致：项目外的路径不允许 stat，定位文件不能依赖它。
+			fs: { stat: async () => Promise.reject(new Error("Access denied")) },
 			shell: {
 				showItemInFolder: async (path: string) => {
-					revealedPaths.push(path);
+					if (exists) revealedPaths.push(path);
+					return exists;
 				},
 			},
 		});
@@ -99,7 +101,7 @@ describe("Markdown file links", () => {
 	});
 
 	it("reveals the resolved file in the system file manager from the context menu", async () => {
-		const { revealedPaths } = stubDesktop({ size: 12 });
+		const { revealedPaths } = stubDesktop(true);
 		renderFileLink("/Users/me/project");
 
 		fireEvent.contextMenu(screen.getByRole("button", { name: /showcase\.tsx/ }));
@@ -109,7 +111,7 @@ describe("Markdown file links", () => {
 	});
 
 	it("tells the user when the file no longer exists instead of doing nothing", async () => {
-		const { revealedPaths } = stubDesktop(null);
+		const { revealedPaths } = stubDesktop(false);
 		renderFileLink("/Users/me/project");
 
 		fireEvent.contextMenu(screen.getByRole("button", { name: /showcase\.tsx/ }));
@@ -122,7 +124,7 @@ describe("Markdown file links", () => {
 	});
 
 	it("offers no reveal menu for files in a remote project", () => {
-		stubDesktop({ size: 12 });
+		stubDesktop(true);
 		renderFileLink(formatSshProjectUri("host-1", "/srv/app"));
 
 		fireEvent.contextMenu(screen.getByRole("button", { name: /showcase\.tsx/ }));

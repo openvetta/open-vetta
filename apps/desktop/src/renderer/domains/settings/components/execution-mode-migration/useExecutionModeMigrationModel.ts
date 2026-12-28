@@ -3,6 +3,7 @@ import { defaultExecutionModeAtom } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { sandboxReasonKey } from "@/shared/sandbox-unavailable";
 
 export interface ExecutionModeMigrationModel {
 	readonly open: boolean;
@@ -28,7 +29,7 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 			if (config.executionModeDefaultSource !== "legacy-unconfirmed") return;
 			const capability = config.sandbox ?? config.linuxSandbox;
 			if (capability?.status === "unavailable") {
-				setSandboxUnavailableReasonKey(capability.reason ?? "unknown_error");
+				setSandboxUnavailableReasonKey(sandboxReasonKey(capability.reason, config.sandbox?.platform ?? "linux"));
 			} else {
 				setSandboxUnavailableReasonKey(null);
 			}

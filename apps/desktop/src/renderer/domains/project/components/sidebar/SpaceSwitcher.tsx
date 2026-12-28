@@ -1,40 +1,55 @@
-import { Popover, PopoverBubbleContent, PopoverTrigger } from "@shared/components/ui/popover";
 import { useShortcutBindings } from "@shared/hooks/useShortcutBinding";
+import { formatShortcut } from "@shared/lib/platform";
 import { getEffectiveShortcut } from "@shared/lib/shortcuts";
 import { cn } from "@shared/lib/utils";
-import {
-	MAIN_SPACE,
-	MAIN_SPACE_ICON,
-	reorderSpace,
-	SPACE_ICONS,
-	spaceEditorAtom,
-	spacesAtom,
-} from "@shared/store/spaces";
-import type { SpaceIcon } from "@shared/store/spaces";
-import { Button } from "@vetta-org/ui/button";
-import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { MAIN_SPACE, moveSpaceBefore, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
 import { useNavigate } from "@tanstack/react-router";
-import { RunningPulseDot } from "@vetta-org/theme-ui/sidebar/RunningPulseDot";
-import { WaitingPulseBadge } from "@vetta-org/theme-ui/sidebar/WaitingPulseBadge";
+import { MENU_REORDER_KEYSHORTCUTS, MenuDropLine, ScrollFade, useMenuReorder } from "@vetta-org/theme-ui/shared";
 import { VettaKbd } from "@vetta-org/theme-ui/shared/VettaKbd";
+import { RunningPulseDot } from "@vetta-org/theme-ui/sidebar/RunningPulseDot";
+import { SessionStatusIcon } from "@vetta-org/theme-ui/sidebar/SessionStatusIcon";
+import { WaitingPulseBadge } from "@vetta-org/theme-ui/sidebar/WaitingPulseBadge";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@vetta-org/ui/dropdown-menu";
+import { GlassButton } from "@vetta-org/ui/glass-button";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpaceNavigation } from "../../hooks/useSpaceNavigation";
 import { spaceActivityAtom } from "../../store/space-activity-atom";
+
+/** 菜单打开时把当前空间滚到列表中间，排在后面的也能一眼看到。 */
+function revealSelected(list: HTMLDivElement | null): void {
+	const row = list?.querySelector<HTMLElement>('[role="menuitemradio"][data-state="checked"]');
+	if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+}
 
 /** 一个工作空间在切换列表里的展示数据。 */
 interface SpaceListItem {
 	id: string;
 	name: string;
-	icon: SpaceIcon;
 }
 
-export function SpaceGlyph({ icon }: { icon: SpaceIcon }): JSX.Element {
-	return icon.kind === "emoji" ? <span aria-hidden="true">{icon.value}</span> :
-		<span aria-hidden="true" className={cn(SPACE_ICONS[icon.value], "size-4 shrink-0")} />;
+/**
+ * Solar 的 chevrons-up-down-bold。它从图标库 1.2.18 起才有，而升级会改动已在用的两百多枚图标，所以只内嵌这一枚；
+ * 以后升级图标库时换回 `icon-[solar--chevrons-up-down-bold]`。
+ */
+function ChevronsUpDownIcon({ className }: { className?: string }): JSX.Element {
+	return (
+		<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className={className}>
+			<path d="M17.4697 14.4697C17.7626 14.1768 18.2373 14.1768 18.5302 14.4697C18.823 14.7626 18.8231 15.2374 18.5302 15.5302L12.5302 21.5302C12.2374 21.8231 11.7626 21.823 11.4697 21.5302L5.46967 15.5302C5.17678 15.2373 5.17678 14.7626 5.46967 14.4697C5.76256 14.1768 6.23732 14.1768 6.53022 14.4697L11.9999 19.9394L17.4697 14.4697Z" />
+			<path d="M11.4697 2.46967C11.7626 2.17678 12.2373 2.17678 12.5302 2.46967L18.5302 8.46967C18.823 8.76257 18.8231 9.23736 18.5302 9.53022C18.2374 9.82307 17.7626 9.823 17.4697 9.53022L11.9999 4.06049L6.53022 9.53022C6.23736 9.82307 5.76257 9.823 5.46967 9.53022C5.17678 9.23732 5.17678 8.76256 5.46967 8.46967L11.4697 2.46967Z" />
+		</svg>
+	);
 }
 
+/** 侧边栏底部居中的胶囊：显示当前工作空间，点开切换、拖动排序、新建或进入设置。名称过长时截断，不会挤到两侧按钮。 */
 export function SpaceSwitcher(): JSX.Element {
 	const { t } = useTranslation("project");
 	const [state, setSpaces] = useAtom(spacesAtom);
@@ -42,147 +57,104 @@ export function SpaceSwitcher(): JSX.Element {
 	const editSpace = useSetAtom(spaceEditorAtom);
 	const navigate = useNavigate();
 	const bindings = useShortcutBindings();
-	const row = useRef<HTMLDivElement>(null);
-	const [slots, setSlots] = useState(4);
-	const [open, setOpen] = useState(false);
-	useEffect(() => {
-		if (!row.current || typeof ResizeObserver === "undefined") return;
-		// Each group item is 32px wide and the group adds 2px of padding on each side.
-		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor((entry.contentRect.width - 4) / 32))));
-		observer.observe(row.current);
-		return () => observer.disconnect();
-	}, []);
 	const activity = useAtomValue(spaceActivityAtom);
-	// 工作空间全露得出来时，末尾多放一个「新建」；露不全才换成「更多」，新建入口收进它的列表底部。
-	// 两者靠是否溢出互斥：溢出时首格给主工作空间、末格给「更多」，中间能摆多少就摆多少。
-	const room = Math.max(0, slots - 2);
-	const overflow = state.spaces.length > room;
-	const directCount = overflow ? Math.min(state.spaces.length, room) : state.spaces.length;
-	const items: SpaceListItem[] = [
-		{ id: MAIN_SPACE, name: t("spaces.main"), icon: MAIN_SPACE_ICON },
-		...state.spaces.map(({ id, name, icon }) => ({ id, name, icon })),
-	];
-	const hidden = state.spaces.slice(directCount);
-	const hiddenSelected = hidden.some(({ id }) => id === state.selected);
-	const createSpace = (): void => {
-		setOpen(false);
-		editSpace({});
-	};
+	const main: SpaceListItem = { id: MAIN_SPACE, name: t("spaces.main") };
+	const items: SpaceListItem[] = [main, ...state.spaces];
+	const current = items.find(({ id }) => id === state.selected) ?? main;
+
+	const reorder = useMenuReorder(
+		state.spaces.map(({ id }) => id),
+		(id, beforeId) => setSpaces((current) => moveSpaceBefore(current, id, beforeId)),
+	);
+	const reorderHint = t("sidebar.view.sectionReorderHint", { keys: `${formatShortcut("alt")} ↑/↓` });
+
 	const countLabelOf = (status: "waiting" | "running", count: number): string =>
 		status === "waiting" ? t("spaces.activity.waiting", { count }) : t("spaces.activity.running", { count });
-
-	/** 被收纳的空间里是否有人在等 / 在跑：只给「更多」按钮点灯，不额外造一格。 */
-	const hiddenActivity = summarize(hidden.map(({ id }) => activity.get(id)));
-	const hiddenStatus = statusOf(hiddenActivity);
-	const hiddenStatusLabel = statusLabel(hiddenStatus, hiddenActivity, countLabelOf);
-	/** 格子与列表行的提示：名称 + 状态 + 数量。 */
-	function titledSpaceName(name: string, id: string): string {
-		const totals = activity.get(id);
+	const withStatus = (name: string, totals: { running: number; waiting: number } | undefined): string => {
 		const label = statusLabel(statusOf(totals), totals, countLabelOf);
 		return label ? `${name} · ${label}` : name;
-	}
+	};
+	// 当前空间的动静在会话列表里就看得到；胶囊只替收在菜单里的其他空间点灯。
+	const others = summarize(items.filter(({ id }) => id !== current.id).map(({ id }) => activity.get(id)));
+	const othersStatus = statusOf(others);
+	const othersLabel = statusLabel(othersStatus, others, countLabelOf);
+
 	return (
-		<div ref={row} className="flex min-w-0 flex-1 items-center">
-			<ButtonGroup blur={false} data-chrome-group aria-label={t("spaces.settingsTitle")}>
-				<ButtonGroupItem
-					active={state.selected === MAIN_SPACE}
-					aria-pressed={state.selected === MAIN_SPACE}
-					aria-label={titledSpaceName(t("spaces.main"), MAIN_SPACE)}
-					title={titledSpaceName(t("spaces.main"), MAIN_SPACE)}
-					icon={<SpaceGlyphWithStatus spaceId={MAIN_SPACE} icon={MAIN_SPACE_ICON} />}
-					onClick={() => void switchSpace(MAIN_SPACE)}
-				/>
-				{state.spaces.slice(0, directCount).map((space) => (
-					<ButtonGroupItem
-						key={space.id}
-						active={state.selected === space.id}
-						aria-pressed={state.selected === space.id}
-						aria-label={titledSpaceName(space.name, space.id)}
-						title={titledSpaceName(space.name, space.id)}
-						icon={<SpaceGlyphWithStatus spaceId={space.id} icon={space.icon} />}
-						draggable
-						onDragStart={(event) => event.dataTransfer.setData("application/x-vetta-space", space.id)}
-						onDragOver={(event) => event.preventDefault()}
-						onDrop={(event) => {
-							event.preventDefault();
-							const source = event.dataTransfer.getData("application/x-vetta-space");
-							setSpaces((current) => reorderSpace(current, source, space.id));
-						}}
-						onClick={() => void switchSpace(space.id)}
-					/>
-				))}
-				{overflow ? (
-					<Popover open={open} onOpenChange={setOpen}>
-						<PopoverTrigger asChild>
-							<ButtonGroupItem
-								active={hiddenSelected}
-								aria-pressed={hiddenSelected}
-								aria-label={hiddenStatusLabel ? `${t("spaces.more")} · ${hiddenStatusLabel}` : t("spaces.more")}
-								title={hiddenStatusLabel ? `${t("spaces.more")} · ${hiddenStatusLabel}` : t("spaces.more")}
-								icon={<MoreDots hiddenStatus={hiddenStatus} />}
-							/>
-						</PopoverTrigger>
-							{/* 点击弹出的同款气泡：尖角指着「更多」，上方放不下时翻到下方。底色不透明，侧栏内容不透上来。 */}
-							<PopoverBubbleContent
-								side="top"
-								align="start"
-								sideOffset={8}
-								surfaceOpacity={1}
-								className="flex w-56 flex-col gap-2 p-1.5"
-							>
-							<div className="flex flex-col gap-0.5">
-								{items.map((space, index) => {
-									// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。
-									const shortcut = index < 9 ? getEffectiveShortcut(`switch-space-${index + 1}`, bindings) : "";
-									return (
-										<button
-											key={space.id}
-											type="button"
-											className={cn(
-												"flex h-8 w-full items-center gap-2 rounded-[10px] px-2 text-left text-[12.5px] text-foreground transition-colors",
-												state.selected === space.id ? "bg-foreground/[0.08] font-medium" : "hover:bg-foreground/[0.06]",
-											)}
-											aria-label={titledSpaceName(space.name, space.id)}
-											aria-keyshortcuts={shortcut || undefined}
-											onClick={() => {
-												setOpen(false);
-												void switchSpace(space.id);
-											}}
-										>
-											<SpaceGlyphWithStatus spaceId={space.id} icon={space.icon} />
-											<span className="truncate">{space.name}</span>
-											{shortcut && <VettaKbd keys={shortcut} size="xs" className="ml-auto" />}
-										</button>
-									);
-								})}
-							</div>
-							{/* 列表与底部操作之间靠留白分区，不画分隔线。 */}
-							<div className="flex items-center gap-1">
-								<SpaceSideAction
-									icon="icon-[solar--add-linear]"
-									label={t("spaces.new")}
-									onClick={createSpace}
-								/>
-								<SpaceSideAction
-									icon="icon-[solar--settings-minimalistic-linear]"
-									label={t("spaces.spaceSettings")}
-									onClick={() => {
-										setOpen(false);
-										void navigate({ to: "/settings/$tab", params: { tab: "spaces" } });
-									}}
-								/>
-							</div>
-						</PopoverBubbleContent>
-					</Popover>
-				) : (
-					<ButtonGroupItem
-						aria-label={t("spaces.new")}
-						title={t("spaces.new")}
-						icon={<span aria-hidden="true" className="icon-[solar--add-linear] size-4" />}
-						onClick={createSpace}
-					/>
-				)}
-			</ButtonGroup>
+		<div className="flex min-w-0 flex-1 items-center justify-center">
+			<DropdownMenu modal={false}>
+				<DropdownMenuTrigger asChild>
+					<GlassButton
+						className="no-drag max-w-full shrink px-3.5 font-semibold"
+						aria-label={[t("spaces.settingsTitle"), current.name, othersLabel].filter(Boolean).join(" · ")}
+						title={othersLabel ? `${current.name}\n${t("spaces.otherActivity", { status: othersLabel })}` : current.name}
+						trailing={
+							<span className="relative flex shrink-0 items-center justify-center">
+								<ChevronsUpDownIcon className="size-3" />
+								<StatusBadge status={othersStatus} />
+							</span>
+						}
+					>
+						{current.name}
+					</GlassButton>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent side="top" align="center" className="w-max min-w-44 max-w-64">
+					{/* 只滚动列表，新建与设置始终可见；不显示滚动条，靠上下边缘渐隐提示还有更多。 */}
+					<DropdownMenuRadioGroup value={current.id} onValueChange={(id) => void switchSpace(id)}>
+						<ScrollFade
+							edges="both"
+							onScrollRef={revealSelected}
+							className="relative max-h-[min(272px,50vh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+						>
+							{items.map((space, index) => {
+								// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。
+								const status = statusOf(activity.get(space.id));
+								const shortcut = index < 9 ? getEffectiveShortcut(`switch-space-${index + 1}`, bindings) : "";
+								// 主工作空间固定在最前；只有一个自建空间时没有顺序可调。
+								const sortIndex = state.spaces.length > 1 ? index - 1 : -1;
+								const sortable = sortIndex >= 0;
+								const dropEdge = sortable ? reorder.dropEdge(sortIndex) : null;
+								return (
+									<DropdownMenuRadioItem
+										{...(sortable ? reorder.itemProps(sortIndex) : undefined)}
+										key={space.id}
+										value={space.id}
+										indicatorSide="start"
+										className={cn("min-h-8 gap-2.5", sortable && reorder.isDragging(sortIndex) && "opacity-40")}
+										title={sortable ? `${space.name}\n${reorderHint}` : undefined}
+										aria-label={withStatus(space.name, activity.get(space.id))}
+										aria-keyshortcuts={[shortcut, sortable && MENU_REORDER_KEYSHORTCUTS].filter(Boolean).join(" ") || undefined}
+									>
+										{dropEdge ? <MenuDropLine className={dropEdge === "top" ? "top-0" : "bottom-0"} /> : null}
+										<span className="min-w-0 flex-1 truncate">{space.name}</span>
+										{status === "idle" ? null : (
+											<SessionStatusIcon
+												active={false}
+												running={status === "running"}
+												scheduled={false}
+												waiting={status === "waiting"}
+											/>
+										)}
+										{shortcut ? <VettaKbd keys={shortcut} variant="plain" className="text-muted-foreground" /> : null}
+									</DropdownMenuRadioItem>
+								);
+							})}
+						</ScrollFade>
+					</DropdownMenuRadioGroup>
+					<DropdownMenuSeparator />
+					{/* 图标与上面的选中标记同列，文字才能对齐。 */}
+					<DropdownMenuItem className="min-h-8 gap-1.5" onSelect={() => editSpace({})}>
+						<span aria-hidden="true" className="icon-[solar--add-circle-linear] -ml-0.5 size-4 shrink-0" />
+						{t("spaces.new")}
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						className="min-h-8 gap-1.5"
+						onSelect={() => void navigate({ to: "/settings/$tab", params: { tab: "spaces" } })}
+					>
+						<span aria-hidden="true" className="icon-[solar--settings-linear] -ml-0.5 size-4 shrink-0" />
+						{t("spaces.spaceSettings")}
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }
@@ -222,53 +194,8 @@ function statusLabel(
 	return undefined;
 }
 
-/** 空间图标 + 右上角状态角标：问号优先，其次运行点；两者都用与项目行相同的呼吸样式。 */
-function SpaceGlyphWithStatus({ spaceId, icon }: { spaceId: string; icon: SpaceIcon }): JSX.Element {
-	const totals = useAtomValue(spaceActivityAtom).get(spaceId);
-	const status = statusOf(totals);
-	if (status === "idle") return <SpaceGlyph icon={icon} />;
-	return (
-		<span className="relative flex items-center justify-center">
-			<SpaceGlyph icon={icon} />
-			{status === "waiting" ? <WaitingPulseBadge /> : <RunningPulseDot />}
-		</span>
-	);
-}
-
-/** 「更多」按钮：被收纳的空间里有人在等 / 在跑时同样点灯。 */
-function MoreDots({ hiddenStatus }: { hiddenStatus: SpaceStatus }): JSX.Element {
-	if (hiddenStatus === "idle") {
-		return <span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-4" />;
-	}
-	return (
-		<span className="relative flex items-center justify-center">
-			<span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-4" />
-			{hiddenStatus === "waiting" ? <WaitingPulseBadge /> : <RunningPulseDot />}
-		</span>
-	);
-}
-
-/** 切换列表底部的一枚图标操作：等宽、带底色的圆角长条，不写文字，靠 aria-label / title 说明。 */
-function SpaceSideAction({
-	icon,
-	label,
-	onClick,
-}: {
-	readonly icon: string;
-	readonly label: string;
-	readonly onClick: () => void;
-}): JSX.Element {
-	return (
-		<Button
-			type="button"
-			variant="secondary"
-			size="sm"
-			className="min-w-0 flex-1 justify-center"
-			aria-label={label}
-			title={label}
-			onClick={onClick}
-		>
-			<span aria-hidden="true" className={cn(icon, "size-4 shrink-0")} />
-		</Button>
-	);
+/** 胶囊箭头右上角的状态角标：问号优先，其次运行点；与项目行相同的呼吸样式。 */
+function StatusBadge({ status }: { status: SpaceStatus }): JSX.Element | null {
+	if (status === "waiting") return <WaitingPulseBadge />;
+	return status === "running" ? <RunningPulseDot /> : null;
 }

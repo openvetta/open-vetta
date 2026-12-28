@@ -90,7 +90,7 @@ describe("useExecutionModeMigrationModel", () => {
 				get: vi.fn(async () => ({
 					defaultExecutionMode: "full-access",
 					executionModeDefaultSource: "legacy-unconfirmed",
-					sandbox: { status: "unavailable", reason: "binary_not_found" },
+					sandbox: { status: "unavailable", platform: "win32", reason: "binary_not_found" },
 				})),
 				set: vi.fn(async () => undefined),
 			},

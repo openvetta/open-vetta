@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, type JSX, type ReactNode } from "react";
+import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 import "./command-menu.css";
@@ -16,6 +16,9 @@ import { cn, GLASS_PANEL_CLASS, OVERLAY_BACKDROP_CLASS } from "@vetta-org/ui/uti
  * 键盘导航与关闭快捷键由宿主负责，本组件只处理点击遮罩关闭。
  * 面板顶部对齐而非垂直居中：内容条数会变，垂直居中会让头部随内容上下跳。
  */
+
+/** 关闭后最迟多久清掉面板，略长于退场动画。 */
+const EXIT_DEADLINE_MS = 400;
 
 export interface SplashPanelProps {
 	readonly open: boolean;
@@ -43,8 +46,20 @@ export function SplashPanel({
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const overlayRef = useRef<HTMLDivElement | null>(null);
 
+	// 进场动画还没起步就关闭时，motion 不会报告退场结束，透明的全屏遮罩会一直挡住窗口。
+	// 到点换掉 key 整个重建；正常退场时里面早已清空，这一步没有可见变化。
+	const [generation, setGeneration] = useState(0);
+	const wasOpenRef = useRef(open);
+	useEffect(() => {
+		const closing = wasOpenRef.current && !open;
+		wasOpenRef.current = open;
+		if (!closing) return;
+		const timer = setTimeout(() => setGeneration((value) => value + 1), EXIT_DEADLINE_MS);
+		return () => clearTimeout(timer);
+	}, [open]);
+
 	return createPortal(
-		<AnimatePresence>
+		<AnimatePresence key={generation}>
 			{open && (
 				<motion.div
 					ref={containerRef}

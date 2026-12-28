@@ -77,7 +77,7 @@
     "apps/desktop/src/renderer/domains/plugins/runtime/plugin-file-explorer-host.test.ts": 8,
     "apps/desktop/src/renderer/domains/plugins/runtime/plugin-official-im.test.ts": 8,
     "apps/desktop/src/renderer/domains/plugins/runtime/plugin-storage-api.test.ts": 8,
-    "apps/desktop/src/renderer/domains/project/components/conversation-tag-editor-dialog.test.tsx": 8,
+    "apps/desktop/src/renderer/domains/project/components/conversation-tag-editor-splash.test.tsx": 8,
     "apps/desktop/src/renderer/domains/settings/components/SettingsSidebar.test.tsx": 8,
     "apps/desktop/src/renderer/shared/components/message-feed/useMessageFeedScrollModel.test.tsx": 8,
     "apps/desktop/src/renderer/shared/hooks/useUiZoomEnforcer.test.tsx": 8,

@@ -122,4 +122,24 @@ describe("withThemeTransition", () => {
 		await Promise.resolve();
 		expect(document.documentElement.hasAttribute("data-theme-transition")).toBe(false);
 	});
+
+	it("要求不做动画时立即换色，不给整窗拍快照", () => {
+		let snapshots = 0;
+		Object.defineProperty(document, "startViewTransition", {
+			configurable: true,
+			value: () => {
+				snapshots += 1;
+			},
+		});
+		let applied = false;
+		withThemeTransition(
+			() => {
+				applied = true;
+			},
+			{ animate: false },
+		);
+		expect(applied).toBe(true);
+		expect(snapshots).toBe(0);
+		expect(document.documentElement.hasAttribute("data-theme-transition")).toBe(false);
+	});
 });

@@ -1,9 +1,8 @@
 import { readSpaceRemoval, runningSpaceConversations } from "@domains/project/services/space-removal";
 import type { SpaceRemovalContents } from "@domains/project/services/space-removal";
-import { SpaceGlyph } from "@domains/project/components/sidebar/SpaceSwitcher";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@shared/components/ui/dialog";
 import { defaultConversationCwdAtom } from "@shared/store/atoms";
-import { forgetSpace, MAIN_SPACE, MAIN_SPACE_ICON, reorderSpace, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
+import { forgetSpace, MAIN_SPACE, reorderSpace, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
 import type { Space } from "@shared/store/spaces";
 import { SpacesSettingsView } from "@vetta-org/theme-ui/settings";
 import { Button } from "@vetta-org/ui/button";
@@ -65,12 +64,11 @@ export function SpacesSettings(): JSX.Element {
 					close: tCommon("actions.close"),
 					edit: (name) => t("spaces.spaceEdit", { name }),
 					remove: (name) => t("spaces.spaceRemove", { name }),
-					main: { id: MAIN_SPACE, name: t("spaces.main"), icon: <SpaceGlyph icon={MAIN_SPACE_ICON} /> },
+					main: { id: MAIN_SPACE, name: t("spaces.main") },
 				}}
 				spaces={state.spaces.map((space) => ({
 					id: space.id,
 					name: space.name,
-					icon: <SpaceGlyph icon={space.icon} />,
 				}))}
 				onEdit={(id) => {
 					const space = state.spaces.find((item) => item.id === id);

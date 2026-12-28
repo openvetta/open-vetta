@@ -4858,13 +4858,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Main workspace"
+            "value": "Main"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "主工作空间"
+            "value": "主空间"
           }
         }
       }

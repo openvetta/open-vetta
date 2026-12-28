@@ -4,7 +4,6 @@ import {
 	automationSessionLinksAtom,
 	busySessionPathsAtom,
 	confirmDialogAtom,
-	conversationFilterSource,
 	manageSessionsProjectAtom,
 	projectContextMenuAtom,
 	sessionContextMenuAtom,
@@ -34,10 +33,10 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 
 	const clearClawDisabled =
 		projectMenu?.project.isDefault === true &&
-		model.defaultSessions.some((session) => runningSessionPaths.has(session.path));
-	// 项目右键菜单只区分「清空会话 / 清空 Claw」，标签档按其所属来源（对话）处理。
-	const defaultScope =
-		projectMenu?.project.isDefault === true ? conversationFilterSource(model.defaultConversationFilter) : undefined;
+		model.clawSessions.some((session) => runningSessionPaths.has(session.path));
+	const isClawMenu = projectMenu !== null && projectMenu.project.cwd === model.clawProject?.cwd;
+	const defaultScope: "conversation" | "claw" | undefined =
+		projectMenu?.project.isDefault === true ? (isClawMenu ? "claw" : "conversation") : undefined;
 
 	return {
 		contextMenu,
@@ -119,9 +118,9 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 				setProjectMenu(null);
 				model.actions.clearConversation(cwd);
 			},
-			clearClaw: (cwd: string) => {
+			clearClaw: () => {
 				setProjectMenu(null);
-				model.actions.clearClaw(cwd);
+				model.actions.clearClaw();
 			},
 			openClawSettings: () => {
 				setProjectMenu(null);

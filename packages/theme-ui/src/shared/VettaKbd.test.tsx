@@ -37,6 +37,13 @@ describe("VettaKbd", () => {
 		expect(markup).toContain('aria-hidden="true"');
 	});
 
+	it("writes plain shortcuts the way each platform's menus do", () => {
+		const text = (platform: "mac" | "windows") =>
+			renderToStaticMarkup(<VettaKbd keys="ctrl+1" variant="plain" platform={platform} />).replace(/<[^>]+>/g, "");
+		expect(text("mac")).toBe("⌃1");
+		expect(text("windows")).toBe("Ctrl+1");
+	});
+
 	it("renders per-platform overrides and optional separators", () => {
 		const markup = renderToStaticMarkup(
 			<VettaKbd keys={["ctrl", { mac: "⌘", windows: "Win" }, "k"]} platform="windows" separator />,
