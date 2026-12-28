@@ -21,7 +21,6 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			sections={{
 				basics: SETTINGS_SECTION["general-basics"],
 				notifications: SETTINGS_SECTION["general-notifications"],
-				app: SETTINGS_SECTION["general-app"],
 				developer: SETTINGS_SECTION["general-developer"],
 			}}
 			workspacePath={model.workspacePath}
@@ -64,7 +63,6 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			debugMode={model.debugMode}
 			onDebugChange={model.actions.toggleDebug}
 			onExportDiagnostics={model.actions.exportDiagnostics}
-			onStartAppGuide={model.actions.startAppGuide}
 			networkSection={
 				<>
 					<SandboxDirectoriesSection />

@@ -1,4 +1,5 @@
 import { LAUNCH_TIPS, openLaunchTipsReplay, selectLatestLaunchTips } from "@domains/launch-tips";
+import { openSetupWizard } from "@domains/setup-wizard";
 import { openVettaGithub } from "@shared/github";
 import { useAppIcon } from "@shared/hooks/useAppIcon";
 import { useUpdateCheckerModel } from "@shared/hooks/useUpdateCheckerModel";
@@ -7,6 +8,7 @@ import { type AboutSettingsLink, AboutSettingsView } from "@vetta-org/theme-ui/s
 import { useTranslation } from "react-i18next";
 import { useAppIconPreview } from "../useAppIconPreview";
 import { SETTINGS_SECTION } from "../registry";
+import { recordSettingsUsage } from "./recordSettingsUsage";
 import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import { SquircleIcon } from "./SquircleIcon";
 
@@ -117,6 +119,14 @@ export function AboutSettings(): JSX.Element {
 						}
 					: undefined
 			}
+			appGuideAction={{
+				title: t("startAppGuide"),
+				actionLabel: t("startAppGuideAction"),
+				onStart: () => {
+					openSetupWizard();
+					recordSettingsUsage({ tab: "about", action: "selected", target: "setup-guide" });
+				},
+			}}
 			links={links}
 		/>
 	);

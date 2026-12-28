@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 「App 引导」从通用设置移到关于页：`GeneralSettingsView` 移除 `onStartAppGuide`、`labels.startAppGuide`、`labels.startAppGuideAction` 与 `app` 分区，`AboutSettingsView` 新增必填的 `appGuideAction`。
 - `SpaceEditorDialogView` 新增必填的 `nameMaxLength`；`InputField` 新增可选的 `maxLength`。
 - `VettaKbd` 新增外观 `plain`：不画键帽，只有一段文字，用在菜单行尾。
 - 侧边栏分段可排序：`ProjectsPanelView` 用 `sections` 取代 `projectsSection`、`defaultSection`、`archivedSection`、`showProjectsRegion`、`showDefaultRegion`。

@@ -4,7 +4,6 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@domains/setup-wizard", () => ({ openSetupWizard: () => undefined }));
 vi.mock("react-i18next", () => {
 	const t = (key: string) => key;
 	return { useTranslation: () => ({ t }) };

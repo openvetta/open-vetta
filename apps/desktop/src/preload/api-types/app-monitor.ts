@@ -81,7 +81,8 @@ export type AppMonitorSettingsTab =
 	| "plugins"
 	| "archived"
 	| "subscription"
-	| "newSession";
+	| "newSession"
+	| "about";
 
 export type AppMonitorSettingsAction =
 	| "selected"

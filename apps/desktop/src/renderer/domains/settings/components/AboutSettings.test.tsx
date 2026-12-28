@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import settings from "@/shared/i18n/locales/zh/settings.json";
 import { LAUNCH_TIPS_REPLAY_EVENT, type LaunchTipsDefinition } from "@domains/launch-tips";
+import { SETUP_WIZARD_OPEN_EVENT } from "@shared/setup-wizard/storage";
 import { updaterStateAtom } from "@shared/store/updater-atoms";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
@@ -66,6 +67,18 @@ describe("AboutSettings", () => {
 		fireEvent.click(screen.getByRole("button", { name: settings.aboutLaunchTipsReplay }));
 		window.removeEventListener(LAUNCH_TIPS_REPLAY_EVENT, listener);
 		expect(replayRequests).toBe(1);
+	});
+
+	it("可以在关于页重新打开 App 引导", async () => {
+		let opened = 0;
+		const listener = () => {
+			opened += 1;
+		};
+		window.addEventListener(SETUP_WIZARD_OPEN_EVENT, listener);
+		await renderAbout();
+		fireEvent.click(screen.getByRole("button", { name: settings.startAppGuideAction }));
+		window.removeEventListener(SETUP_WIZARD_OPEN_EVENT, listener);
+		expect(opened).toBe(1);
 	});
 
 	it("链接按官网、GitHub、贡献者、Discord、X、邮箱排列，各自打开对应地址", async () => {
