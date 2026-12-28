@@ -63,6 +63,7 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	thinkingLevel = "off";
 
 	getState(sessionId: string): SessionStateSnapshot {
+		if (this.disposed.has(sessionId)) throw new Error(`Session not found: ${sessionId}`);
 		return {
 			sessionId,
 			thinkingLevel: this.thinkingLevel,
@@ -106,6 +107,18 @@ class FakeRuntime implements RemoteMirrorRuntime {
 		if (running) this.running.add(path);
 		else this.running.delete(path);
 		for (const handler of this.runningHandlers) handler(path, running, sessionId);
+	}
+	readonly disposedHandlers = new Set<(sessionId: string) => void>();
+	readonly disposed = new Set<string>();
+	onSessionDisposed(handler: (sessionId: string) => void): () => void {
+		this.disposedHandlers.add(handler);
+		return () => this.disposedHandlers.delete(handler);
+	}
+	/** Closes a session the way the desktop's idle reclaim does: subscriptions end without an event. */
+	dispose(sessionId: string): void {
+		this.disposed.add(sessionId);
+		this.handlers.delete(sessionId);
+		for (const handler of this.disposedHandlers) handler(sessionId);
 	}
 	getSessionPath(sessionId: string): string | undefined {
 		return this.paths.get(sessionId);
@@ -229,13 +242,17 @@ function harness(
 						},
 					]
 				: [];
-	const open = async (path: string): Promise<DesktopConversationSession> => ({
-		sessionId: sessionIds.get(path) ?? "rt-new",
-		sessionPath: path,
-		cwd: path.startsWith(PROJECT_CWD) ? PROJECT_CWD : CONVERSATION_CWD,
-		listCwd: path.startsWith(PROJECT_CWD) ? PROJECT_CWD : CONVERSATION_CWD,
-		source: "interactive",
-	});
+	const open = async (path: string): Promise<DesktopConversationSession> => {
+		const sessionId = sessionIds.get(path) ?? "rt-new";
+		runtime.disposed.delete(sessionId);
+		return {
+			sessionId,
+			sessionPath: path,
+			cwd: path.startsWith(PROJECT_CWD) ? PROJECT_CWD : CONVERSATION_CWD,
+			listCwd: path.startsWith(PROJECT_CWD) ? PROJECT_CWD : CONVERSATION_CWD,
+			source: "interactive",
+		};
+	};
 	const skillScopes: Array<string | undefined> = [];
 	const fileCalls: Array<{ method: string; cwd: string; payload: unknown }> = [];
 	const mirror = new DesktopRemoteMirror({
@@ -488,6 +505,25 @@ describe("DesktopRemoteMirror", () => {
 		say("D");
 		await Promise.resolve();
 		expect(deltas()).toEqual(["A", "BC", "D"]);
+		mirror.stop();
+	});
+
+	it("lets the phone carry on in a session the desktop closed while idle", async () => {
+		const { mirror, request, runtime, emitted, prompts } = harness();
+		await mirror.start();
+		await request("session.list");
+		const key = keyForPath(CONVERSATION_PATH);
+		await request("session.open", undefined, key);
+
+		runtime.dispose("rt-chat");
+		await request("session.list");
+		await request("session.prompt", { text: "继续" }, key);
+		expect(prompts).toEqual([{ sessionId: "rt-chat", text: "继续" }]);
+
+		// The reopened session has the same id, so the phone only hears it through a new subscription.
+		emitted.length = 0;
+		runtime.emit("rt-chat", { type: "session.lifecycle", phase: "agent_end" } as never);
+		expect(runtime.handlers.get("rt-chat")?.size).toBe(1);
 		mirror.stop();
 	});
 
