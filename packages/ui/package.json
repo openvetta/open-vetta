@@ -48,6 +48,10 @@
 			"types": "./src/dropdown-menu.tsx",
 			"import": "./src/dropdown-menu.tsx"
 		},
+		"./floating-panel": {
+			"types": "./src/floating-panel.tsx",
+			"import": "./src/floating-panel.tsx"
+		},
 		"./input": {
 			"types": "./src/input.tsx",
 			"import": "./src/input.tsx"

@@ -1,7 +1,11 @@
 import * as React from "react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
-import type { ButtonGroupVariant } from "./button-group";
+import {
+	FLOATING_PANEL_CLASS,
+	FLOATING_PANEL_VARIANT_CLASS,
+	type FloatingPanelVariant,
+} from "./floating-panel";
 import { cn } from "./utils";
 
 function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
@@ -20,28 +24,17 @@ function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrim
  * - `flat`：实色底、一圈极淡的细边加投影，没有高光。
  * 组件不判断平台：桌面端在 Windows / Linux 上把 `glass` 按 `flat` 画，见应用的 `styles.css`。
  */
-export type DropdownMenuVariant = Extract<ButtonGroupVariant, "glass" | "flat">;
+export type DropdownMenuVariant = FloatingPanelVariant;
 
 /** 子菜单默认跟随父菜单的外观。 */
 const VariantContext = React.createContext<DropdownMenuVariant>("glass");
 
-/** 圆角与内边距成套：外 12px − 内边距 4px = 菜单项 8px。 */
 const CONTENT_CLASS = [
-	"no-drag z-50 min-w-[10rem] overflow-x-hidden overflow-y-auto rounded-xl bg-popover p-1 text-popover-foreground outline-hidden",
-	"shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_4px_12px_-4px_rgb(0_0_0/0.08),0_16px_40px_-12px_rgb(0_0_0/0.18)]",
+	FLOATING_PANEL_CLASS,
+	"no-drag z-50 min-w-[10rem] overflow-x-hidden overflow-y-auto p-1 outline-hidden",
 	"duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
 	"data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1",
 ].join(" ");
-
-/** 深色才分得出两种外观。`--menu-item-sheen` 是高亮项的上沿亮线，只有玻璃给值。 */
-const VARIANT_CLASS: Record<DropdownMenuVariant, string> = {
-	glass: [
-		"dark:bg-[color-mix(in_srgb,var(--popover)_90%,transparent)] dark:backdrop-blur-xl dark:backdrop-saturate-150",
-		"dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),inset_0_-1px_0_rgb(255_255_255/0.05),inset_0_0_20px_rgb(255_255_255/0.03),0_6px_20px_rgb(0_0_0/0.4)]",
-		"dark:[--menu-item-sheen:inset_0_1px_0_rgb(255_255_255/0.1)]",
-	].join(" "),
-	flat: "dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1),0_6px_20px_rgb(0_0_0/0.4)]",
-};
 
 /** 放不下时在菜单里滚动，并从触发器那一角展开；两种内容面的 Radix 变量相同。 */
 const CONTENT_PLACEMENT_CLASS =
@@ -65,7 +58,7 @@ function DropdownMenuContent({
 					data-slot="dropdown-menu-content"
 					data-variant={variant}
 					sideOffset={sideOffset}
-					className={cn(CONTENT_CLASS, VARIANT_CLASS[variant], CONTENT_PLACEMENT_CLASS, className)}
+					className={cn(CONTENT_CLASS, FLOATING_PANEL_VARIANT_CLASS[variant], CONTENT_PLACEMENT_CLASS, className)}
 					{...props}
 				/>
 			</VariantContext.Provider>
@@ -237,7 +230,7 @@ function DropdownMenuSubContent({
 				data-variant={look}
 				sideOffset={sideOffset}
 				alignOffset={alignOffset}
-				className={cn(CONTENT_CLASS, VARIANT_CLASS[look], CONTENT_PLACEMENT_CLASS, className)}
+				className={cn(CONTENT_CLASS, FLOATING_PANEL_VARIANT_CLASS[look], CONTENT_PLACEMENT_CLASS, className)}
 				{...props}
 			/>
 		</DropdownMenuPrimitive.Portal>
