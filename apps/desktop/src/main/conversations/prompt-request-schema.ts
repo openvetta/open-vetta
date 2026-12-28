@@ -3,6 +3,7 @@ import type { PromptRequest } from "@vetta/runtime-core";
 import { isSshProjectUri, parseProjectLocation } from "@vetta/ssh-transport";
 import { z } from "zod";
 import { BROWSER_CAPTURE_CONTEXT, parseBrowserCaptureContext } from "../../shared/browser-capture.js";
+import { MESSAGE_NOTES_CONTEXT, parseMessageNotesContext } from "../../shared/message-notes.js";
 
 export const promptResourceRefSchema = z
 	.object({
@@ -55,6 +56,10 @@ const contextSchema = z
 		timestamp: z.number().optional(),
 	})
 	.superRefine((record, ctx) => {
+		if (record.type === MESSAGE_NOTES_CONTEXT && !parseMessageNotesContext(record.metadata)) {
+			ctx.addIssue({ code: "custom", message: "Invalid message notes context" });
+			return;
+		}
 		if (record.type !== BROWSER_CAPTURE_CONTEXT) return;
 		const parsed = parseBrowserCaptureContext(record.metadata);
 		if (!parsed || parsed.captures.some((capture) => !isAbsolute(capture.imagePath))) {
@@ -86,6 +91,11 @@ export function parsePromptRequest(value: unknown): PromptRequest {
 				parseBrowserCaptureContext(record.metadata)?.messageId !== result.data.messageId
 			)
 				throw new Error("Invalid browser screenshot message identity");
+			if (
+				record.type === MESSAGE_NOTES_CONTEXT &&
+				parseMessageNotesContext(record.metadata)?.messageId !== result.data.messageId
+			)
+				throw new Error("Invalid message notes identity");
 		}
 		return result.data;
 	}

@@ -33,10 +33,15 @@ import {
 } from "./app-monitor-store.js";
 import { type AppMonitorUsageSample, recordUsageSample } from "./app-monitor-usage.js";
 import { assembleUsageReport, buildUsageReportMonthDays } from "./app-monitor-usage-report.js";
+import { rememberBoundedSet, setBoundedLru, touchBoundedLru } from "./bounded-lru.js";
 import { runAppMonitorFileMigrations } from "./migrations/index.js";
 
 const ACTIVE_TIMEOUT_MS = 2 * 60 * 1000;
 const FLUSH_INTERVAL_MS = 2 * 60 * 1000;
+/** 归档用量月份只保留最近两年，避免长期运行后整段历史报表挤占主进程内存。 */
+export const MAX_ARCHIVED_USAGE_MONTHS = 24;
+/** 本进程已计数过的工作蜂群 worker 只保留最近一段，防止超长生命周期无限增长。 */
+export const MAX_COUNTED_SWARM_WORKERS = 5_000;
 const log = getAppLogger("app-monitor");
 
 export type MonitoredSessionKind = "interactive" | "batch" | "automation";
@@ -312,13 +317,13 @@ class AppMonitorService {
 	}
 
 	private async readArchivedUsageMonth(monthKey: string): Promise<ArchivedUsageMonth> {
-		const cached = this.archivedUsageMonths.get(monthKey);
+		const cached = touchBoundedLru(this.archivedUsageMonths, monthKey);
 		if (cached) return cached;
 		try {
 			const month = await createAppMonitorMonthStore(monthKey, this.profile).read();
 			const seriesByKey = new Map<string, UsageReportSeries>();
 			const archived = { days: buildUsageReportMonthDays(month, seriesByKey), series: [...seriesByKey.values()] };
-			this.archivedUsageMonths.set(monthKey, archived);
+			setBoundedLru(this.archivedUsageMonths, monthKey, archived, MAX_ARCHIVED_USAGE_MONTHS);
 			return archived;
 		} catch (error) {
 			log.warn("usage report month read failed", { month: monthKey }, error);
@@ -355,7 +360,7 @@ class AppMonitorService {
 		const { coordinatorSessionId, workerSessionId } = source;
 		this.releaseSwarmWorker(workerSessionId);
 		if (!this.countedWorkers.has(workerSessionId)) {
-			this.countedWorkers.add(workerSessionId);
+			rememberBoundedSet(this.countedWorkers, workerSessionId, MAX_COUNTED_SWARM_WORKERS);
 			this.mutate((data) => {
 				data.sessions.swarmWorkers += 1;
 			});

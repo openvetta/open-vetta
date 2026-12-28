@@ -40,6 +40,7 @@ import {
 	suggestBranchName,
 	uniqueBranchName,
 	VETTA_BRANCH_PREFIX,
+	withLineEndingOf,
 } from "./worktree-model.js";
 import { snapshotWorktree } from "./worktree-snapshots.js";
 import {
@@ -605,6 +606,27 @@ export interface ApplyToProjectResult {
 }
 
 /**
+ * The project file's content id, for comparing with the fork point and the worktree.
+ * Bytes that differ from both may still be the same file to Git: with `core.autocrlf`
+ * a checkout writes CRLF while an editor or an agent saved LF. Git's own id for the
+ * file settles that, so such a file does not count as edited in the project.
+ */
+async function projectContentId(
+	project: string,
+	change: { path: string; before: string | null; after: string | null },
+	id: string | null,
+	ids: { base: string | null; worktree: string | null },
+): Promise<string | null> {
+	if (id === null || id === ids.base || id === ids.worktree) return id;
+	const hashed = await git(project, ["hash-object", `--path=${change.path}`, "--", join(project, change.path)]);
+	if (hashed.code !== 0) return id;
+	const blob = hashed.stdout.trim();
+	if (blob === change.before) return ids.base;
+	if (blob === change.after) return ids.worktree;
+	return id;
+}
+
+/**
  * Carry everything the worktree changed since it forked from the project
  * directory's branch — committed or not — into the project directory, file by
  * file with a three-way merge. Only working-tree files are written: the project
@@ -638,10 +660,10 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				: null;
 			const ours = await readIfExists(target);
 			const theirs = change.after ? await readIfExists(join(worktree, change.path)) : null;
+			const ids = { base: contentId(baseContent), worktree: contentId(theirs) };
 			const decision = decideApply({
-				base: contentId(baseContent),
-				project: contentId(ours),
-				worktree: contentId(theirs),
+				...ids,
+				project: await projectContentId(project, change, contentId(ours), ids),
 				binary: [baseContent, ours, theirs].some((content) => content !== null && looksBinary(content)),
 			});
 			if (decision === "unchanged") continue;
@@ -666,9 +688,11 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				continue;
 			}
 			const [oursFile, baseFile, theirsFile] = ["ours", "base", "theirs"].map((name) => join(temp, name));
+			const sameLineEnding = (content: Buffer | null): Buffer =>
+				withLineEndingOf(ours ?? Buffer.alloc(0), content ?? Buffer.alloc(0));
 			await writeFile(oursFile, ours ?? Buffer.alloc(0));
-			await writeFile(baseFile, baseContent ?? Buffer.alloc(0));
-			await writeFile(theirsFile, theirs ?? Buffer.alloc(0));
+			await writeFile(baseFile, sameLineEnding(baseContent));
+			await writeFile(theirsFile, sameLineEnding(theirs));
 			const merged = await git(
 				project,
 				["merge-file", "-p", "-L", "project", "-L", "fork point", "-L", "worktree", oursFile, baseFile, theirsFile],

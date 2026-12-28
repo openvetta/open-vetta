@@ -386,6 +386,35 @@ it("新会话首条消息的 prompt 被主进程拒绝时退出流式态，停�
 	expect(store.get(activeSessionStreamingAtom)).toBe(false);
 });
 
+it.each([false, true])(
+	"只写批注也能发送，批注作为上下文交给模型（回复进行中：%s）",
+	{ timeout: 30_000 },
+	async (streaming) => {
+		const store = await mount("", streaming);
+		const { messageNotesAtom } = await import("@shared/store/atoms");
+		const note = {
+			id: "note-1",
+			entryId: "reply-1",
+			quote: "原文",
+			comment: "改掉",
+			anchor: { start: 0, text: "原文" },
+		};
+		await act(async () => {
+			store.set(messageNotesAtom, [note]);
+			await manager?.sendMessage();
+		});
+		const request = mocks.prompt.mock.calls[0]?.[1];
+		expect(request?.context).toMatchObject([
+			{
+				type: "message_notes_context",
+				modelVisible: true,
+				metadata: { messageId: request?.messageId, notes: [note] },
+			},
+		]);
+		expect(store.get(messageNotesAtom)).toEqual([]);
+	},
+);
+
 it.each(["读取截图", "保存图片"])(
 	"%s期间添加图片时，保留完整草稿供用户重新发送",
 	{ timeout: 30_000 },

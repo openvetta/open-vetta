@@ -14,6 +14,7 @@
  * 任何实质产出。两者任一不满足，就按普通追加发送——宁可重复也不丢历史。
  */
 import type { ChatConversationItem } from "@shared/store/atoms";
+import { type MessageNote, sameMessageNotes } from "../../../../shared/message-notes";
 
 export interface FailedResendRollbackPlan {
 	/** 要回退（连同子树删除）的用户消息 entry。 */
@@ -27,11 +28,13 @@ export interface FailedResendRollbackPlan {
  *
  * @param messages 当前会话的渲染消息列表
  * @param text 本次要发送的文本
+ * @param notes 本次要发送的批注；与失败那条不同就不是原样重发，不能删掉它
  * @returns 可以回退时返回计划，否则返回 null
  */
 export function planFailedResendRollback(
 	messages: readonly ChatConversationItem[],
 	text: string,
+	notes: readonly MessageNote[] = [],
 ): FailedResendRollbackPlan | null {
 	const lastIndex = messages.length - 1;
 	const failed = messages[lastIndex];
@@ -49,7 +52,7 @@ export function planFailedResendRollback(
 	const lastUser = messages[userIndex];
 	if (lastUser?.kind !== "user") return null;
 	if (!lastUser.entryId) return null;
-	if (lastUser.text !== text) return null;
+	if (lastUser.text !== text || !sameMessageNotes(lastUser.messageNotes, notes)) return null;
 
 	return { entryId: lastUser.entryId, truncateFrom: userIndex };
 }

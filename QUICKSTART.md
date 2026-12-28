@@ -57,6 +57,7 @@ That starts the Vite renderer, the theme dev server, and Electron together. The 
 |---|---|---|
 | `bun run dev` | `~/.vetta-dev` | Default sandbox |
 | `bun run dev:home` | `~/.vetta` | You want the dev build to read and write real user data |
+| `bun run dev:home --pure` | `~/.vetta` | Same, without plugin hot reload; saves about 2 GB of memory when you are not working on plugins |
 
 `bun run dev` **at the repository root** only watches core libraries. It does not launch the app.
 

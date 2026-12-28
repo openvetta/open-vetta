@@ -8,6 +8,7 @@ import {
 	pendingSessionOpenAtom,
 } from "@shared/store/chat-atoms";
 import { fileEditorHasUnsavedChangesAtom } from "@shared/store/file-atoms";
+import { messageNoteEditorAtom, messageNotesAtom } from "@shared/store/message-note-atoms";
 import { sessionInputDraftMapAtom } from "@shared/store/session-input-draft";
 import { isSessionInputDraftEmpty } from "@shared/store/session-input-draft-logic";
 import { getDefaultStore } from "jotai";
@@ -49,6 +50,8 @@ export function installRendererSuspendGuard(): () => void {
 		attachedImagesAtom,
 		appshotAttachmentAtom,
 		browserCapturesAtom,
+		messageNotesAtom,
+		messageNoteEditorAtom,
 		sessionInputDraftMapAtom,
 		pendingMessageEditAtom,
 		pendingSessionCreationAtom,
@@ -63,7 +66,9 @@ export function installRendererSuspendGuard(): () => void {
 			hasInputAttachments:
 				store.get(attachedImagesAtom).length > 0 ||
 				store.get(appshotAttachmentAtom) !== null ||
-				store.get(browserCapturesAtom).length > 0,
+				store.get(browserCapturesAtom).length > 0 ||
+				store.get(messageNotesAtom).length > 0 ||
+				store.get(messageNoteEditorAtom) !== null,
 			hasStoredDrafts: Object.values(drafts).some((draft) => !isSessionInputDraftEmpty(draft)),
 			hasPendingSessionTransition:
 				store.get(pendingSessionCreationAtom) !== null || store.get(pendingSessionOpenAtom) !== null,

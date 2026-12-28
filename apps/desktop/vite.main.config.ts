@@ -38,6 +38,20 @@ function codemodeWasmAsset(): Plugin {
 }
 
 /**
+ * Mermaid 渲染脚本（~5.3 MiB）作为独立静态资产输出到 dist/main，渲染时按需 readFile 读取，
+ * 用完即可被 GC 回收；避免 `?raw` 静态/动态 ESM import 把 5.3 MiB 字符串永久锁在模块缓存里。
+ */
+function mermaidScriptAsset(): Plugin {
+	return {
+		name: "mermaid-script-asset",
+		generateBundle() {
+			const scriptPath = createRequire(resolve(process.cwd(), "package.json")).resolve("mermaid/dist/mermaid.min.js");
+			this.emitFile({ type: "asset", fileName: "mermaid.min.js", source: readFileSync(scriptPath) });
+		},
+	};
+}
+
+/**
  * Vite 在 library ES 模式下会刻意关闭 esbuild 的 whitespace/comments 压缩（为下游 bundler 保留
  * pure 注释），但 Electron 主进程是最终运行产物。在 renderChunk 阶段做一次标准 esbuild 压缩，
  * 既保持 library 模式的纯 Node ESM 输出（不注入浏览器 __vitePreload），又把主进程体积压到最小。
@@ -113,6 +127,7 @@ export default defineConfig(({ mode }) => {
 		plugins: [
 			toolkitSourceAlias(),
 			codemodeWasmAsset(),
+			mermaidScriptAsset(),
 			...(effectiveMode !== "development" ? [minifyMainChunks(sourcemapEnabled)] : []),
 		],
 		resolve: {

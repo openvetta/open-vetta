@@ -74,7 +74,7 @@ const git = (cwd: string, ...args: string[]): string =>
 	execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 beforeEach(() => {
-	scratch = realpathSync(mkdtempSync(join(tmpdir(), "vetta-worktree-cleanup-")));
+	scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "vetta-worktree-cleanup-")));
 	previousHome = process.env[VETTA_HOME_ENV];
 	process.env[VETTA_HOME_ENV] = join(scratch, "home");
 	resetWorktreeStateCache();
@@ -84,6 +84,7 @@ beforeEach(() => {
 	git(repo, "config", "user.name", "Fixture");
 	git(repo, "config", "user.email", "fixture@example.com");
 	git(repo, "config", "commit.gpgsign", "false");
+	git(repo, "config", "core.autocrlf", "false");
 	git(repo, "config", "core.hooksPath", join(repo, "no-hooks"));
 	writeFileSync(join(repo, "app.ts"), "one\n");
 	git(repo, "add", "-A");
@@ -135,7 +136,8 @@ describe("cleaning up worktrees automatically", () => {
 		expect(describeWorktreeSnapshot(made.old)?.branch).toBe("vetta/old");
 		await restoreWorktreeSnapshot(made.old);
 		expect(readFileSync(join(made.old, "draft.ts"), "utf8")).toBe("unsaved work\n");
-	});
+		// Five worktrees made, two removed and one restored: far more git processes than Windows starts in 5 s.
+	}, 30_000);
 
 	it("leaves everything alone while cleanup is off", async () => {
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/kept" });

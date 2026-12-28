@@ -3,7 +3,7 @@ import { isImagePath } from "@shared/lib/input-tokens";
 import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
 import { pathBasename } from "@shared/lib/utils";
 import type { MentionedFile } from "@shared/store/atoms";
-import { browserCapturesAtom } from "@shared/store/atoms";
+import { browserCapturesAtom, messageNotesAtom } from "@shared/store/atoms";
 import type { FilePreviewContext, FilePreviewItem } from "@shared/store/file-preview-atoms";
 import { useSetAtom } from "jotai";
 import { useCallback } from "react";
@@ -39,6 +39,7 @@ export function useInputBarAttachmentModel({
 	setPromptAttachment: (value: null) => void;
 }) {
 	const setCaptures = useSetAtom(browserCapturesAtom);
+	const setNotes = useSetAtom(messageNotesAtom);
 	const handleSelectImages = useCallback(async () => {
 		if (!hasSession) return;
 		const selected = await window.vetta.dialog.selectImages();
@@ -82,11 +83,12 @@ export function useInputBarAttachmentModel({
 	const removeAppshot = useCallback(() => setAppshotAttachment(null), [setAppshotAttachment]);
 	const cancelPendingEdit = useCallback(() => {
 		setCaptures([]);
+		setNotes([]);
 		setPendingMessageEdit(null);
 		setInputValue("");
 		setMentionedFiles([]);
 		setAppshotAttachment(null);
-	}, [setCaptures, setAppshotAttachment, setInputValue, setMentionedFiles, setPendingMessageEdit]);
+	}, [setCaptures, setNotes, setAppshotAttachment, setInputValue, setMentionedFiles, setPendingMessageEdit]);
 
 	return {
 		cancelPendingEdit,

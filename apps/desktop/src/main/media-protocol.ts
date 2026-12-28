@@ -4,7 +4,11 @@ import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import { isSshProjectUri } from "@vetta/ssh-transport";
-import { type CustomScheme, protocol } from "electron";
+import { protocol } from "electron";
+import { MEDIA_PROTOCOL_SCHEME } from "./protocol-privileges.js";
+
+export { MEDIA_PROTOCOL_PRIVILEGE, MEDIA_PROTOCOL_SCHEME } from "./protocol-privileges.js";
+
 import { assertPathReadableForPreview } from "./filesystem/filesystem-service.js";
 import { openRemoteMediaSource } from "./filesystem/remote-filesystem.js";
 import { createEphemeralMediaToken, resolveEphemeralMediaToken } from "./media-token-store.js";
@@ -17,7 +21,6 @@ import { createEphemeralMediaToken, resolveEphemeralMediaToken } from "./media-t
  * URL 形态：既有媒体使用 `?path=`；需要跨越不可信插件边界的临时输入使用
  * `?token=`。令牌只在主进程内映射到路径并短时过期，避免把绝对路径暴露给插件。
  */
-export const MEDIA_PROTOCOL_SCHEME = "vetta-media";
 
 /** Creates a short-lived opaque media URL for a host-controlled file. */
 export function createEphemeralMediaUrl(path: string, mimeType: string, ttlMs = 10 * 60_000): string {
@@ -68,10 +71,6 @@ function isPluginDataPath(path: string): boolean {
  * corsEnabled + 响应上的 ACAO 头让 Web Audio AnalyserNode（频谱可视化）
  * 能读到真实采样而非零数据。
  */
-export const MEDIA_PROTOCOL_PRIVILEGE: CustomScheme = {
-	scheme: MEDIA_PROTOCOL_SCHEME,
-	privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
-};
 
 /** 解析 "bytes=start-end" / "bytes=start-"。多段 Range 不支持，返回 null 走整文件。 */
 function parseRange(header: string | null, size: number): { start: number; end: number } | null {

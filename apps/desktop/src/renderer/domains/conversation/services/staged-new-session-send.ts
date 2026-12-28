@@ -11,6 +11,7 @@ import {
 	inputValueAtom,
 	loadSessionInputDraft,
 	mentionedFilesAtom,
+	messageNotesAtom,
 	modelSupportsImagesAtom,
 	persistCurrentSessionInputDraft,
 	persistSessionInputDraft,
@@ -33,7 +34,8 @@ const composerEmptyAtom = atom((get) => {
 		get(attachedImagesAtom).length === 0 &&
 		get(mentionedFilesAtom).length === 0 &&
 		get(appshotAttachmentAtom) === null &&
-		get(browserCapturesAtom).length === 0
+		get(browserCapturesAtom).length === 0 &&
+		get(messageNotesAtom).length === 0
 	);
 });
 
@@ -60,6 +62,7 @@ function stageSessionSend(
 	const mentionedFiles = store.get(mentionedFilesAtom).slice();
 	const appshot = store.get(appshotAttachmentAtom);
 	const browserCaptures = store.get(browserCapturesAtom).slice();
+	const messageNotes = store.get(messageNotesAtom).slice();
 	const rawPromptAttachment = store.get(promptAttachmentAtom);
 	const promptAttachment = rawPromptAttachment ? structuredClone(rawPromptAttachment) : null;
 	const selectedModel = store.get(selectedModelAtom);
@@ -72,7 +75,8 @@ function stageSessionSend(
 		attachedImages.length === 0 &&
 		mentionedFiles.length === 0 &&
 		!appshot &&
-		browserCaptures.length === 0
+		browserCaptures.length === 0 &&
+		messageNotes.length === 0
 	) {
 		return null;
 	}
@@ -104,6 +108,7 @@ function stageSessionSend(
 		attachmentsByPath.set(toTokenPath(capture.imagePath), { kind: "image", path: capture.imagePath });
 	const optimisticMessage = createConversationUserMessage({
 		browserCaptures: hasOverride ? [] : browserCaptures,
+		...(!hasOverride && messageNotes.length > 0 ? { messageNotes } : {}),
 		id: nextId("user"),
 		deliveryPhase: "pending",
 		text: hasOverride ? rawText : preparedInput.text,
@@ -143,6 +148,7 @@ function stageSessionSend(
 		mentionedFiles,
 		appshot,
 		browserCaptures,
+		messageNotes,
 		promptAttachment,
 		selectedModel,
 		modelSupportsImages,
@@ -184,13 +190,20 @@ export function restoreStagedNewSessionSend(staged: StagedSendInput, draftKey = 
 		dispatchConversationFeed({ type: "user.discarded", id: staged.optimisticMessage.id }, store);
 		if (!draftKey || staged.hasOverride) return;
 		const targetDraft = loadSessionInputDraft(draftKey);
-		if (targetDraft.text || targetDraft.captures?.length || targetDraft.attachedImages?.length || targetDraft.appshot)
+		if (
+			targetDraft.text ||
+			targetDraft.captures?.length ||
+			targetDraft.notes?.length ||
+			targetDraft.attachedImages?.length ||
+			targetDraft.appshot
+		)
 			return;
 		persistSessionInputDraft(draftKey, {
 			text: staged.rawText,
 			segments: staged.inputSegments.slice(),
 			appshot: staged.appshot,
 			captures: staged.browserCaptures,
+			notes: staged.messageNotes,
 			attachedImages: staged.attachedImages.slice(),
 		});
 		return;
@@ -209,6 +222,7 @@ function applyStagedDraft(staged: StagedSendInput): void {
 	store.set(mentionedFilesAtom, staged.mentionedFiles.slice());
 	store.set(appshotAttachmentAtom, staged.appshot);
 	store.set(browserCapturesAtom, staged.browserCaptures ?? []);
+	store.set(messageNotesAtom, staged.messageNotes ?? []);
 	if (
 		staged.promptAttachment &&
 		staged.promptAttachment.lifecycle !== "sticky" &&
@@ -236,12 +250,13 @@ export function restoreStagedPendingSessionSend(
 	if (activeDraftKey !== staged.draftKey) {
 		if (!staged.draftKey || staged.attachedImages.length > 0) return;
 		const targetDraft = loadSessionInputDraft(staged.draftKey);
-		if (targetDraft.text || targetDraft.captures?.length || targetDraft.appshot) return;
+		if (targetDraft.text || targetDraft.captures?.length || targetDraft.notes?.length || targetDraft.appshot) return;
 		persistSessionInputDraft(staged.draftKey, {
 			text: staged.rawText,
 			segments: staged.inputSegments.slice(),
 			appshot: staged.appshot,
 			captures: staged.browserCaptures,
+			notes: staged.messageNotes,
 		});
 		return;
 	}

@@ -37,6 +37,8 @@ export function subagentDisplayName(task: SubagentTask): string {
 }
 
 const NO_SUBAGENTS: SubagentTask[] = [];
+/** 每个会话的 atom 按 LRU 有界缓存；超出上限后最久未访问的会话在下次读取时按需重建。 */
+export const SUBAGENT_SESSION_ATOM_CACHE_LIMIT = 256;
 const subagentAtoms = new Map<string, PrimitiveAtom<SubagentTask[]>>();
 const noSessionAtom: Atom<SubagentTask[]> = atom(() => NO_SUBAGENTS);
 
@@ -45,10 +47,18 @@ const noSessionAtom: Atom<SubagentTask[]> = atom(() => NO_SUBAGENTS);
  * 某个会话的子代理更新只通知订阅了它的组件，其他会话的组件不会重渲染。
  */
 export function subagentsForSessionAtom(sessionId: string): PrimitiveAtom<SubagentTask[]> {
-	let sessionAtom = subagentAtoms.get(sessionId);
-	if (!sessionAtom) {
-		sessionAtom = atom(NO_SUBAGENTS);
-		subagentAtoms.set(sessionId, sessionAtom);
+	const existing = subagentAtoms.get(sessionId);
+	if (existing) {
+		subagentAtoms.delete(sessionId);
+		subagentAtoms.set(sessionId, existing);
+		return existing;
+	}
+	const sessionAtom = atom(NO_SUBAGENTS);
+	subagentAtoms.set(sessionId, sessionAtom);
+	while (subagentAtoms.size > SUBAGENT_SESSION_ATOM_CACHE_LIMIT) {
+		const oldest = subagentAtoms.keys().next().value;
+		if (oldest === undefined) break;
+		subagentAtoms.delete(oldest);
 	}
 	return sessionAtom;
 }

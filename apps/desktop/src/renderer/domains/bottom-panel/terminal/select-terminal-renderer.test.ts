@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { detectWebgl2Support, selectTerminalRenderer } from "./select-terminal-renderer";
+import { detectWebgl2Support, selectTerminalRenderer, TerminalWebglController } from "./select-terminal-renderer";
 
 describe("selectTerminalRenderer", () => {
 	const base = { hasWebgl2: true, hardwareAccelerated: true };
@@ -41,5 +41,79 @@ describe("终端渲染 addon 依赖", () => {
 		};
 
 		expect(manifest.dependencies?.["@xterm/addon-canvas"]).toBeUndefined();
+	});
+});
+
+describe("TerminalWebglController", () => {
+	function fakeAddonFactory() {
+		const instances: Array<{ disposed: boolean; triggerLoss: () => void }> = [];
+		const createAddon = () => {
+			let onLoss: (() => void) | undefined;
+			const record = {
+				disposed: false,
+				triggerLoss: () => onLoss?.(),
+			};
+			instances.push(record);
+			return {
+				onContextLoss: (listener: () => void) => {
+					onLoss = listener;
+				},
+				dispose: () => {
+					record.disposed = true;
+				},
+			};
+		};
+		return { instances, createAddon };
+	}
+
+	it("attaches WebGL when active, releases it when inactive, and recreates on reactivation", () => {
+		const { instances, createAddon } = fakeAddonFactory();
+		let loadedCount = 0;
+		const controller = new TerminalWebglController({
+			hasWebgl2: true,
+			createAddon,
+			loadAddon: () => {
+				loadedCount += 1;
+			},
+		});
+
+		controller.sync(false);
+		expect(controller.isWebglActive()).toBe(false);
+		expect(instances).toHaveLength(0);
+
+		controller.sync(true);
+		expect(controller.isWebglActive()).toBe(true);
+		expect(loadedCount).toBe(1);
+		expect(instances[0]?.disposed).toBe(false);
+
+		controller.sync(false);
+		expect(controller.isWebglActive()).toBe(false);
+		expect(instances[0]?.disposed).toBe(true);
+
+		controller.sync(true);
+		expect(controller.isWebglActive()).toBe(true);
+		expect(loadedCount).toBe(2);
+		expect(instances[1]?.disposed).toBe(false);
+
+		controller.dispose();
+		expect(instances[1]?.disposed).toBe(true);
+	});
+
+	it("stays on DOM renderer permanently after a WebGL context loss", () => {
+		const { instances, createAddon } = fakeAddonFactory();
+		const controller = new TerminalWebglController({
+			hasWebgl2: true,
+			createAddon,
+			loadAddon: () => {},
+		});
+
+		controller.sync(true);
+		instances[0]?.triggerLoss();
+		expect(controller.isWebglActive()).toBe(false);
+		expect(instances[0]?.disposed).toBe(true);
+
+		controller.sync(true);
+		expect(controller.isWebglActive()).toBe(false);
+		expect(instances).toHaveLength(1);
 	});
 });

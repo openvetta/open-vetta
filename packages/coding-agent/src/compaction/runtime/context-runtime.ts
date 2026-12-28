@@ -300,7 +300,6 @@ export class DefaultCodingAgentContextRuntime
 	): Promise<readonly Message[]> {
 		const projected = await projectModelCallContext(input, transformAgentContext, signal, {
 			pinnedContext,
-			resolveModelForCall: this.options.resolveModelForCall,
 		});
 		this.usage.recordEstimatedTokens(projected.estimatedTokens);
 		return projected.messages;

@@ -9,6 +9,7 @@ import {
 	inputValueAtom,
 	isStreamingAtom,
 	mentionedFilesAtom,
+	messageNotesAtom,
 	openSessionFnRef,
 	pendingMessageEditAtom,
 } from "@shared/store/atoms";
@@ -62,6 +63,7 @@ function fillInputFromUserMessage(message: ConversationUserMessageViewModel): vo
 	store.set(inputValueAtom, segmentsToText(restored));
 	store.set(appshotAttachmentAtom, null);
 	store.set(browserCapturesAtom, message.browserCaptures?.map((capture) => ({ ...capture })) ?? []);
+	store.set(messageNotesAtom, message.messageNotes ?? []);
 }
 
 function inputHasDraft(): boolean {
@@ -70,7 +72,8 @@ function inputHasDraft(): boolean {
 		store.get(inputValueAtom).trim().length > 0 ||
 		store.get(mentionedFilesAtom).length > 0 ||
 		store.get(appshotAttachmentAtom) !== null ||
-		store.get(browserCapturesAtom).length > 0
+		store.get(browserCapturesAtom).length > 0 ||
+		store.get(messageNotesAtom).length > 0
 	);
 }
 

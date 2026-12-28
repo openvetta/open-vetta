@@ -113,7 +113,7 @@ async function produceOpenAICompletions(
 	let systemFingerprint: string | undefined;
 	try {
 		const apiKey = requireProviderCredential(model, options?.apiKey || getEnvApiKey(model.provider));
-		const client = createOpenAICompletionsClient(
+		const client = await createOpenAICompletionsClient(
 			model,
 			context,
 			apiKey,

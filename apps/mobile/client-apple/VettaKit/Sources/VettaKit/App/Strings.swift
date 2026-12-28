@@ -263,6 +263,9 @@ public enum L10n {
 		public static func questionTab(_ n: Int) -> String { tr("chat.questionTab \(n)") }
 		public static var questionSubmit: String { tr("chat.questionSubmit") }
 		public static var loadingHistory: String { tr("chat.loadingHistory") }
+		public static var loadFailed: String { tr("chat.loadFailed") }
+		public static var updateFailed: String { tr("chat.updateFailed") }
+		public static var waitingForLink: String { tr("chat.waitingForLink") }
 		public static var errorPrefix: String { tr("chat.errorPrefix") }
 		public static var compacted: String { tr("chat.compacted") }
 	}

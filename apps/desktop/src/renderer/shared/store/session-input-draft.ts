@@ -1,5 +1,7 @@
 import type { BrowserCapture } from "../../../shared/browser-capture";
+import type { MessageNote } from "../../../shared/message-notes";
 import { browserCapturesAtom } from "./browser-capture-atoms";
+import { messageNoteEditorAtom, messageNotesAtom } from "./message-note-atoms";
 import { selectedSpaceAtom } from "./spaces";
 /**
  * 按作用域隔离的输入草稿 + 已发送历史。
@@ -43,6 +45,7 @@ export {
 
 export interface SessionInputDraft {
 	captures?: BrowserCapture[];
+	notes?: MessageNote[];
 	attachedImages?: AttachedImage[];
 	text: string;
 	/** Structured editor snapshot; absent on legacy/programmatic text-only drafts. */
@@ -85,6 +88,7 @@ export function captureSessionInputDraft(): SessionInputDraft {
 	return {
 		text: store.get(inputValueAtom),
 		captures: store.get(browserCapturesAtom),
+		notes: store.get(messageNotesAtom),
 		attachedImages: store.get(attachedImagesAtom),
 		segments: store.get(inputSegmentsAtom),
 		appshot: store.get(appshotAttachmentAtom),
@@ -94,6 +98,7 @@ export function captureSessionInputDraft(): SessionInputDraft {
 export function applySessionInputDraft(draft: SessionInputDraft): void {
 	const store = getDefaultStore();
 	store.set(browserCapturesAtom, draft.captures ?? []);
+	store.set(messageNotesAtom, draft.notes ?? []);
 	store.set(inputSegmentsAtom, draft.segments ?? parseInputSegments(draft.text).segments);
 	store.set(inputValueAtom, draft.text);
 	store.set(appshotAttachmentAtom, draft.appshot);
@@ -125,6 +130,7 @@ export function persistSessionInputDraft(key: string, draft: SessionInputDraft):
 	if (
 		existing &&
 		existing.captures === draft.captures &&
+		existing.notes === draft.notes &&
 		existing.attachedImages === draft.attachedImages &&
 		existing.text === draft.text &&
 		existing.segments === draft.segments &&
@@ -166,6 +172,8 @@ export function switchSessionInputDraftScope(nextKey: string | null): void {
 		applySessionInputDraft(emptySessionInputDraft());
 	}
 
+	// 开着的批注小窗属于上一个作用域；发送清空草稿不走这里，不会关掉正在写的批注。
+	store.set(messageNoteEditorAtom, null);
 	store.set(activeInputDraftKeyAtom, nextKey);
 }
 

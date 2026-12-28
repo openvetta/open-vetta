@@ -47,6 +47,36 @@ import Testing
 		manager.stop()
 	}
 
+	@Test func aLongAbsenceReplacesTheLinkWithoutWaitingForAProbe() async throws {
+		var now: Double = 1_000_000
+		let (desktop, manager) = makeManager(probeTimeoutMs: 60_000, now: { now })
+		manager.start()
+		#expect(await eventually { manager.snapshot.isUsable })
+
+		manager.setForeground(false)
+		now += 10_000
+		manager.setForeground(true)
+		manager.refresh()
+		await sleep(ms: 100)
+		#expect(desktop.acceptors.count == 1, "a glance at another app keeps the link")
+
+		manager.setForeground(false)
+		now += 600_000
+		manager.setForeground(true)
+		manager.refresh()
+		#expect(await eventually { desktop.acceptors.count == 2 && manager.snapshot.isUsable })
+
+		// Woken in the background: replaced once, and the fresh link is then kept.
+		manager.setForeground(false)
+		now += 600_000
+		manager.refresh()
+		#expect(await eventually { desktop.acceptors.count == 3 && manager.snapshot.isUsable })
+		manager.refresh()
+		await sleep(ms: 100)
+		#expect(desktop.acceptors.count == 3)
+		manager.stop()
+	}
+
 	@Test func twoSamplesInARowWithoutAnAnswerReplaceTheLinkButOneDoesNot() async throws {
 		let (desktop, manager) = makeManager(rttSampleIntervalMs: 20)
 		var requests = 0
@@ -64,6 +94,26 @@ import Testing
 		#expect(desktop.acceptors.count == 1, "every other sample answered")
 
 		answerEveryOther = false
+		#expect(await eventually { desktop.acceptors.count == 2 })
+		manager.stop()
+	}
+
+	@Test func aSlowHistoryKeepsTheLinkWhileProbesWaitBehindIt() async throws {
+		let (desktop, manager) = makeManager(rttSampleIntervalMs: 50)
+		var history: (RemoteConnection, RemoteRequest)?
+		desktop.onRequest = { connection, request in
+			if request.method == .sessionHistory { history = (connection, request); return }
+			if history == nil { try? connection.respond(requestId: request.requestId, success: true, payload: [:]) }
+		}
+		manager.start()
+		#expect(await eventually { manager.snapshot.isUsable })
+		let answer = Task { try await manager.request(.sessionHistory, sessionId: "s1") }
+		await sleep(ms: 700)
+		#expect(desktop.acceptors.count == 1, "several probes went unanswered meanwhile")
+		let (connection, request) = try #require(history)
+		try connection.respond(requestId: request.requestId, success: true, payload: ["entries": []])
+		#expect(try await answer.value?["entries"] != nil)
+		// Nothing is on its way any more, and still no probe is answered: now the link is dead.
 		#expect(await eventually { desktop.acceptors.count == 2 })
 		manager.stop()
 	}
@@ -94,12 +144,13 @@ import Testing
 		manager.stop()
 	}
 
-	private func makeManager(rttSampleIntervalMs: Double = 60_000) -> (FakeDesktop, ChannelManager) {
+	private func makeManager(rttSampleIntervalMs: Double = 60_000, probeTimeoutMs: Double = 100, now: @escaping () -> Double = WallClock.nowMs) -> (FakeDesktop, ChannelManager) {
 		let link = makeLink()
 		let desktop = FakeDesktop()
 		desktop.mobileIdentityKey = link.identity.publicKey
 		var options = ChannelManagerOptions(desktop: desktopRecord(desktop, relay: nil), link: link, createTransport: desktop.createTransport)
-		options.probeTimeoutMs = 100
+		options.probeTimeoutMs = probeTimeoutMs
+		options.now = now
 		options.rttSampleIntervalMs = rttSampleIntervalMs
 		return (desktop, ChannelManager(options: options))
 	}

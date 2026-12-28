@@ -31,7 +31,7 @@ const write = (path: string, content: string): void => {
 const read = (path: string): string => readFileSync(path, "utf8");
 
 beforeEach(() => {
-	scratch = realpathSync(mkdtempSync(join(tmpdir(), "vetta-worktree-undo-")));
+	scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "vetta-worktree-undo-")));
 	previousHome = process.env[VETTA_HOME_ENV];
 	process.env[VETTA_HOME_ENV] = join(scratch, "home");
 	resetWorktreeStateCache();
@@ -41,6 +41,7 @@ beforeEach(() => {
 	git(repo, "config", "user.name", "Fixture");
 	git(repo, "config", "user.email", "fixture@example.com");
 	git(repo, "config", "commit.gpgsign", "false");
+	git(repo, "config", "core.autocrlf", "false");
 	git(repo, "config", "core.hooksPath", join(repo, "no-hooks"));
 	write(join(repo, "app.ts"), "one\ntwo\nthree\nfour\nfive\n");
 	write(join(repo, "gone.ts"), "gone\n");
@@ -89,7 +90,8 @@ describe("undoing an apply to the project directory", () => {
 		expect(read(join(repo, "gone.ts"))).toBe("gone\n");
 		expect(existsSync(join(repo, "new.ts"))).toBe(false);
 		expect(read(join(repo, "run.sh"))).toBe("echo run\n");
-		expect(statSync(join(repo, "run.sh")).mode & 0o111).not.toBe(0);
+		// Windows has no executable bit.
+		if (process.platform !== "win32") expect(statSync(join(repo, "run.sh")).mode & 0o111).not.toBe(0);
 		// The worktree keeps its changes; the project directory is back to its own state.
 		expect(read(join(wt, "new.ts"))).toBe("new\n");
 		expect(git(repo, "status", "--porcelain")).toBe("M app.ts");

@@ -31,6 +31,8 @@ interface ManagedMcpServer {
 	status: McpServerStatus;
 	serverInfo?: McpServerInfo;
 	client?: McpClientHandle;
+	lazyClient?: LazyMcpClient;
+	idleTimer?: ReturnType<typeof setTimeout>;
 	tools: McpTool[];
 	resources: McpResource[];
 	error?: string;
@@ -63,6 +65,12 @@ export interface McpServerSupervisorOptions {
 	readonly catalogCache?: McpServerCatalogCache;
 	/** A cached catalog older than this is ignored. Defaults to 7 days. */
 	readonly catalogMaxAgeMs?: number;
+	/**
+	 * How long a stdio server that was started only to list its tools may stay uncalled before its
+	 * process is closed back to `idle`, keeping its generation and published tools. A server that has
+	 * been called keeps running, since it may hold state. Disabled (0) by default.
+	 */
+	readonly stdioIdleTimeoutMs?: number;
 }
 
 const MCP_CANDIDATE_RETRY_BACKOFF_MS = 30_000;
@@ -85,6 +93,7 @@ export class McpServerSupervisor {
 	private readonly authRequiredErrorMatcher: (error: unknown) => boolean;
 	private readonly catalogCache?: McpServerCatalogCache;
 	private readonly catalogMaxAgeMs: number;
+	private readonly stdioIdleTimeoutMs: number;
 	private enabled: boolean;
 	private readonly builtinServers = new Map<string, McpServerConfig>();
 	private dynamicServers = new Map<string, McpServerConfig>();
@@ -111,6 +120,7 @@ export class McpServerSupervisor {
 		this.authRequiredErrorMatcher = options.authRequiredErrorMatcher ?? isMcpAuthRequiredError;
 		this.catalogCache = options.catalogCache;
 		this.catalogMaxAgeMs = options.catalogMaxAgeMs ?? DEFAULT_MCP_CATALOG_MAX_AGE_MS;
+		this.stdioIdleTimeoutMs = options.stdioIdleTimeoutMs ?? 0;
 		for (const [name, config] of Object.entries(options.builtinServers ?? {})) {
 			if (name && !name.includes("_")) this.builtinServers.set(name, config);
 		}
@@ -235,6 +245,15 @@ export class McpServerSupervisor {
 		this.log(`Server ${name} disabled`);
 	}
 
+	/** Closes every stdio server that was started but never called back to `idle`, without changing tool definitions or generations. */
+	async reclaimIdleStdioServers(): Promise<number> {
+		let suspended = 0;
+		for (const server of [...this.servers.values()]) {
+			if (await this.suspendStdioServer(server)) suspended += 1;
+		}
+		return suspended;
+	}
+
 	async shutdown(): Promise<void> {
 		this.log("Shutting down all MCP servers");
 		const generations = [...this.servers.values(), ...this.retiredServers];
@@ -330,9 +349,16 @@ export class McpServerSupervisor {
 		if (publish) this.servers.set(name, server);
 
 		try {
-			const { catalogComplete } = await this.connectClient(server, (client) => {
-				server.client = client;
+			const { client, catalogComplete } = await this.connectClient(server, (connectedClient) => {
+				server.client = connectedClient;
 			});
+			if (isStdioServerConfig(config) && this.stdioIdleTimeoutMs > 0) {
+				const lazyClient = new LazyMcpClient(name, () => this.activateServer(server), {
+					initialActive: client,
+				});
+				server.lazyClient = lazyClient;
+				server.client = lazyClient;
+			}
 			server.status = "ready";
 			server.error = undefined;
 			if (publish && this.servers.get(name) !== server) {
@@ -341,8 +367,10 @@ export class McpServerSupervisor {
 			}
 			this.log(`Server ${name} is ready`);
 			if (catalogComplete) this.persistCatalog(server);
+			this.scheduleServerIdleShutdown(server);
 		} catch (error) {
 			server.client = undefined;
+			server.lazyClient = undefined;
 			this.markFailed(server, error);
 		}
 		return server;
@@ -389,7 +417,9 @@ export class McpServerSupervisor {
 		server.tools = [...catalog.tools];
 		server.resources = [...catalog.resources];
 		server.serverInfo = catalog.serverInfo;
-		server.client = new LazyMcpClient(name, () => this.activateServer(server));
+		const lazyClient = new LazyMcpClient(name, () => this.activateServer(server));
+		server.lazyClient = lazyClient;
+		server.client = lazyClient;
 		if (publish) this.servers.set(name, server);
 		this.log(`Server ${name} idle with ${server.tools.length} cached tools`);
 		return server;
@@ -599,8 +629,56 @@ export class McpServerSupervisor {
 		this.onDiagnostic?.(message);
 	}
 
+	private clearServerIdleTimer(server: ManagedMcpServer): void {
+		if (server.idleTimer !== undefined) {
+			clearTimeout(server.idleTimer);
+			server.idleTimer = undefined;
+		}
+	}
+
+	private scheduleServerIdleShutdown(server: ManagedMcpServer): void {
+		this.clearServerIdleTimer(server);
+		if (
+			this.stdioIdleTimeoutMs <= 0 ||
+			server.retired ||
+			server.status !== "ready" ||
+			!server.lazyClient ||
+			server.activeLeases > 0 ||
+			!isStdioServerConfig(server.config)
+		) {
+			return;
+		}
+		server.idleTimer = setTimeout(() => {
+			server.idleTimer = undefined;
+			void this.suspendStdioServer(server);
+		}, this.stdioIdleTimeoutMs);
+		(server.idleTimer as { unref?: () => void }).unref?.();
+	}
+
+	private async suspendStdioServer(server: ManagedMcpServer): Promise<boolean> {
+		this.clearServerIdleTimer(server);
+		if (
+			server.retired ||
+			server.status !== "ready" ||
+			!server.lazyClient ||
+			server.activeLeases > 0 ||
+			!isStdioServerConfig(server.config)
+		) {
+			return false;
+		}
+		const suspended = await server.lazyClient.suspend();
+		if (!suspended) return false;
+		if (!server.retired && server.status === "ready" && !server.lazyClient.isClientInitialized()) {
+			server.status = "idle";
+			server.pid = undefined;
+			this.log(`Server ${server.name} suspended to idle`);
+		}
+		return true;
+	}
+
 	private acquireServerLease(server: ManagedMcpServer): McpServerBindingLease {
 		if (server.retired) throw new Error(`MCP server generation is retired: ${server.name}`);
+		this.clearServerIdleTimer(server);
 		server.activeLeases += 1;
 		let released = false;
 		return {
@@ -613,12 +691,14 @@ export class McpServerSupervisor {
 				if (server.activeLeases === 0) {
 					for (const resolve of server.unusedWaiters.splice(0)) resolve();
 					await this.disposeRetiredServer(server);
+					this.scheduleServerIdleShutdown(server);
 				}
 			},
 		};
 	}
 
 	private async retireServer(server: ManagedMcpServer): Promise<void> {
+		this.clearServerIdleTimer(server);
 		if (!server.retired) {
 			server.retired = true;
 			this.retiredServers.add(server);

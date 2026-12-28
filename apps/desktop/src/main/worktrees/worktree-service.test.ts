@@ -49,7 +49,7 @@ const write = (path: string, content: string): void => {
 const read = (path: string): string => readFileSync(path, "utf8");
 
 beforeEach(() => {
-	scratch = realpathSync(mkdtempSync(join(tmpdir(), "vetta-worktrees-")));
+	scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "vetta-worktrees-")));
 	previousHome = process.env[VETTA_HOME_ENV];
 	process.env[VETTA_HOME_ENV] = join(scratch, "home");
 	resetWorktreeStateCache();
@@ -59,6 +59,7 @@ beforeEach(() => {
 	git(repo, "config", "user.name", "Fixture");
 	git(repo, "config", "user.email", "fixture@example.com");
 	git(repo, "config", "commit.gpgsign", "false");
+	git(repo, "config", "core.autocrlf", "false");
 	git(repo, "config", "core.hooksPath", join(repo, "no-hooks"));
 	write(join(repo, "app.ts"), "one\ntwo\nthree\nfour\nfive\n");
 	write(join(repo, "apps", "web", "index.ts"), "web\n");
@@ -172,6 +173,16 @@ describe("worktrees of a project", () => {
 });
 
 describe("removing a worktree", () => {
+	it("knows a worktree by a path in another letter case, where the file system does", async ({ skip }) => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/case" });
+		const otherCase = join(repo.toUpperCase(), ".vetta", "worktrees", "vetta-case");
+		if (!existsSync(otherCase)) skip();
+
+		await removeWorktree(otherCase, true);
+
+		expect(existsSync(created.worktreePath)).toBe(false);
+	});
+
 	it("deletes a branch Vetta made when nothing was committed on it", async () => {
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/empty1" });
 		await resolveWorktreeSessionCwd(repo, created.worktreePath);
@@ -466,6 +477,36 @@ describe("applying a worktree to the project directory", () => {
 		expect(clash).toContain("<<<<<<< project");
 		expect(clash).toContain("web from project");
 		expect(clash).toContain("web from worktree");
+	});
+
+	describe("with core.autocrlf, where a checkout writes CRLF but the project's files were saved with LF", () => {
+		let wt: string;
+		beforeEach(async () => {
+			git(repo, "config", "core.autocrlf", "true");
+			wt = (await createProjectWorktree({ projectCwd: repo, branch: "vetta/crlf" })).worktreePath;
+			expect(read(join(wt, "app.ts"))).toBe("one\r\ntwo\r\nthree\r\nfour\r\nfive\r\n");
+		});
+
+		it("carries edits and deletions over instead of taking the project's files as edited", async () => {
+			write(join(wt, "app.ts"), "one\ntwo\nthree\nfour\nFIVE\n");
+			rmSync(join(wt, "apps", "web", "index.ts"));
+
+			const result = await applyWorktreeToProject(wt);
+
+			expect(result).toMatchObject({ applied: ["app.ts", "apps/web/index.ts"], conflicts: [], unmerged: [] });
+			expect(read(join(repo, "app.ts"))).toBe("one\ntwo\nthree\nfour\nFIVE\n");
+			expect(existsSync(join(repo, "apps", "web", "index.ts"))).toBe(false);
+		});
+
+		it("merges edits in different places and keeps the project file's line endings", async () => {
+			write(join(wt, "app.ts"), "one\r\ntwo\r\nthree\r\nfour\r\nFIVE\r\n");
+			write(join(repo, "app.ts"), "ONE\ntwo\nthree\nfour\nfive\n");
+
+			const result = await applyWorktreeToProject(wt);
+
+			expect(result).toMatchObject({ applied: ["app.ts"], conflicts: [], unmerged: [] });
+			expect(read(join(repo, "app.ts"))).toBe("ONE\ntwo\nthree\nfour\nFIVE\n");
+		});
 	});
 
 	it("leaves a binary file both sides changed as the project has it", async () => {

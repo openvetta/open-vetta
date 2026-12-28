@@ -29,7 +29,8 @@ interface PluginPackageLogger {
 	warn(message: string, error?: unknown): void;
 }
 
-export const VETTA_PLUGIN_PACKAGE_EXTENSION = ".vettapkg";
+import { VETTA_PLUGIN_PACKAGE_EXTENSION } from "../plugin-package-extension.js";
+export { VETTA_PLUGIN_PACKAGE_EXTENSION };
 export const VETTA_PLUGIN_PACKAGE_MIME_TYPE = "application/vnd.vetta.plugin+zip";
 const MAX_PLUGIN_MANIFEST_BYTES = 1024 * 1024;
 

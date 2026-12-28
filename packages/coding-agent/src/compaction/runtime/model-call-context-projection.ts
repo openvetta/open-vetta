@@ -4,8 +4,7 @@ import type { RuntimeMessageEnvelope } from "@vetta/runtime-core";
 import type { ModelCallContextTransformationInput } from "@vetta/runtime-core/kernel";
 import { convertToLlm, createCustomMessage } from "../../model-context/index.js";
 import type { CodingAgentContextRuntimeOptions, CodingAgentPinnedModelContext } from "../../runtime-contracts/index.js";
-import { estimateContextTokens, reduceContextByPressure } from "../index.js";
-import { isContextManagedExternally } from "./external-context-management.js";
+import { estimateContextTokens } from "../index.js";
 import { projectPinnedMessageEnvelopes } from "./pinned-conversation-projection.js";
 import { applyPinnedModelContext } from "./pinned-model-context-projection.js";
 
@@ -16,9 +15,13 @@ export interface ProjectedModelCallContext {
 
 export interface ModelCallContextProjectionOptions {
 	readonly pinnedContext?: CodingAgentPinnedModelContext;
-	readonly resolveModelForCall?: CodingAgentContextRuntimeOptions["resolveModelForCall"];
 }
 
+/**
+ * History is projected verbatim: rewriting an earlier message (for example shortening old tool
+ * results as usage grows) invalidates the provider's prompt cache from that message on. Only
+ * compaction may shrink the context.
+ */
 export async function projectModelCallContext(
 	input: ModelCallContextTransformationInput,
 	transformAgentContext: CodingAgentContextRuntimeOptions["transformAgentContext"],
@@ -30,26 +33,12 @@ export async function projectModelCallContext(
 		input.messageEnvelopes ?? input.messages.map(toMessageEnvelope),
 		options.pinnedContext,
 	);
-	const continuationMessages = new WeakSet<object>();
-	for (const envelope of envelopes) {
-		if (envelope.kind === "message" && envelope.origin?.kind === "continuation") {
-			continuationMessages.add(envelope.message);
-		}
-	}
 	const agentMessages = envelopes.flatMap(toAgentMessages);
 	const invisibleIdentities = readInvisibleIdentityCounts(envelopes);
 	const extensionMessages = transformAgentContext ? await transformAgentContext(agentMessages, signal) : agentMessages;
 	signal.throwIfAborted();
 	const visibleMessages = extensionMessages.filter((message) => !consumeIdentity(invisibleIdentities, message));
-	const callModel = options.resolveModelForCall?.(input.modelBinding.model) ?? input.modelBinding.model;
-	const reducedMessages = isContextManagedExternally(callModel)
-		? visibleMessages
-		: reduceContextByPressure(visibleMessages, {
-				contextWindow: input.modelBinding.model.contextWindow,
-				estimatedTokens: estimateContextTokens(visibleMessages).tokens,
-				isRealUserTurn: (message) => message.role === "user" && !continuationMessages.has(message),
-			});
-	const messages = applyPinnedModelContext(convertToLlm(reducedMessages), options.pinnedContext);
+	const messages = applyPinnedModelContext(convertToLlm(visibleMessages), options.pinnedContext);
 	return { messages, estimatedTokens: estimateContextTokens(messages).tokens };
 }
 
