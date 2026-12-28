@@ -120,16 +120,18 @@ describe("plugin network host policy", () => {
 	});
 
 	it("returns the redirect itself in manual mode so a plugin can walk the chain", async () => {
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValue(new Response(null, { status: 301, headers: { location: "https://example.com/new" } }));
+		const requested: string[] = [];
+		const respond = async (url: string | URL | Request) => {
+			requested.push(String(url));
+			return new Response(null, { status: 301, headers: { location: "https://example.com/new" } });
+		};
 
 		await expect(
 			requestForPlugin(
 				unrestrictedPolicy,
 				{ url: "https://example.com/old", responseType: "text", redirect: "manual" },
 				undefined,
-				fetchMock,
+				respond,
 			),
 		).resolves.toMatchObject({
 			ok: false,
@@ -137,7 +139,7 @@ describe("plugin network host policy", () => {
 			headers: { location: "https://example.com/new" },
 			url: "https://example.com/old",
 		});
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(requested).toEqual(["https://example.com/old"]);
 	});
 
 	it("reports the final url after following redirects", async () => {
@@ -172,7 +174,11 @@ describe("plugin network host policy", () => {
 	});
 
 	it("rejects option combinations that cannot work", async () => {
-		const respond = vi.fn();
+		let requests = 0;
+		const respond = async () => {
+			requests += 1;
+			return new Response("ok");
+		};
 		for (const options of [
 			{ maxBytes: 0 },
 			{ maxBytes: 10, overflow: "truncate" as const },
@@ -182,7 +188,7 @@ describe("plugin network host policy", () => {
 				requestForPlugin(unrestrictedPolicy, { url: "https://example.com/", ...options }, undefined, respond),
 			).rejects.toMatchObject({ reason: "invalid-options" });
 		}
-		expect(respond).not.toHaveBeenCalled();
+		expect(requests).toBe(0);
 	});
 
 	it("decodes legacy charsets from the header, the page or an explicit label", async () => {

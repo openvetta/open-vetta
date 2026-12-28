@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	assertFilesystemRealPathWithinProject,
 	deleteFilesystemPath,
@@ -99,15 +99,15 @@ describe("PluginFileGrants", () => {
 	});
 
 	it("marks a moved folder unavailable and clears everything on uninstall", async () => {
-		const onChanged = vi.fn();
-		const grants = new PluginFileGrants(stateFile, onChanged);
+		const changed: string[] = [];
+		const grants = new PluginFileGrants(stateFile, (pluginId) => changed.push(pluginId));
 		grants.add("seo", { kind: "directory", path: repo, access: "read" });
 		await rm(repo, { recursive: true });
 		expect(grants.list("seo")[0]?.available).toBe(false);
 
 		grants.clear("seo");
 		expect(grants.list("seo")).toEqual([]);
-		expect(onChanged).toHaveBeenCalledTimes(2);
+		expect(changed).toEqual(["seo", "seo"]);
 	});
 
 	it("ignores a damaged state file and picks up changes made by another running app", async () => {

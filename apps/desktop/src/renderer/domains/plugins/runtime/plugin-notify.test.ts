@@ -68,10 +68,14 @@ describe("插件系统通知", () => {
 		permissions,
 		grantedPermissions: permissions,
 	});
-	const showSystemNotification = vi.fn(async () => undefined);
+	/** 系统通知中心是外部边界：记下发出去的内容。 */
+	let delivered: unknown[];
 
 	beforeEach(() => {
-		showSystemNotification.mockClear();
+		delivered = [];
+		const showSystemNotification = async (sessionId: string, notification: object) => {
+			delivered.push({ sessionId, ...notification });
+		};
 		Object.assign(window, { vetta: { pluginHost: { showSystemNotification } } });
 	});
 
@@ -83,12 +87,12 @@ describe("插件系统通知", () => {
 		)({ message: "掉出索引", system: true, openView });
 
 		expect(toasts()).toMatchObject([{ message: "掉出索引", action: { label: "查看" } }]);
-		expect(showSystemNotification).toHaveBeenCalledWith("s", { title: "Demo", message: "掉出索引", openView });
+		expect(delivered).toEqual([{ sessionId: "s", title: "Demo", message: "掉出索引", openView }]);
 
 		handle.update({ message: "正在复查" });
-		expect(showSystemNotification).toHaveBeenCalledOnce();
+		expect(delivered).toHaveLength(1);
 		handle.update({ message: "已恢复", system: true });
-		expect(showSystemNotification).toHaveBeenCalledTimes(2);
+		expect(delivered).toMatchObject([{ message: "掉出索引" }, { message: "已恢复" }]);
 	});
 
 	it("没有权限时拒绝，不留下半截提示", () => {

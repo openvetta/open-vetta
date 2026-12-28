@@ -10,8 +10,8 @@ let startRun: (event: PluginScheduleRunEvent) => void;
 let abortRun: (event: PluginScheduleAbortEvent) => void;
 let finished: Array<{ runId: string; status: string; error?: string }>;
 let progress: unknown[];
-const registerSchedule = vi.fn(async () => undefined);
-const unregisterSchedule = vi.fn(async () => undefined);
+/** 主进程里登记着的任务。 */
+let registered: Map<string, { label: string }>;
 
 function createApi(permissions = ["schedule.register"]) {
 	const disposers: Array<() => void> = [];
@@ -31,15 +31,17 @@ function trigger(runId = "run-1", sessionId = SESSION): void {
 }
 
 beforeEach(() => {
-	vi.clearAllMocks();
 	vi.spyOn(console, "error").mockImplementation(() => undefined);
 	finished = [];
 	progress = [];
+	registered = new Map();
 	Object.assign(window, {
 		vetta: {
 			pluginHost: {
-				registerSchedule,
-				unregisterSchedule,
+				registerSchedule: async (_session: string, task: { id: string; label: string }) => {
+					registered.set(task.id, task);
+				},
+				unregisterSchedule: async (_session: string, taskId: string) => registered.delete(taskId),
 				onScheduleRun: (handler: typeof startRun) => {
 					startRun = handler;
 					return () => undefined;
@@ -69,7 +71,7 @@ describe("ctx.schedule", () => {
 				context.reportProgress({ fraction: 0.5 });
 			},
 		});
-		expect(registerSchedule).toHaveBeenCalledWith(SESSION, expect.objectContaining({ label: "刷新数据" }));
+		expect(registered.get("refresh")?.label).toBe("刷新数据");
 
 		trigger("other", "session-of-another-window");
 		trigger();
@@ -97,17 +99,18 @@ describe("ctx.schedule", () => {
 
 	it("aborts the handler and does not retry a cancelled run", async () => {
 		const { schedule } = createApi();
-		const run = vi.fn(
-			({ signal }: PluginScheduleRunContext) =>
-				new Promise<void>((_resolve, reject) => {
-					signal.addEventListener("abort", () => reject(new Error("aborted")));
-				}),
-		);
+		const attempts: number[] = [];
+		const run = ({ signal, attempt }: PluginScheduleRunContext) => {
+			attempts.push(attempt);
+			return new Promise<void>((_resolve, reject) => {
+				signal.addEventListener("abort", () => reject(new Error("aborted")));
+			});
+		};
 		schedule.register({ id: "refresh", label: "Refresh", retry: { attempts: 3, delayMs: 0 }, run });
 		trigger();
 		abortRun({ sessionId: SESSION, runId: "run-1" });
 		await vi.waitFor(() => expect(finished).toEqual([{ runId: "run-1", status: "cancelled" }]));
-		expect(run).toHaveBeenCalledOnce();
+		expect(attempts).toEqual([1]);
 	});
 
 	it("rejects mistakes on the register line and requires permission", () => {
@@ -128,9 +131,9 @@ describe("ctx.schedule", () => {
 		schedule.register({ id: "refresh", label: "Refresh", run });
 		await Promise.resolve();
 		await Promise.resolve();
-		expect(unregisterSchedule).not.toHaveBeenCalled();
+		expect([...registered.keys()]).toEqual(["refresh"]);
 
 		schedule.register({ id: "other", label: "Other", run }).dispose();
-		await vi.waitFor(() => expect(unregisterSchedule).toHaveBeenCalledWith(SESSION, "other"));
+		await vi.waitFor(() => expect([...registered.keys()]).toEqual(["refresh"]));
 	});
 });

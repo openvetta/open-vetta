@@ -90,18 +90,20 @@ describe("ctx.projects", () => {
 
 	it("notifies on list and membership changes, not on space selection, and stops with the plugin", () => {
 		const disposers: Array<() => void> = [];
-		const listener = vi.fn();
-		createPluginProjectsApi(plugin(), disposers).onDidChange(listener);
+		let notified = 0;
+		createPluginProjectsApi(plugin(), disposers).onDidChange(() => {
+			notified += 1;
+		});
 		fireProjectsChanged();
-		expect(listener).toHaveBeenCalledTimes(1);
+		expect(notified).toBe(1);
 		store.set(spacesAtom, { ...store.get(spacesAtom), selected: "work" } as never);
-		expect(listener).toHaveBeenCalledTimes(1);
+		expect(notified).toBe(1);
 		store.set(spacesAtom, { ...store.get(spacesAtom), projects: {} } as never);
-		expect(listener).toHaveBeenCalledTimes(2);
+		expect(notified).toBe(2);
 		for (const dispose of disposers) dispose();
 		fireProjectsChanged();
 		store.set(spacesAtom, { ...store.get(spacesAtom), projects: { "/code/app": "work" } } as never);
-		expect(listener).toHaveBeenCalledTimes(2);
+		expect(notified).toBe(2);
 	});
 
 	it("requires projects.read", async () => {
@@ -117,15 +119,17 @@ describe("ctx.spaces", () => {
 			expect.objectContaining({ id: MAIN_SPACE, isMain: true }),
 			{ id: "work", name: "Work", isMain: false },
 		]);
-		const onSelect = vi.fn();
-		const onChange = vi.fn();
-		api.onDidSelect(onSelect);
-		api.onDidChange(onChange);
+		const selected: unknown[] = [];
+		let changes = 0;
+		api.onDidSelect((space) => selected.push(space));
+		api.onDidChange(() => {
+			changes += 1;
+		});
 		store.set(spacesAtom, { ...store.get(spacesAtom), selected: "work" } as never);
-		expect(onSelect).toHaveBeenCalledWith({ id: "work", name: "Work", isMain: false });
-		expect(onChange).not.toHaveBeenCalled();
+		expect(selected).toEqual([{ id: "work", name: "Work", isMain: false }]);
+		expect(changes).toBe(0);
 		store.set(spacesAtom, { ...store.get(spacesAtom), spaces: [{ id: "work", name: "Job" }] } as never);
-		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(changes).toBe(1);
 		expect(api.getSelected().name).toBe("Job");
 	});
 });

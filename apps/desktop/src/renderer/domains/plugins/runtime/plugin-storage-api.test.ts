@@ -40,14 +40,18 @@ describe("plugin storage API", () => {
 			requireWrite,
 		);
 		const onChange = vi.fn();
+		requireRead.mockImplementationOnce(() => {
+			throw new Error("storage.read");
+		});
+		expect(() => storage.onDidChange(onChange)).toThrow("storage.read");
+		expect(listeners.size).toBe(0);
 		const subscription = storage.onDidChange(onChange);
-		expect(requireRead).toHaveBeenCalledOnce();
 
 		const event = { revision: "revision-3", changedPaths: ["city.json"] };
 		for (const listener of listeners) listener(event);
 		subscription.dispose();
 		for (const listener of listeners) listener(event);
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(event);
+		expect(onChange.mock.calls).toEqual([[event]]);
 	});
 
 	it("requires write permission when deleting a private blob", async () => {
