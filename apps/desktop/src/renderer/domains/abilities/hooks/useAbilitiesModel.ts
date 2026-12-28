@@ -13,16 +13,9 @@ import {
 	queryAbilityCatalog,
 } from "../lib/ability-catalog-query";
 import { localizeMarketAbility } from "../lib/ability-presentation";
-import {
-	buildBundleAbilities,
-	buildMcpAbilities,
-	buildPluginAbilities,
-	buildSkillAbilities,
-	type LocalAbilityState,
-} from "../lib/build-ability-items";
-import { decorateAbilityConflicts } from "../lib/decorate-ability-conflicts";
+import { assembleAbilityItems } from "../lib/assemble-ability-items";
+import type { LocalAbilityState } from "../lib/build-ability-items";
 import { groupAbilities, groupPersonalAbilities } from "../lib/group-abilities";
-import { withLocalAbilityPresentation } from "../lib/local-ability-presentation";
 import {
 	type AbilitiesModel,
 	type AbilityBannerIcon,
@@ -96,12 +89,13 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 
 	// 目录组装（全量遍历）只依赖数据；安装进度每秒多次更新，不能让它触发整库重算。
 	const baseItems = useMemo<AbilityItem[]>(() => {
-		const singles = [
-			...buildSkillAbilities(market, localState),
-			...buildMcpAbilities(market, localState, t),
-			...buildPluginAbilities(market, localState, trPlugin),
-		].map((item) => withLocalAbilityPresentation(item, data.localPresentations));
-		return decorateAbilityConflicts([...singles, ...buildBundleAbilities(market, singles, localState, t)]);
+		return assembleAbilityItems({
+			market,
+			local: localState,
+			presentations: data.localPresentations,
+			t,
+			trPlugin,
+		});
 	}, [market, localState, t, trPlugin, data.localPresentations]);
 
 	// 叠加操作状态时复用未变化条目的引用，让 memo 过的卡片在别项安装时不重渲染。
