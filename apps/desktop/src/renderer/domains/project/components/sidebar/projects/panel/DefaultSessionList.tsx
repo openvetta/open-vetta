@@ -69,6 +69,7 @@ const DefaultSessionRow = memo(function DefaultSessionRow({
 				moreLabel={moreLabel}
 				noProjectLabel={noProjectLabel}
 				projectLabel={item.projectLabel}
+				projectRemote={item.projectRemote}
 				pinned={item.pinned}
 				renaming={item.renaming}
 				running={item.running}

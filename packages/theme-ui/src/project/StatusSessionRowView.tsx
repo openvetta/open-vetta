@@ -6,6 +6,7 @@ import { SessionRenameInputView } from "./SessionRenameInputView";
 import { SessionRowMoreButton } from "./SessionRowMoreButton";
 import { SessionTitleMarquee } from "./SessionTitleMarquee";
 import { IMMEDIATE_SESSION_SELECTION_STYLE } from "./session-row-transition";
+import { NO_PROJECT_ICON, PROJECT_TYPE_ICONS, REMOTE_PROJECT_ICON } from "./types";
 import { prepareSidebarSelection } from "./useActiveSessionAutoScroll";
 
 export interface StatusSessionRowViewProps {
@@ -13,6 +14,8 @@ export interface StatusSessionRowViewProps {
 	label: string;
 	/** 会话所属的项目名；不属于任何项目时为空，改显示 `noProjectLabel`。 */
 	projectLabel?: string;
+	/** 所属项目在 SSH 远程主机上，图标与项目行一致。 */
+	projectRemote?: boolean;
 	noProjectLabel: string;
 	moreLabel?: string;
 	tagColors?: readonly string[];
@@ -90,6 +93,7 @@ export const StatusSessionRowView = memo(function StatusSessionRowView({
 	active,
 	label,
 	projectLabel,
+	projectRemote = false,
 	noProjectLabel,
 	moreLabel,
 	tagColors,
@@ -183,7 +187,7 @@ export const StatusSessionRowView = memo(function StatusSessionRowView({
 					<span
 						aria-hidden="true"
 						className={cn(
-							projectLabel ? "icon-[solar--folder-linear]" : "icon-[solar--chat-round-line-linear]",
+							projectLabel ? (projectRemote ? REMOTE_PROJECT_ICON : PROJECT_TYPE_ICONS.normal) : NO_PROJECT_ICON,
 							"size-3.5 shrink-0",
 						)}
 					/>

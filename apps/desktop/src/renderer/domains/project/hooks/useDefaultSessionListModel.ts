@@ -13,6 +13,7 @@ import {
 } from "@shared/store/atoms";
 import { attentionSessionPathsAtom } from "@shared/store/attention-sessions-atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
+import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -75,6 +76,8 @@ export interface DefaultSessionListItemView extends AutomationGroupRowFields {
 	tagColors?: readonly string[];
 	/** 平铺展示时项目会话所属的项目名；默认「对话」区的会话为空。 */
 	projectLabel?: string;
+	/** 所属项目在 SSH 远程主机上。 */
+	projectRemote?: boolean;
 	session: SidebarConversationInfo;
 }
 
@@ -220,6 +223,7 @@ export function useDefaultSessionListModel({
 				conversationLabel: sessionDisplayLabel(session),
 			});
 			const isActive = isSidebarConversationActive(session, activeSessionPath);
+			const origin = projectOrigins.get(identity.key);
 			const isRenaming = renamingSessionPath === session.path;
 			const isRunning = runningSessionPaths.has(session.path);
 			const isWaiting = pendingInteractionPaths.has(session.path);
@@ -238,7 +242,8 @@ export function useDefaultSessionListModel({
 				scheduled: isSchedule,
 				// 标签档下所有行都属于同一个标签，再画一遍色点只是噪音。
 				tagColors: tagFilterId === null ? sessionTagColors(tags, tagColorById, session.path) : undefined,
-				projectLabel: projectOrigins.get(identity.key)?.projectLabel,
+				projectLabel: origin?.projectLabel,
+				projectRemote: origin !== undefined && isSshProjectUri(origin.cwd),
 				session,
 			};
 		};

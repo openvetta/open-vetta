@@ -102,6 +102,7 @@ export { StatusSessionRowView } from "./StatusSessionRowView";
 export type { ProjectSessionRowItem, ProjectTypeIconKey } from "./types";
 export {
 	DEFAULT_VISIBLE_SESSIONS,
+	NO_PROJECT_ICON,
 	PROJECT_TYPE_ICONS,
 	REMOTE_PROJECT_ICON,
 	VIRTUAL_SESSION_OVERSCAN,

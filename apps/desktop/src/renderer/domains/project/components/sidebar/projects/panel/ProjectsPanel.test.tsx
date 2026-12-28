@@ -29,6 +29,7 @@ import { createInstance } from "i18next";
 import { createStore, Provider } from "jotai";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_PROJECT_ICON, PROJECT_TYPE_ICONS, REMOTE_PROJECT_ICON } from "@vetta-org/theme-ui/project";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 const STORAGE_KEY = "vetta-sidebar-projects-open";
@@ -543,6 +544,26 @@ describe("ProjectsPanel session view settings", () => {
 		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
 		// 筛选时的自动展开不留下痕迹。
 		expect(screen.queryByRole("button", { name: /Loaded project session/ })).toBeNull();
+	});
+
+	it("tells remote projects, local projects and plain chats apart by icon when grouped by status", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		const remoteCwd = "ssh://host-1/srv/app";
+		act(() => {
+			store.set(projectsAtom, [
+				{ cwd: DEFAULT_CWD, type: "normal", isDefault: true, sessionCount: 1 },
+				{ cwd: "/test/normal-project", type: "normal", sessionCount: 1 },
+				{ cwd: remoteCwd, name: "Remote app", type: "normal", sessionCount: 1 },
+			]);
+			store.set(sidebarSessionViewAtom, { grouping: "status" });
+		});
+		expect(await screen.findAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+		const usesIcon = (name: RegExp, icon: string) =>
+			screen.getByRole("button", { name }).querySelector(`[class*="${icon}]"]`) !== null;
+		expect(usesIcon(/Remote app$/, REMOTE_PROJECT_ICON.slice(6, -1))).toBe(true);
+		expect(usesIcon(/normal-project$/, PROJECT_TYPE_ICONS.normal.slice(6, -1))).toBe(true);
+		expect(usesIcon(/^Existing conversation$/, NO_PROJECT_ICON.slice(6, -1))).toBe(true);
 	});
 
 	it("offers tags on a project session", async () => {
