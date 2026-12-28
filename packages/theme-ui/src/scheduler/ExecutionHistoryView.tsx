@@ -1,4 +1,6 @@
+import { cn } from "@vetta-org/ui";
 import type { JSX } from "react";
+import { settingRowDividerClass } from "../settings/SettingChrome";
 
 /** skipped / missed 是「未执行」：前者因上次仍在运行，后者因应用未运行或系统休眠。 */
 export type ExecutionHistoryStatus = "success" | "failed" | "running" | "aborted" | "skipped" | "missed";
@@ -51,13 +53,14 @@ export function ExecutionHistoryView({
 				</div>
 			) : (
 				<div>
-					{records.map((record, index) => (
+					{records.map((record) => (
 						<div
 							key={record.id}
 							onClick={() => onOpenRecord(record.id)}
-							className={`group flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-accent/50 ${
-								index > 0 ? "border-t border-border" : ""
-							}`}
+							className={cn(
+								"group relative flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-accent/50",
+								settingRowDividerClass,
+							)}
 						>
 							<StatusDot status={record.status} />
 
@@ -94,7 +97,6 @@ export function ExecutionHistoryView({
 			<div className="flex min-h-0 flex-1 flex-col">
 				<ExecutionHistoryHeader
 					count={records.length}
-					compact
 					labels={labels}
 					onRefresh={onRefresh}
 				/>
@@ -104,43 +106,47 @@ export function ExecutionHistoryView({
 	}
 
 	return (
-		<div className="overflow-hidden rounded-xl border border-border bg-card">
-			<ExecutionHistoryHeader labels={labels} onRefresh={onRefresh} />
-			<div className="max-h-72 overflow-y-auto">{body}</div>
-		</div>
+		<section>
+			{/* 与设置页分组一致：标题在卡片外，卡片无边框。 */}
+			<div className="mb-3 flex items-center justify-between gap-2 px-4">
+				<h2 className="text-[13px] font-medium text-foreground">{labels.title}</h2>
+				<RefreshButton label={labels.refresh} onRefresh={onRefresh} />
+			</div>
+			<div className="max-h-72 overflow-y-auto rounded-xl bg-card">{body}</div>
+		</section>
 	);
 }
 
 function ExecutionHistoryHeader({
-	compact = false,
 	count,
 	labels,
 	onRefresh,
 }: {
-	readonly compact?: boolean;
-	readonly count?: number;
+	readonly count: number;
 	readonly labels: ExecutionHistoryViewLabels;
 	readonly onRefresh: () => void;
 }): JSX.Element {
 	return (
-		<div
-			className={`flex items-center gap-2 border-b border-border/60 ${compact ? "px-4 py-2.5" : "px-4 py-3"}`}
-		>
+		<div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
 			<span className="icon-[mdi--history] text-sm text-muted-foreground/50" />
-			<span className={`${compact ? "text-[13px]" : "text-sm"} font-medium text-foreground`}>
-				{labels.title}
-			</span>
-			{count != null && <span className="text-[11px] text-muted-foreground/40">{count}</span>}
+			<span className="text-[13px] font-medium text-foreground">{labels.title}</span>
+			<span className="text-[11px] text-muted-foreground/40">{count}</span>
 			<div className="flex-1" />
-			<button
-				type="button"
-				onClick={onRefresh}
-				title={labels.refresh}
-				className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/50 transition-colors duration-150 hover:bg-accent hover:text-muted-foreground active:scale-90"
-			>
-				<span className="icon-[mdi--refresh] text-sm" />
-			</button>
+			<RefreshButton label={labels.refresh} onRefresh={onRefresh} />
 		</div>
+	);
+}
+
+function RefreshButton({ label, onRefresh }: { readonly label: string; readonly onRefresh: () => void }): JSX.Element {
+	return (
+		<button
+			type="button"
+			onClick={onRefresh}
+			title={label}
+			className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/50 transition-colors duration-150 hover:bg-accent hover:text-muted-foreground active:scale-90"
+		>
+			<span className="icon-[mdi--refresh] text-sm" />
+		</button>
 	);
 }
 

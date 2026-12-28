@@ -1,14 +1,14 @@
 import { cn } from "@vetta-org/ui/utils";
 import { INPUT_FILL_CLASS } from "@vetta-org/ui";
-import { MotionSelect } from "@vetta-org/theme-ui/settings";
+import { MotionSelect, settingRowDividerClass } from "@vetta-org/theme-ui/settings";
 import type { ReactNode } from "react";
 
-/** 分组卡片：与设置页 SettingSection 同款——组标题 + 圆角卡片，卡片内的行以细线分隔。 */
+/** 分组卡片：与设置页 SettingSection 同款——组标题 + 无边框圆角卡片，行间细线由各行自带、末行收线。 */
 export function FieldGroup({ title, children }: { readonly title?: string; readonly children: ReactNode }): JSX.Element {
 	return (
 		<section>
-			{title ? <h2 className="mb-3 text-[15px] font-semibold text-foreground">{title}</h2> : null}
-			<div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
+			{title ? <h2 className="mb-3 px-4 text-[13px] font-medium text-foreground">{title}</h2> : null}
+			<div className="overflow-hidden rounded-xl bg-card">{children}</div>
 		</section>
 	);
 }
@@ -28,7 +28,13 @@ export function FieldRow({
 	readonly children: ReactNode;
 }): JSX.Element {
 	return (
-		<div className={cn("px-4 py-2.5", stacked ? "space-y-2" : "flex items-center justify-between gap-6")}>
+		<div
+			className={cn(
+				"relative px-4 py-2.5",
+				settingRowDividerClass,
+				stacked ? "space-y-2" : "flex items-center justify-between gap-6",
+			)}
+		>
 			<div className={cn("min-w-0", !stacked && "flex-1")}>
 				<div className="truncate text-[13px] font-medium text-foreground">{label}</div>
 				{hint ? <div className="mt-0.5 text-[12px] text-muted-foreground">{hint}</div> : null}
