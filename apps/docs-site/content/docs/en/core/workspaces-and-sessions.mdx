@@ -46,16 +46,16 @@ Workspaces group your sidebar. Keep projects and sessions apart by what you are 
 
 <Beats>
   <li>The bottom of the sidebar shows the current workspace; click it to switch, or press `Control` + `1`–`9` to jump to a workspace in sidebar order (only the first nine have shortcuts). The shortcuts are listed under **Settings → Shortcuts**.</li>
-  <li>Choose **New workspace** in the same menu to create one with a name and the sibling-project switch described below. Edit or remove existing workspaces under **Settings → Workspaces**; the same menu also opens **Workspace settings**. Drag workspaces in the menu to reorder them; shortcuts follow the order, and the main workspace always stays first.</li>
-  <li>Right-click a project or session and choose **Move to workspace**. Anything unassigned stays in the **Main workspace**.</li>
+  <li>Choose **New workspace** in the same menu to create one with a name and the sibling-project switch described below. Edit or remove existing workspaces under **Settings → Workspaces**; the same menu also opens **Workspace settings**. Drag workspaces in the menu to reorder them; shortcuts follow the order, and **Main** always stays first.</li>
+  <li>Right-click a project or session and choose **Move to workspace**. Anything unassigned stays in **Main**.</li>
   <li>Each workspace remembers the project or session you last opened and takes you back to it.</li>
   <li>Creating workspaces and moving items between them only changes grouping. Project files stay where they are, and global search still finds everything. Grouping is stored in `~/.vetta/spaces.v1.json`.</li>
-  <li>When removing a workspace in Settings, you can remove only the workspace (its projects and conversations move back to the main workspace) or remove it together with its projects. The latter deletes the workspace's standalone sessions and their working directories but keeps project files, and asks you to type the workspace name to confirm.</li>
+  <li>When removing a workspace in Settings, you can remove only the workspace (its projects and conversations move back to **Main**) or remove it together with its projects. The latter deletes the workspace's standalone sessions and their working directories but keeps project files, and asks you to type the workspace name to confirm.</li>
 </Beats>
 
 ### Conversations can see projects in this space
 
-The dialog for creating or editing a workspace has a **Conversations can see projects in this space** switch. It is on by default; the main workspace does not have it. When it is on:
+The dialog for creating or editing a workspace has a **Conversations can see projects in this space** switch. It is on by default; **Main** does not have it. When it is on:
 
 - Sessions in the workspace are told which other projects share it (name and path).
 - The Agent's read tool can read files in those projects without asking each time.

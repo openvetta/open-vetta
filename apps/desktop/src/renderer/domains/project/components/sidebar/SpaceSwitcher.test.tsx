@@ -78,16 +78,16 @@ describe("SpaceSwitcher", () => {
 	it("胶囊显示当前工作空间，从菜单切换后跟着变", async () => {
 		const user = userEvent.setup();
 		const { store, pill } = renderSwitcher(2);
-		expect(pill().textContent).toBe("Main workspace");
+		expect(pill().textContent).toBe("Main");
 
 		await user.click(pill());
 		const menu = await screen.findByRole("menu");
 		expect(within(menu).getAllByRole("menuitemradio").map((row) => row.getAttribute("aria-label"))).toEqual([
-			"Main workspace",
+			"Main",
 			"Space 1",
 			"Space 2",
 		]);
-		expect(within(menu).getByRole("menuitemradio", { checked: true }).getAttribute("aria-label")).toBe("Main workspace");
+		expect(within(menu).getByRole("menuitemradio", { checked: true }).getAttribute("aria-label")).toBe("Main");
 
 		await user.click(within(menu).getByRole("menuitemradio", { name: "Space 2" }));
 		await waitFor(() => expect(pill().textContent).toBe("Space 2"));
@@ -105,15 +105,15 @@ describe("SpaceSwitcher", () => {
 			within(menu).getAllByRole("menuitemradio").map((item) => item.getAttribute("aria-label"));
 
 		const dataTransfer = { setData: () => {}, effectAllowed: "", dropEffect: "" };
-		expect(row("Main workspace").draggable).toBe(false);
+		expect(row("Main").draggable).toBe(false);
 		fireEvent.dragStart(row("Space 3"), { dataTransfer });
 		fireEvent.dragOver(row("Space 1"), { dataTransfer, clientY: 0 });
 		fireEvent.drop(row("Space 1"), { dataTransfer, clientY: 0 });
-		expect(order()).toEqual(["Main workspace", "Space 3", "Space 1", "Space 2"]);
+		expect(order()).toEqual(["Main", "Space 3", "Space 1", "Space 2"]);
 
 		act(() => row("Space 3").focus());
 		await user.keyboard("{Alt>}{ArrowDown}{ArrowDown}{/Alt}");
-		expect(order()).toEqual(["Main workspace", "Space 1", "Space 2", "Space 3"]);
+		expect(order()).toEqual(["Main", "Space 1", "Space 2", "Space 3"]);
 		expect(document.activeElement).toBe(row("Space 3"));
 		expect(store.get(spacesAtom).spaces.map(({ name }) => name)).toEqual(["Space 1", "Space 2", "Space 3"]);
 		expect(store.get(spacesAtom).selected).toBe("main");
@@ -156,11 +156,11 @@ describe("SpaceSwitcher 工作空间状态", () => {
 		const path = sessionOf("/test/space-0");
 		const { store, pill } = renderSwitcher(2, { running: [path] });
 		placeSession(store, "/test/space-0", "space-0");
-		await waitFor(() => expect(pill().getAttribute("aria-label")).toBe("Workspaces · Main workspace · 1 running"));
+		await waitFor(() => expect(pill().getAttribute("aria-label")).toBe("Workspaces · Main · 1 running"));
 		expect(pill().querySelector(".project-running-ping")).not.toBeNull();
 
 		act(() => store.set(pendingInteractionPathsAtom, new Map([[path, 1]])));
-		expect(pill().getAttribute("aria-label")).toBe("Workspaces · Main workspace · 1 waiting for you");
+		expect(pill().getAttribute("aria-label")).toBe("Workspaces · Main · 1 waiting for you");
 		expect(pill().querySelector(".project-running-ping")).toBeNull();
 		expect(pill().innerHTML).toContain("bg-amber-500");
 

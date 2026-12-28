@@ -277,7 +277,7 @@ it("switches project and chat membership together, preserving the global page", 
 	await screen.findByRole("button", { name: "Existing conversation" });
 	expect(screen.getByRole("button", { name: "normal-project", expanded: false })).toBeDefined();
 	expect(screen.queryByRole("button", { name: "My batch project", expanded: false })).toBeNull();
-	chooseSpace("Main workspace");
+	chooseSpace("Main");
 	await screen.findByRole("button", { name: "My batch project", expanded: false });
 	expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
 	expect(routedPath.value).toBe("/settings/spaces");
@@ -330,7 +330,7 @@ it("lists every workspace in the switcher menu with its shortcut and ends with t
 	renderPanel(true, false, 9);
 	const menu = openSpaceMenu();
 	const rows: Array<[string, number]> = [
-		["Main workspace", 1],
+		["Main", 1],
 		["Work", 2],
 		...Array.from({ length: 9 }, (_, index): [string, number] => [`Extra ${index + 1}`, index + 3]),
 	];
@@ -349,7 +349,7 @@ it("restores the last project in the destination workspace and opens a new chat 
 	renderPanel(true);
 	chooseSpace("Work");
 	await waitFor(() => expect(routedPath.value).toBe("/project/$cwd"));
-	chooseSpace("Main workspace");
+	chooseSpace("Main");
 	await waitFor(() => expect(routedPath.value).toBe("/new-session/$cwd"));
 });
 

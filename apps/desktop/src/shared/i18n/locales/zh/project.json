@@ -1,6 +1,6 @@
 {
 	"spaces": {
-		"main": "主工作空间",
+		"main": "主空间",
 		"otherActivity": "其他工作空间：{{status}}",
 		"settings": "设置",
 		"settingsTitle": "工作空间",
@@ -17,8 +17,8 @@
 		"remove": "移除工作空间",
 		"removeWithProjects": "移除工作空间以及项目",
 		"removeTitle": "移除「{{name}}」？",
-		"removeDescription": "仅移除工作空间时，其中的项目和对话会移回主工作空间。",
-		"removalImpact": "从 Vetta 移除 {{projects}} 个项目，删除 {{sessions}} 条独立会话及其专属工作目录。项目文件和项目内会话会保留，{{archived}} 个归档项目将移到主工作空间。",
+		"removeDescription": "仅移除工作空间时，其中的项目和对话会移回主空间。",
+		"removalImpact": "从 Vetta 移除 {{projects}} 个项目，删除 {{sessions}} 条独立会话及其专属工作目录。项目文件和项目内会话会保留，{{archived}} 个归档项目将移到主空间。",
 		"confirmName": "请输入「{{name}}」确认",
 		"running": "请停止以下会话，或等待它们结束后再移除工作空间。",
 		"error": "操作未完成，可以重试。",
@@ -29,7 +29,7 @@
 			"listTitle": "我的工作空间",
 			"group": {
 				"title": "按工作内容分组",
-				"description": "在项目或会话的右键菜单里选「移动到工作空间」；没有指定的都留在主工作空间。"
+				"description": "在项目或会话的右键菜单里选「移动到工作空间」；没有指定的都留在主空间。"
 			},
 			"switch": {
 				"title": "在侧栏底部切换",
