@@ -1296,23 +1296,31 @@ a {
 
 /* ─── 首次启动引导：步骤/按钮入场 ───
    只动 opacity + transform（合成器属性），不用 filter: blur——毛玻璃窗口上 blur 会让切换掉帧。 */
-@keyframes setup-wizard-enter {
+/* 引导页铺满整窗时，背后的侧边栏与页面仍在绘制、播动画，白白占用每一帧。打开期间整块不画，布局保留，
+   关闭后立即恢复；键盘焦点也不会跑到看不见的界面上。 */
+:root[data-setup-wizard-open] .app-frame :is(.sidebar-dock, .app-main-frame) {
+	visibility: hidden;
+}
+
+/* 引导页换步：只动 opacity / transform，前进从右侧、后退从左侧滑入。 */
+@keyframes setup-wizard-step {
 	from {
 		opacity: 0;
-		transform: translateY(8px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
+		transform: translateX(var(--setup-wizard-from));
 	}
 }
 
-.setup-wizard-enter {
-	animation: setup-wizard-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.setup-wizard-step {
+	--setup-wizard-from: 20px;
+	animation: setup-wizard-step 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.setup-wizard-step[data-direction="back"] {
+	--setup-wizard-from: -20px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.setup-wizard-enter {
+	.setup-wizard-step {
 		animation: none;
 	}
 }

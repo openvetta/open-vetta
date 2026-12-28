@@ -3,6 +3,7 @@ import { cn } from "@shared/lib/utils";
 import { Button } from "@vetta-org/ui/button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StepHeading } from "../StepHeading";
 
 const SYSTEM_ITEMS = [
 	{
@@ -36,10 +37,43 @@ const SYSTEM_ITEMS = [
 	},
 ] as const;
 
-function statusClass(status: PermissionStatus | undefined): string {
-	if (status === "granted") return "bg-emerald-500/15 text-emerald-400";
-	if (status === "denied") return "bg-destructive/15 text-destructive";
-	return "bg-muted text-muted-foreground";
+function statusClass(status: PermissionStatus): string {
+	if (status === "granted") return "text-emerald-600 dark:text-emerald-400";
+	return "text-muted-foreground";
+}
+
+function PermissionRow({
+	action,
+	description,
+	icon,
+	onAction,
+	status,
+	title,
+}: {
+	action: string;
+	description: string;
+	icon: string;
+	onAction: () => void;
+	status?: { value: PermissionStatus; label: string };
+	title: string;
+}): JSX.Element {
+	return (
+		<li className="flex items-start gap-4">
+			<span aria-hidden className={cn(icon, "mt-0.5 size-5 shrink-0 text-muted-foreground")} />
+			<div className="min-w-0 flex-1">
+				<div className="flex flex-wrap items-baseline gap-x-2.5">
+					<span className="text-[14px] font-medium text-foreground">{title}</span>
+					{status && <span className={cn("text-[11px]", statusClass(status.value))}>{status.label}</span>}
+				</div>
+				<p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{description}</p>
+			</div>
+			{status?.value !== "granted" && (
+				<Button variant="secondary" size="sm" className="shrink-0 rounded-full px-3" onClick={onAction}>
+					{action}
+				</Button>
+			)}
+		</li>
+	);
 }
 
 export function PermissionsStep(): JSX.Element {
@@ -92,81 +126,32 @@ export function PermissionsStep(): JSX.Element {
 	);
 
 	return (
-		<div className="flex w-full flex-col gap-5">
-			<div className="text-center">
-				<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-border/50 bg-card/40">
-					<span className="icon-[solar--shield-check-linear] h-6 w-6 text-primary" />
-				</div>
-				<h2 className="text-[15px] font-semibold text-foreground">{t("setupWizard.permissions.title")}</h2>
-				<p className="mt-1 text-[12px] text-muted-foreground">{t("setupWizard.permissions.subtitle")}</p>
-			</div>
-
-			<section className="space-y-2">
-				<h3 className="text-[12px] font-medium text-muted-foreground">{t("setupWizard.permissions.systemSection")}</h3>
-				<div className="space-y-2">
-					{SYSTEM_ITEMS.map((item) => {
-						const status = snapshot?.[item.field];
-						return (
-							<div
-								key={item.kind}
-								className="flex items-start gap-3 rounded-xl border border-border/50 bg-card/40 px-3.5 py-3"
-							>
-								<span className={cn(item.icon, "mt-0.5 h-5 w-5 shrink-0 text-muted-foreground")} />
-								<div className="min-w-0 flex-1">
-									<div className="flex flex-wrap items-center gap-2">
-										<span className="text-[13px] font-medium text-foreground">{t(`settings:${item.titleKey}`)}</span>
-										{!("hideStatus" in item && item.hideStatus) && status && (
-											<span
-												className={cn(
-													"rounded-full px-2 py-0.5 text-[10px] font-medium",
-													statusClass(status),
-												)}
-											>
-												{statusLabel[status]}
-											</span>
-										)}
-									</div>
-									<p className="mt-0.5 text-[11px] text-muted-foreground">{t(`settings:${item.descKey}`)}</p>
-								</div>
-								<Button
-									variant="outline"
-									size="sm"
-									className="shrink-0"
-									onClick={() => void openPane(item.kind)}
-								>
-									{t("settings:goToAuthorize")}
-								</Button>
-							</div>
-						);
-					})}
-				</div>
-			</section>
-
-			<section className="rounded-xl border border-border/50 bg-card/40 px-3.5 py-3">
-				<div className="flex items-start gap-3">
-					<span className="icon-[solar--window-frame-linear] mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-					<div className="min-w-0 flex-1">
-						<h3 className="text-[13px] font-medium text-foreground">
-							{t("setupWizard.permissions.computerUseTitle")}
-						</h3>
-						<p className="mt-0.5 text-[11px] text-muted-foreground">
-							{t("setupWizard.permissions.computerUseDesc")}
-						</p>
-					</div>
-					<Button variant="outline" size="sm" className="shrink-0" onClick={() => void openComputerUse()}>
-						{t("settings:appshotSetupPermissions")}
-					</Button>
-				</div>
-			</section>
-
-			{error && (
-				<p className="flex items-center gap-1.5 text-[12px] text-destructive">
-					<span className="icon-[solar--danger-circle-linear] h-3.5 w-3.5" />
-					{error}
-				</p>
-			)}
-
-			<p className="text-center text-[11px] text-muted-foreground/70">{t("setupWizard.permissions.optionalHint")}</p>
+		<div className="flex flex-col gap-9">
+			<StepHeading title={t("setupWizard.permissions.title")} subtitle={t("setupWizard.permissions.subtitle")} />
+			<ul className="flex flex-col gap-6">
+				{SYSTEM_ITEMS.map((item) => {
+					const status = "hideStatus" in item ? undefined : snapshot?.[item.field];
+					return (
+						<PermissionRow
+							key={item.kind}
+							icon={item.icon}
+							title={t(`settings:${item.titleKey}`)}
+							description={t(`settings:${item.descKey}`)}
+							status={status && { value: status, label: statusLabel[status] }}
+							action={t("settings:goToAuthorize")}
+							onAction={() => void openPane(item.kind)}
+						/>
+					);
+				})}
+				<PermissionRow
+					icon="icon-[solar--window-frame-linear]"
+					title={t("setupWizard.permissions.computerUseTitle")}
+					description={t("setupWizard.permissions.computerUseDesc")}
+					action={t("settings:appshotSetupPermissions")}
+					onAction={() => void openComputerUse()}
+				/>
+			</ul>
+			{error && <p className="text-[12px] text-destructive">{error}</p>}
 		</div>
 	);
 }

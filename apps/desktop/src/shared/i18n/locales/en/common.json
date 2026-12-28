@@ -1074,13 +1074,17 @@
 		"back": "Back",
 		"getStarted": "Get started",
 		"progress": "{{current}} / {{total}}",
+		"star": {
+			"title": "Enjoying Vetta? Give it a star",
+			"desc": "Vetta is open source. Your star helps more people find it",
+			"action": "Star on GitHub",
+			"opened": "Opened in your browser. Thank you!"
+		},
 		"permissions": {
 			"title": "Grant permissions",
 			"subtitle": "Enable screenshots, automation, and system notifications. You can finish this later in Settings",
-			"systemSection": "System permissions",
 			"computerUseTitle": "Vetta Computer Use",
-			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants",
-			"optionalHint": "All permissions are optional. Adjust anytime in Settings → Permissions"
+			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants"
 		},
 		"executionMode": {
 			"title": "Tool access",

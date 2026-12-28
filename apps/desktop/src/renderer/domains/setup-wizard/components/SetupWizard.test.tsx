@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { useWindowControlsModel } from "@shared/app-shell/window-controls/useWindowControlsModel";
+import { VETTA_GITHUB_URL } from "@shared/github";
 import { TooltipProvider } from "@shared/components/ui/tooltip";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ThemeHost, ThemeHostProvider } from "@vetta-org/theme-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isSetupWizardCompleted } from "../storage";
 import { SetupWizard } from "./SetupWizard";
 
 const platform = vi.hoisted(() => ({ isMac: false }));
@@ -22,6 +24,7 @@ vi.mock("react-i18next", async (importOriginal) => ({
 
 /** 主进程侧窗口的最小替身。 */
 let windowState: "open" | "minimized" | "closed" = "open";
+let openedUrl: string | null = null;
 
 function openWizard(): void {
 	const host = { appShell: { useWindowControlsModel } } as unknown as ThemeHost;
@@ -37,9 +40,15 @@ function openWizard(): void {
 beforeEach(() => {
 	localStorage.clear();
 	windowState = "open";
+	openedUrl = null;
 	vi.stubGlobal("vetta", {
 		config: { get: async () => ({}), set: async () => undefined },
 		i18n: { onLanguageChanged: () => () => undefined },
+		shell: {
+			openExternal: async (url: string) => {
+				openedUrl = url;
+			},
+		},
 		window: {
 			close: async () => {
 				windowState = "closed";
@@ -56,6 +65,34 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
+});
+
+describe("从头走完引导", () => {
+	it("步骤条可以直接跳步，最后一步能去 GitHub 点 Star，完成后恢复背后的界面", async () => {
+		platform.isMac = false;
+		openWizard();
+		const root = document.documentElement;
+		// 打开期间背后的界面停画（styles.css 按这个标记隐藏）。
+		expect(root.hasAttribute("data-setup-wizard-open")).toBe(true);
+		expect(screen.getByRole("heading", { name: "setupWizard.languageAppearance.title" })).toBeDefined();
+
+		await userEvent.click(screen.getByRole("button", { name: "setupWizard.next" }));
+		const stepper = screen.getByRole("navigation", { name: "setupWizard.progress" });
+		const executionMode = within(stepper).getByRole("button", { name: "setupWizard.executionMode.title" });
+		expect(executionMode.getAttribute("aria-current")).toBe("step");
+		await userEvent.click(screen.getByRole("button", { name: "setupWizard.back" }));
+		expect(screen.getByRole("heading", { name: "setupWizard.languageAppearance.title" })).toBeDefined();
+
+		await userEvent.click(within(stepper).getByRole("button", { name: "setupWizard.welcome.title" }));
+		await userEvent.click(screen.getByRole("button", { name: "setupWizard.star.action" }));
+		expect(openedUrl).toBe(VETTA_GITHUB_URL);
+		expect(screen.getByText("setupWizard.star.opened")).toBeDefined();
+
+		await userEvent.click(screen.getByRole("button", { name: "setupWizard.getStarted" }));
+		expect(screen.queryByRole("navigation")).toBeNull();
+		expect(root.hasAttribute("data-setup-wizard-open")).toBe(false);
+		expect(isSetupWizardCompleted()).toBe(true);
+	});
 });
 
 describe("引导页的窗口按钮", () => {

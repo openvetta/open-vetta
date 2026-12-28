@@ -2,9 +2,11 @@ import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults
 import { sandboxReasonKey } from "@/shared/sandbox-unavailable";
 import { cn } from "@shared/lib/utils";
 import { type SessionExecutionMode, defaultExecutionModeAtom } from "@shared/store/atoms";
+import { StageChoiceCard } from "@vetta-org/theme-ui/shared";
 import { useAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StepHeading } from "../StepHeading";
 
 export interface ExecutionModeStepModel {
 	readonly mode: SessionExecutionMode;
@@ -57,65 +59,62 @@ export function useExecutionModeStepModel(): ExecutionModeStepModel {
 	return { mode, sandboxUnavailableReason, saving, selectMode };
 }
 
+const MODES = [
+	{
+		value: "sandbox",
+		icon: "icon-[solar--shield-check-linear]",
+		titleKey: "setupWizard.executionMode.sandbox",
+		descKey: "setupWizard.executionMode.sandboxDesc",
+	},
+	{
+		value: "full-access",
+		icon: "icon-[solar--shield-warning-linear]",
+		titleKey: "setupWizard.executionMode.fullAccess",
+		descKey: "setupWizard.executionMode.fullAccessDesc",
+	},
+] as const;
+
 export function ExecutionModeStepView({ model }: { model: ExecutionModeStepModel }): JSX.Element {
 	const { t } = useTranslation("common");
 	const sandboxDisabled = model.sandboxUnavailableReason !== null;
 
 	return (
-		<div className="flex w-full flex-col gap-5">
-			<div className="text-center">
-				<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-border/50 bg-card/40">
-					<span className="icon-[solar--shield-keyhole-linear] h-6 w-6 text-primary" />
-				</div>
-				<h2 className="text-[15px] font-semibold text-foreground">{t("setupWizard.executionMode.title")}</h2>
-				<p className="mt-1 text-[12px] text-muted-foreground">{t("setupWizard.executionMode.subtitle")}</p>
+		<div className="flex flex-col gap-9">
+			<StepHeading title={t("setupWizard.executionMode.title")} subtitle={t("setupWizard.executionMode.subtitle")} />
+			<div
+				role="radiogroup"
+				aria-label={t("setupWizard.executionMode.title")}
+				className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4"
+			>
+				{MODES.map((option) => {
+					const disabled = option.value === "sandbox" && sandboxDisabled;
+					return (
+						<StageChoiceCard
+							key={option.value}
+							role="radio"
+							selected={model.mode === option.value && !disabled}
+							disabled={model.saving || disabled}
+							onClick={() => void model.selectMode(option.value)}
+							className={cn("flex flex-col p-5", disabled && "opacity-50")}
+						>
+							<span
+								className={cn(
+									option.icon,
+									"size-6",
+									option.value === "sandbox" ? "text-primary" : "text-muted-foreground",
+								)}
+							/>
+							<span className="mt-8 text-[14px] font-medium text-foreground">{t(option.titleKey)}</span>
+							<span className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{t(option.descKey)}</span>
+						</StageChoiceCard>
+					);
+				})}
 			</div>
-
-			<div className="space-y-2.5">
-				<button
-					type="button"
-					disabled={model.saving || sandboxDisabled}
-					onClick={() => void model.selectMode("sandbox")}
-					className={cn(
-						"flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
-						model.mode === "sandbox" && !sandboxDisabled
-							? "border-primary bg-primary/10 ring-1 ring-inset ring-primary/40"
-							: "border-border/50 bg-card/40 hover:bg-accent/40",
-						sandboxDisabled && "cursor-not-allowed opacity-60",
-					)}
-				>
-					<span className="icon-[solar--shield-check-linear] mt-0.5 h-5 w-5 shrink-0 text-primary" />
-					<div className="min-w-0 flex-1">
-						<div className="text-[13px] font-medium text-foreground">{t("setupWizard.executionMode.sandbox")}</div>
-						<p className="mt-0.5 text-[12px] text-muted-foreground">{t("setupWizard.executionMode.sandboxDesc")}</p>
-						{model.sandboxUnavailableReason && (
-							<p className="mt-1.5 text-[11px] text-amber-400">
-								{t("setupWizard.executionMode.unavailable", { reason: model.sandboxUnavailableReason })}
-							</p>
-						)}
-					</div>
-				</button>
-
-				<button
-					type="button"
-					disabled={model.saving}
-					onClick={() => void model.selectMode("full-access")}
-					className={cn(
-						"flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
-						model.mode === "full-access"
-							? "border-primary bg-primary/10 ring-1 ring-inset ring-primary/40"
-							: "border-border/50 bg-card/40 hover:bg-accent/40",
-					)}
-				>
-					<span className="icon-[solar--shield-warning-linear] mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-					<div className="min-w-0 flex-1">
-						<div className="text-[13px] font-medium text-foreground">{t("setupWizard.executionMode.fullAccess")}</div>
-						<p className="mt-0.5 text-[12px] text-muted-foreground">
-							{t("setupWizard.executionMode.fullAccessDesc")}
-						</p>
-					</div>
-				</button>
-			</div>
+			{model.sandboxUnavailableReason && (
+				<p className="text-[12px] leading-relaxed text-amber-600 dark:text-amber-400">
+					{t("setupWizard.executionMode.unavailable", { reason: model.sandboxUnavailableReason })}
+				</p>
+			)}
 		</div>
 	);
 }
