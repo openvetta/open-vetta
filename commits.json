@@ -3,6 +3,66 @@
   "byNo": {
     "1": [
       {
+        "hash": "a1bb19ace108bcf2bbe392b4b96d3c3792ed52f6",
+        "date": "2026-12-28",
+        "subject": "chore(release): 合并 dev 发布 v0.6.74"
+      },
+      {
+        "hash": "2030455205f62e5332209d35c0a42c7217d3f0a5",
+        "date": "2026-12-28",
+        "subject": "docs(release): 定稿 v0.6.74 的双语发布说明"
+      },
+      {
+        "hash": "c69e494f422d37efce098997dbfa343ca46d977e",
+        "date": "2026-12-28",
+        "subject": "test(desktop): 复制会话 ID 的测试改为断言结果状态"
+      },
+      {
+        "hash": "0621ce6b800c364e2eb8036fe3642a514007d67d",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): 复制的会话 ID 带上会话类型前缀"
+      },
+      {
+        "hash": "3032fae0fadc18cb23b5913eaaeb336a5c80a930",
+        "date": "2026-12-28",
+        "subject": "test(desktop): 插件包安装与分享的测试改为断言结果状态"
+      },
+      {
+        "hash": "e7569459f35ce168c3393afd2108d28e4018d11d",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): 能力页可右键把个人插件分享成 .vettapkg"
+      },
+      {
+        "hash": "9048c0882a333293c9b906eae9e43f60565aad9c",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): 插件包先在应用内的舞台上授权再安装"
+      },
+      {
+        "hash": "e479ca192a1611ef1fc0c40f566e84345a7e2ca1",
+        "date": "2026-12-28",
+        "subject": "refactor(desktop): 插件启用与授权舞台拆成纯展示组件"
+      },
+      {
+        "hash": "3fc90017b4c709316af0b0e398a1c1e255f486ab",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): 侧边栏会话右键可复制会话 ID"
+      },
+      {
+        "hash": "9267dd1b273e1dcb1aec6ad47b0e13cb802610a8",
+        "date": "2026-12-28",
+        "subject": "chore(ios): Build 号升到 8"
+      },
+      {
+        "hash": "f827b21264a7999b0e081cd8cbdc027749652c2f",
+        "date": "2026-12-28",
+        "subject": "chore(release): 桌面端版本推进到 0.6.74"
+      },
+      {
+        "hash": "275c335e61985bc5c932843f4df438dec452192d",
+        "date": "2026-12-28",
+        "subject": "docs(release): v0.6.73 标记为已发布"
+      },
+      {
         "hash": "f23dbf900e0800b3d76d978a27d109cbc1b2c467",
         "date": "2026-12-28",
         "subject": "chore(release): 合并 dev 发布 v0.6.73"
@@ -441,66 +501,6 @@
         "hash": "ab48e98a4b4fc19e01bf2333aa2d360c611792d4",
         "date": "2026-12-28",
         "subject": "fix(ios): App 没在运行时点通知或灵动岛，也能进到对应会话"
-      },
-      {
-        "hash": "323b2be7d81b17de7946759015ee93d92f8fc173",
-        "date": "2026-12-28",
-        "subject": "fix(ios): 离开较久再回到 App 时马上重连，不再先等旧连接超时"
-      },
-      {
-        "hash": "1d2fd96f7f18051e2872c8734a91c1f89a9e3708",
-        "date": "2026-12-28",
-        "subject": "fix(ios): 点通知进会话时先显示手机上存的内容，不再空屏"
-      },
-      {
-        "hash": "8a2f1dc514651f482ffee418f15f0d589b106e5e",
-        "date": "2026-12-28",
-        "subject": "fix(ios): 网络不稳时打开长对话不再一直停在加载中"
-      },
-      {
-        "hash": "4d6e94aab81ef471f788c4013c23af8b32bb675e",
-        "date": "2026-12-28",
-        "subject": "Merge remote-tracking branch 'origin/dev' into dev"
-      },
-      {
-        "hash": "3e49e62db66173f2f289001f167038e72b56dc3c",
-        "date": "2026-12-28",
-        "subject": "Merge pull request #232 from openvetta/perf/desktop-memory-optimizations"
-      },
-      {
-        "hash": "cde043ca9a2df526b8ca59dd895167fee116d3e5",
-        "date": "2026-12-28",
-        "subject": "chore(plugin-content-creation): 版本升到 0.1.4"
-      },
-      {
-        "hash": "c9baf003b574054b8a2de551ae6e008cb2d4a84a",
-        "date": "2026-12-28",
-        "subject": "chore(plugin-git): 版本升到 0.12.6"
-      },
-      {
-        "hash": "2d8933bcd13a9353e382649d0c234b8c4f1bc709",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): 启动加载期间关闭窗口不再继续初始化"
-      },
-      {
-        "hash": "99ed3296053e1ee37791f218bcdccbc4fe897c47",
-        "date": "2026-12-28",
-        "subject": "fix(speech-input): 旧识别进程退出不再打断新录音"
-      },
-      {
-        "hash": "527f402731a58c82fbe9c6dcc17652c859c99cd3",
-        "date": "2026-12-28",
-        "subject": "fix(plugin-git): 面板开着时不回收差异高亮器"
-      },
-      {
-        "hash": "78dba456da718524ae58c675e3feed3381a68d78",
-        "date": "2026-12-28",
-        "subject": "fix(runtime-mcp): 用过的 stdio MCP 不再因空闲被关闭"
-      },
-      {
-        "hash": "28fe0e29a3d1a247d1cd40323742a15bf2a12989",
-        "date": "2026-12-28",
-        "subject": "fix(remote-control): 电脑回收空闲会话后手机仍能继续对话"
       }
     ],
     "2": [
