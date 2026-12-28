@@ -1,6 +1,7 @@
 import { selectionToText } from "@shared/lib/formula-selection";
-import { focusInputRequestAtom, inputValueAtom } from "@shared/store/atoms";
-import { useSetAtom } from "jotai";
+import { type InputSegment, parseInputSegments, segmentsToText } from "@shared/lib/input-tokens";
+import { focusInputRequestAtom, inputSegmentsAtom, inputValueAtom } from "@shared/store/atoms";
+import { useSetAtom, useStore } from "jotai";
 import { type MouseEvent, type RefObject, useCallback, useRef, useState } from "react";
 
 export interface MessageSelectionMenuState {
@@ -35,7 +36,7 @@ export interface MessageSelectionContextMenuModel {
  * Only opens when the user has selected text inside the list.
  */
 export function useMessageSelectionContextMenu(): MessageSelectionContextMenuModel {
-	const setInputValue = useSetAtom(inputValueAtom);
+	const store = useStore();
 	const setFocusInputRequest = useSetAtom(focusInputRequestAtom);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [selection, setSelection] = useState<MessageSelectionMenuState | null>(null);
@@ -72,9 +73,16 @@ export function useMessageSelectionContextMenu(): MessageSelectionContextMenuMod
 		const text = selection?.selectedText ?? "";
 		close();
 		if (!text) return;
-		setInputValue(text);
+		// 接在草稿后面而不是替换：用户可能已经写了一半，或引用了文件、技能。
+		const draft = store.get(inputValueAtom);
+		const current = store.get(inputSegmentsAtom);
+		const kept = segmentsToText(current) === draft ? current : parseInputSegments(draft).segments;
+		const blank = draft.trim().length === 0;
+		const next: InputSegment[] = blank ? [{ kind: "text", text }] : [...kept, { kind: "text", text: `\n${text}` }];
+		store.set(inputSegmentsAtom, next);
+		store.set(inputValueAtom, segmentsToText(next));
 		setFocusInputRequest((prev) => prev + 1);
-	}, [close, selection?.selectedText, setFocusInputRequest, setInputValue]);
+	}, [close, selection?.selectedText, setFocusInputRequest, store]);
 
 	return {
 		selection,
