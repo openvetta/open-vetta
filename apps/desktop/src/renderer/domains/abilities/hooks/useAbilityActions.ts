@@ -5,11 +5,15 @@
 import type { McpServerConfigData, OpenMarketplaceMcpRuntimeProgress, PluginPermission } from "@preload/api";
 import { i18n } from "@shared/i18n";
 import type { MarketAbility } from "@shared/lib/api";
+import { ipcErrorMessage } from "@shared/lib/ipc-error";
+import { requestPluginPackageInstallAtom } from "@shared/store/plugin-package-install-atoms";
 import { showToast } from "@shared/store/toast-atoms";
+import { useSetAtom } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import type { McpSettingsModel } from "../../settings/components/useMcpSettingsModel";
 import { canMakeSwarmSkill } from "../lib/ability-catalog-query";
 import { type InstallOutcome, installSelectedBundleMembers } from "../lib/install-bundle-members";
+import { changeSet } from "../lib/plugin-setup-draft";
 import type {
 	AbilityItem,
 	AbilityOperation,
@@ -38,16 +42,6 @@ export function isPluginLifecycleAbortError(error: unknown): boolean {
 	return errorMessage(error).toLowerCase().includes("operation was aborted");
 }
 
-function changeSet<T extends string>(previous: readonly T[], next: readonly T[]): PluginChangeSet<T> {
-	const before = new Set(previous);
-	const after = new Set(next);
-	return {
-		added: next.filter((value) => !before.has(value)),
-		removed: previous.filter((value) => !after.has(value)),
-		retained: next.filter((value) => before.has(value)),
-	};
-}
-
 function hasChanges<T extends string>(changes: PluginChangeSet<T>): boolean {
 	return changes.added.length > 0 || changes.removed.length > 0;
 }
@@ -74,6 +68,8 @@ export interface AbilityActions {
 	uninstallMembers: (members: AbilityItem[]) => void;
 	importSkillArchive: (file: File) => void;
 	importPluginArchive: (file: File) => void;
+	/** 把已装插件导出成 `.vettapkg`；`name` 是界面上显示的名字。 */
+	sharePlugin: (item: PluginAbility, name: string) => Promise<void>;
 	importing: boolean;
 	/** 刚装好、待提示配置权限的插件 slug；用完由 dismissPermissionPrompt 清空。 */
 	permissionPromptSlug: string | null;
@@ -94,6 +90,7 @@ export function useAbilityActions({
 	refresh: () => void;
 	refreshLocalInstallState?: () => Promise<void>;
 }): AbilityActions {
+	const requestPluginPackageInstall = useSetAtom(requestPluginPackageInstallAtom);
 	const refreshLocal = refreshLocalInstallState ?? (async () => refresh());
 	const [operationById, setOperationById] = useState<ReadonlyMap<string, AbilityOperation>>(
 		() => new Map<string, AbilityOperation>(),
@@ -522,24 +519,31 @@ export function useAbilityActions({
 		[refresh],
 	);
 
+	// 与双击打开、拖入窗口走同一条路：先在舞台上授权，确认后才安装。
 	const importPluginArchive = useCallback(
-		(file: File) => {
-			setImporting(true);
-			setError(null);
-			void file
-				.arrayBuffer()
-				.then((buffer) => window.vetta.plugins.installFromArchive(buffer, { source: "archive" }))
-				.then((plugin) => {
-					setPermissionPromptSlug(plugin.id);
-				})
-				.catch((err: unknown) => setError(errorMessage(err)))
-				.finally(() => {
-					setImporting(false);
-					refresh();
-				});
-		},
-		[refresh],
+		(file: File) => requestPluginPackageInstall([window.vetta.fs.pathForFile(file)]),
+		[requestPluginPackageInstall],
 	);
+
+	const sharePlugin = useCallback(async (item: PluginAbility, name: string): Promise<void> => {
+		try {
+			const { path } = await window.vetta.plugins.exportPackage(item.slug);
+			if (!path) return;
+			showToast({
+				variant: "success",
+				message: i18n.t("abilities:message.shared", { name }),
+				action: {
+					label: i18n.t("abilities:message.sharedReveal"),
+					onClick: () => void window.vetta.shell.showItemInFolder(path),
+				},
+			});
+		} catch (reason) {
+			showToast({
+				variant: "error",
+				message: i18n.t("abilities:error.shareFailed", { name, error: ipcErrorMessage(reason) }),
+			});
+		}
+	}, []);
 
 	const dismissPermissionPrompt = useCallback(() => {
 		setPermissionPromptSlug(null);
@@ -565,6 +569,7 @@ export function useAbilityActions({
 		uninstallMembers,
 		importSkillArchive,
 		importPluginArchive,
+		sharePlugin,
 		importing,
 		permissionPromptSlug,
 		pendingPluginSetup,

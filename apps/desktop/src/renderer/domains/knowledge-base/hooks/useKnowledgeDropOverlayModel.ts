@@ -1,3 +1,4 @@
+import { isPluginPackageFile } from "@shared/lib/plugin-package-files";
 import { knowledgeImportDraftAtom } from "@shared/store/atoms";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import type { KnowledgeDropOverlayViewProps } from "@vetta-org/theme-ui/overlays";
@@ -11,6 +12,7 @@ function hasExternalFiles(event: DragEvent): boolean {
 
 function toSourcePaths(dataTransfer: DataTransfer): string[] {
 	return Array.from(dataTransfer.files)
+		.filter((file) => !isPluginPackageFile(file))
 		.map((file) => window.vetta.fs.pathForFile(file))
 		.filter(Boolean);
 }

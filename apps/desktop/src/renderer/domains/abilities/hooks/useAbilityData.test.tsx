@@ -96,7 +96,7 @@ beforeEach(() => {
 		value: {
 			abilities: api,
 			skills: { getMarketManifest: async () => ({}), list: async () => [], onChanged: () => () => undefined },
-			plugins: { listAll: async () => [] },
+			plugins: { listAll: async () => [], onPluginsChanged: () => () => undefined },
 		},
 	});
 	vi.spyOn(console, "warn").mockImplementation(() => undefined);

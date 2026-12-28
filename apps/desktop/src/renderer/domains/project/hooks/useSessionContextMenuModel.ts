@@ -1,13 +1,17 @@
 import { useSessionHandoff } from "@domains/conversation/components/worktree-handoff";
+import { isSubPath } from "@shared/lib/utils";
 import type { SessionInfo } from "@shared/store/atoms";
 import {
 	activeSessionAtom,
 	archivedSessionPathsAtom,
 	automationCreateRequestAtom,
+	automationSessionLinksAtom,
+	batchProjectsAtom,
 	conversationBucketCwd,
 	conversationTagEditorAtom,
 	conversationTagsAtom,
 	defaultConversationCwdAtom,
+	defaultImConversationCwdAtom,
 	inlineFilePreviewAtom,
 	manageSessionsProjectAtom,
 	pinnedSessionPathsAtom,
@@ -19,6 +23,7 @@ import {
 	setSessionPinnedAtom,
 	sidebarSessionViewAtom,
 } from "@shared/store/atoms";
+import { showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import type { SessionContextMenuViewProps } from "@vetta-org/theme-ui/project";
@@ -27,6 +32,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { conversationTagIds } from "../../../../shared/conversation-tags";
+import { classifySession, formatSessionId } from "../services/session-id";
 
 const isMac = navigator.platform.toUpperCase().includes("MAC");
 
@@ -50,6 +56,9 @@ export function useSessionContextMenuModel(
 	const navigate = useNavigate();
 	const sessionsMap = useAtomValue(sessionsMapAtom);
 	const projects = useAtomValue(projectsAtom);
+	const batchProjects = useAtomValue(batchProjectsAtom);
+	const automationLinks = useAtomValue(automationSessionLinksAtom);
+	const imCwd = useAtomValue(defaultImConversationCwdAtom);
 	const handoff = useSessionHandoff();
 	const setManageSessionsProject = useSetAtom(manageSessionsProjectAtom);
 	const setActiveSession = useSetAtom(activeSessionAtom);
@@ -170,6 +179,23 @@ export function useSessionContextMenuModel(
 		return owner?.isDefault ? undefined : owner;
 	}, [projects, session.path, sessionsMap]);
 
+	const kind = classifySession({
+		inClaw: imCwd !== "" && isSubPath(session.cwd, imCwd),
+		// 批量任务的会话不在 sessionsMap 里，要另外认。
+		inBatch: batchProjects.some((batch) => batch.tasks.some((task) => task.sessionPath === session.path)),
+		createdByAutomation: automationLinks.get(session.path)?.mode === "new-session",
+		inProject: project !== undefined,
+	});
+
+	const handleCopySessionId = useCallback(() => {
+		onClose();
+		const id = formatSessionId(kind, session);
+		void navigator.clipboard.writeText(id).then(
+			() => showToast({ variant: "success", message: t("contextMenu.sessionIdCopied", { id }) }),
+			() => showToast({ variant: "error", message: t("contextMenu.copySessionIdFailed") }),
+		);
+	}, [kind, onClose, session, t]);
+
 	const manageItem = useMemo<ContextMenuNode | undefined>(() => {
 		if (!project) return undefined;
 		return {
@@ -255,10 +281,12 @@ export function useSessionContextMenuModel(
 			pin: pinned ? t("contextMenu.unpin") : t("contextMenu.pin"),
 			rename: t("contextMenu.rename"),
 			openInFolder: isMac ? t("contextMenu.openInFinder") : t("contextMenu.openInExplorer"),
+			copySessionId: t(`contextMenu.copySessionId.${kind}`),
 			archive: archived ? t("contextMenu.unarchive") : t("contextMenu.archive"),
 			delete: t("contextMenu.delete"),
 		},
 		onClose,
+		onCopySessionId: handleCopySessionId,
 		onDelete: handleDelete,
 		onOpenInFolder: handleOpenInFolder,
 		onRename: handleRename,

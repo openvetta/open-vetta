@@ -290,6 +290,42 @@ export interface PluginInstallOptions {
 	npm?: PluginNpmDistribution;
 }
 
+/** A local package read before installation; nothing has been written to the plugin store yet. */
+export interface PluginPackagePreview {
+	path: string;
+	fileName: string;
+	/** Pass back as `expectedSha256` so only the previewed bytes can be installed. */
+	sha256: string;
+	id: string;
+	/** May be a `%key%` placeholder; resolve it with `locales` and `defaultLocale`. */
+	name: string;
+	version: string;
+	description?: string;
+	author?: string;
+	/** Iconify name, external URL, or a data URL for an icon inside the package. */
+	iconUrl?: string;
+	defaultLocale: string;
+	locales: PluginLocales;
+	permissions: PluginPermission[];
+	commands: string[];
+	/** Why this package cannot be installed here; absent when it can. */
+	blocked?: "system-plugin" | "incompatible-api";
+	/** The version this package would replace. */
+	installed?: {
+		version: string;
+		enabled: boolean;
+		permissions: PluginPermission[];
+		grantedPermissions: PluginPermission[];
+		commands: string[];
+		grantedCommands: string[];
+	};
+}
+
+export interface PluginPackageExportResult {
+	/** Absent when the user cancelled the save dialog. */
+	path?: string;
+}
+
 export interface PluginSetupInput {
 	enabled: boolean;
 	grantedPermissions: PluginPermission[];
@@ -860,6 +896,14 @@ export interface DesktopPluginsApi {
 	installFromUrl(url: string, options?: PluginInstallOptions): Promise<InstalledPlugin>;
 	/** Install from a local .vettapkg absolute path; legacy .zip is accepted for compatibility. */
 	installFromPath(path: string, options?: PluginInstallOptions): Promise<InstalledPlugin>;
+	/** Read a local package's identity and requested access without installing it. */
+	previewPackage(path: string): Promise<PluginPackagePreview>;
+	/** Take the package files opened from the OS (double click, "open with") that nobody handled yet. */
+	takeOpenedPackages(): Promise<string[]>;
+	/** Fired when {@link takeOpenedPackages} has something new. */
+	onPackageOpened(listener: () => void): () => void;
+	/** Save an installed plugin as a `.vettapkg` file, asking the user where to put it. */
+	exportPackage(id: string): Promise<PluginPackageExportResult>;
 	uninstall(id: string): Promise<void>;
 	setEnabled(id: string, enabled: boolean): Promise<void>;
 	grantPermissions(id: string, permissions: PluginPermission[]): Promise<InstalledPlugin>;

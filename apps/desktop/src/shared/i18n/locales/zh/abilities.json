@@ -94,7 +94,8 @@
 		"refresh": "刷新",
 		"loadMore": "加载更多（剩余 {{remaining}} 项）",
 		"reload": "重载",
-		"cancel": "取消"
+		"cancel": "取消",
+		"share": "分享"
 	},
 	"add": {
 		"trigger": "添加能力",
@@ -125,7 +126,8 @@
 		"installSourceConflict": "同一能力标识已由其它来源安装，不会自动覆盖。请在详情页确认来源。",
 		"membersUnavailable": "以下成员暂不可用，未能安装：{{names}}",
 		"partial": "部分能力暂时无法加载：{{error}}",
-		"openMarketplaceSyncFailed": "开源能力同步失败，已保留上次可用内容"
+		"openMarketplaceSyncFailed": "开源能力同步失败，已保留上次可用内容",
+		"shareFailed": "导出 {{name}} 失败：{{error}}"
 	},
 	"message": {
 		"installed": "已安装 {{name}}",
@@ -135,7 +137,9 @@
 		"uninstalledCount": "已移除 {{count}} 项能力",
 		"imported": "已导入 {{name}}",
 		"updatedAndReloaded": "已更新并重载 {{name}} {{version}}",
-		"reloaded": "已重载 {{name}} {{version}}"
+		"reloaded": "已重载 {{name}} {{version}}",
+		"shared": "已将 {{name}} 导出为插件包，发给别人即可安装",
+		"sharedReveal": "在文件夹中显示"
 	},
 	"detail": {
 		"noContent": "暂无更多介绍。添加后即可在对话中使用该能力。",
@@ -216,7 +220,25 @@
 		"contributedMcp": "MCP 服务",
 		"contributedSkills": "技能",
 		"expandList": "展开其余 {{count}} 项",
-		"collapseList": "收起"
+		"collapseList": "收起",
+		"package": {
+			"title": "安装插件",
+			"hint": "确认要授予的权限和可执行命令，点击安装后才会写入并生效。",
+			"replaceHint": "将用 {{next}} 替换已安装的 {{version}}。新增权限默认勾选，已有的授权选择保持不变。",
+			"author": "作者 {{author}}",
+			"install": "安装",
+			"replace": "替换",
+			"installing": "正在安装…",
+			"reading": "正在读取插件包",
+			"readingHint": "读取完成后会列出它需要的权限。",
+			"failedTitle": "无法安装这个插件",
+			"failedHint": "文件可能已损坏，或不是有效的 Vetta 插件包。",
+			"blockedSystem": "它与 Vetta 内置插件的标识相同，不能覆盖内置插件。",
+			"blockedApi": "它需要的插件接口版本与当前 Vetta 不兼容，请更新 Vetta 或向作者索取适配的版本。",
+			"installed": "已安装 {{name}} {{version}}",
+			"installedDisabled": "已安装 {{name}} {{version}}，尚未启用",
+			"replaceTitle": "替换已安装的插件"
+		}
 	},
 	"mcp": {
 		"title": "连接配置",

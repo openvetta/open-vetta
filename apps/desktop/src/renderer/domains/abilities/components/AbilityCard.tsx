@@ -3,74 +3,152 @@ import {
 	cn,
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@vetta-org/ui";
+import { type ContextMenuNode, ContextMenuNodes, ContextMenuView } from "@vetta-org/theme-ui/shared";
 import { useNavigate } from "@tanstack/react-router";
-import { memo } from "react";
+import type { TFunction } from "i18next";
+import { memo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useAbilityText } from "../hooks/useAbilityText";
-import { canMakeSwarmSkill, isAbilityListedInDiscover } from "../lib/ability-catalog-query";
+import { canMakeSwarmSkill, canSharePlugin, isAbilityListedInDiscover } from "../lib/ability-catalog-query";
 import type { AbilitiesModel, AbilityItem, McpAbility } from "../types";
 import { AbilityIcon } from "./AbilityIcon";
 import { AbilityStatusBadges } from "./AbilityBadges";
 import { AbilityOperationStatus } from "./AbilityOperationStatus";
 import { loadAbilityDetailView } from "./detail/loadAbilityDetailView";
 
-function McpMenuItems({ item, model }: { item: McpAbility; model: AbilitiesModel }): JSX.Element {
-	const { t } = useTranslation("abilities");
-	return (
-		<>
-			{item.setupRequired && (
-				<DropdownMenuItem onSelect={() => model.setup(item)}>
-					<span className="icon-[solar--settings-linear] h-3.5 w-3.5" />
-					{t("actions.finishSetup")}
-				</DropdownMenuItem>
-			)}
-			{item.usesOAuth && (
-				<DropdownMenuItem
-					onSelect={() => (item.authorized ? model.revokeAuthorization(item) : model.setup(item))}
-				>
-					<span
-						className={cn(
-							"h-3.5 w-3.5",
-							item.authorized ? "icon-[solar--link-broken-linear]" : "icon-[solar--shield-keyhole-linear]",
-						)}
-					/>
-					{item.authorized ? t("actions.disconnectAccount") : t("actions.connectAccount")}
-				</DropdownMenuItem>
-			)}
-			{item.canConfigure && (
-				<DropdownMenuItem onSelect={() => model.configure(item)}>
-					<span className="icon-[solar--key-minimalistic-square-linear] h-3.5 w-3.5" />
-					{t("actions.configure")}
-				</DropdownMenuItem>
-			)}
-			{item.canEdit && (
-				<DropdownMenuItem onSelect={() => model.edit(item)}>
-					<span className="icon-[solar--pen-2-linear] h-3.5 w-3.5" />
-					{t("actions.edit")}
-				</DropdownMenuItem>
-			)}
-		</>
-	);
+function mcpMenuNodes(item: McpAbility, model: AbilitiesModel, t: TFunction<"abilities">): ContextMenuNode[] {
+	const nodes: ContextMenuNode[] = [];
+	if (item.setupRequired) {
+		nodes.push({
+			kind: "item",
+			id: "finish-setup",
+			label: t("actions.finishSetup"),
+			iconClassName: "icon-[solar--settings-linear]",
+			onSelect: () => model.setup(item),
+		});
+	}
+	if (item.usesOAuth) {
+		nodes.push({
+			kind: "item",
+			id: "account",
+			label: t(item.authorized ? "actions.disconnectAccount" : "actions.connectAccount"),
+			iconClassName: item.authorized
+				? "icon-[solar--link-broken-linear]"
+				: "icon-[solar--shield-keyhole-linear]",
+			onSelect: () => (item.authorized ? model.revokeAuthorization(item) : model.setup(item)),
+		});
+	}
+	if (item.canConfigure) {
+		nodes.push({
+			kind: "item",
+			id: "configure",
+			label: t("actions.configure"),
+			iconClassName: "icon-[solar--key-minimalistic-square-linear]",
+			onSelect: () => model.configure(item),
+		});
+	}
+	if (item.canEdit) {
+		nodes.push({
+			kind: "item",
+			id: "edit",
+			label: t("actions.edit"),
+			iconClassName: "icon-[solar--pen-2-linear]",
+			onSelect: () => model.edit(item),
+		});
+	}
+	return nodes;
 }
 
-function InstalledMoreMenu({
+/** 已装能力的操作，「更多」按钮与右键菜单共用。 */
+function installedMenuNodes({
 	item,
+	title,
 	model,
 	onOpenDetail,
+	t,
 }: {
 	item: AbilityItem;
+	title: string;
 	model: AbilitiesModel;
 	onOpenDetail: () => void;
-}): JSX.Element | null {
+	t: TFunction<"abilities">;
+}): ContextMenuNode[] {
+	const nodes: ContextMenuNode[] = [
+		{
+			kind: "item",
+			id: "details",
+			label: t("actions.viewDetails"),
+			iconClassName: "icon-[solar--eye-linear]",
+			onSelect: onOpenDetail,
+		},
+	];
+	if (canSharePlugin(item)) {
+		nodes.push({
+			kind: "item",
+			id: "share",
+			label: t("actions.share"),
+			iconClassName: "icon-[solar--share-linear]",
+			onSelect: () => void model.sharePlugin(item, title),
+		});
+	}
+	if (item.type === "plugin") {
+		nodes.push({
+			kind: "item",
+			id: "reload",
+			label: item.pendingVersion
+				? t("plugin.reloadVersion", { version: item.pendingVersion })
+				: t("actions.reload"),
+			iconClassName: "icon-[solar--restart-linear]",
+			onSelect: () => model.reloadPlugin(item),
+		});
+	}
+	if (item.needsUpdate) {
+		nodes.push({
+			kind: "item",
+			id: "update",
+			label: t("actions.update"),
+			iconClassName: "icon-[solar--refresh-linear]",
+			onSelect: () => (item.type === "bundle" ? onOpenDetail() : model.install(item)),
+		});
+	}
+	if (item.type === "mcp") nodes.push(...mcpMenuNodes(item, model, t));
+	if (canMakeSwarmSkill(item)) {
+		nodes.push({
+			kind: "item",
+			id: "make-swarm-skill",
+			label: t("actions.makeSwarmSkill"),
+			iconClassName: "icon-[solar--users-group-rounded-linear]",
+			onSelect: () => model.makeSwarmSkill(item),
+		});
+	}
+	nodes.push({
+		kind: "item",
+		id: "toggle",
+		label: t(item.enabled ? "actions.disable" : "actions.enable"),
+		iconClassName: item.enabled ? "icon-[solar--pause-circle-linear]" : "icon-[solar--play-circle-linear]",
+		onSelect: () => model.toggle(item),
+	});
+	if (item.type !== "bundle") {
+		nodes.push(
+			{ kind: "separator", id: "remove-separator" },
+			{
+				kind: "item",
+				id: "remove",
+				label: t("actions.remove"),
+				iconClassName: "icon-[solar--trash-bin-trash-linear]",
+				danger: true,
+				onSelect: () => model.uninstall(item),
+			},
+		);
+	}
+	return nodes;
+}
+
+function InstalledMoreMenu({ nodes }: { nodes: readonly ContextMenuNode[] }): JSX.Element {
 	const { t } = useTranslation("abilities");
-
-	// 只读能力没有可执行的操作，右侧留空即可，不用「锁」占位。
-	if (item.readonly) return null;
-
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -79,49 +157,7 @@ function InstalledMoreMenu({
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-44">
-				<DropdownMenuItem onSelect={onOpenDetail}>
-					<span className="icon-[solar--eye-linear] h-3.5 w-3.5" />
-					{t("actions.viewDetails")}
-				</DropdownMenuItem>
-				{item.type === "plugin" && (
-					<DropdownMenuItem onSelect={() => model.reloadPlugin(item)}>
-						<span className="icon-[solar--restart-linear] h-3.5 w-3.5" />
-						{item.pendingVersion
-							? t("plugin.reloadVersion", { version: item.pendingVersion })
-							: t("actions.reload")}
-					</DropdownMenuItem>
-				)}
-				{item.needsUpdate && (
-					<DropdownMenuItem onSelect={() => (item.type === "bundle" ? onOpenDetail() : model.install(item))}>
-						<span className="icon-[solar--refresh-linear] h-3.5 w-3.5" />
-						{t("actions.update")}
-					</DropdownMenuItem>
-				)}
-				{item.type === "mcp" && <McpMenuItems item={item} model={model} />}
-				{canMakeSwarmSkill(item) && (
-					<DropdownMenuItem onSelect={() => model.makeSwarmSkill(item)}>
-						<span className="icon-[solar--users-group-rounded-linear] h-3.5 w-3.5" />
-						{t("actions.makeSwarmSkill")}
-					</DropdownMenuItem>
-				)}
-				<DropdownMenuItem onSelect={() => model.toggle(item)}>
-					<span
-						className={cn(
-							"h-3.5 w-3.5",
-							item.enabled ? "icon-[solar--pause-circle-linear]" : "icon-[solar--play-circle-linear]",
-						)}
-					/>
-					{item.enabled ? t("actions.disable") : t("actions.enable")}
-				</DropdownMenuItem>
-				{item.type !== "bundle" && (
-					<>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem className="text-destructive" onSelect={() => model.uninstall(item)}>
-							<span className="icon-[solar--trash-bin-trash-linear] h-3.5 w-3.5" />
-							{t("actions.remove")}
-						</DropdownMenuItem>
-					</>
-				)}
+				<ContextMenuNodes nodes={nodes} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -146,9 +182,22 @@ export const AbilityCard = memo(function AbilityCard({
 		void navigate({ to: "/abilities", search: { detail: item.id } });
 	};
 
+	// 只读能力没有可执行的操作，右侧留空即可，不用「锁」占位。
+	const menuNodes =
+		item.installed && !item.readonly && !item.busy
+			? installedMenuNodes({ item, title, model, onOpenDetail: openDetail, t })
+			: null;
+	const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+
 	return (
+		<>
 		<div
 			onClick={openDetail}
+			onContextMenu={(event) => {
+				if (!menuNodes) return;
+				event.preventDefault();
+				setContextMenu({ x: event.clientX, y: event.clientY });
+			}}
 			onPointerEnter={() => void loadAbilityDetailView().catch(() => undefined)}
 			onPointerDown={() => void loadAbilityDetailView().catch(() => undefined)}
 			className={cn(
@@ -183,9 +232,8 @@ export const AbilityCard = memo(function AbilityCard({
 			</div>
 			{!item.busy && (
 				<div className="shrink-0" onClick={(event) => event.stopPropagation()}>
-					{item.installed ? (
-						<InstalledMoreMenu item={item} model={model} onOpenDetail={openDetail} />
-					) : (
+					{menuNodes ? <InstalledMoreMenu nodes={menuNodes} /> : null}
+					{item.installed ? null : (
 						<Button
 							variant="ghost"
 							size="icon-sm"
@@ -200,5 +248,12 @@ export const AbilityCard = memo(function AbilityCard({
 				</div>
 			)}
 		</div>
+		{contextMenu && menuNodes
+			? createPortal(
+					<ContextMenuView {...contextMenu} items={menuNodes} onClose={() => setContextMenu(null)} />,
+					document.body,
+				)
+			: null}
+		</>
 	);
 }, (prev, next) => prev.item === next.item);

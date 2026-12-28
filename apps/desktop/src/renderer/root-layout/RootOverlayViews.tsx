@@ -1,3 +1,4 @@
+import { PluginPackageInstallHost } from "../domains/abilities/components/PluginPackageInstallHost";
 import { RemovedWorktreeSessionStage } from "../domains/conversation/components/RemovedWorktreeSessionStage";
 import { SandboxUnavailableStage } from "../domains/conversation/components/SandboxUnavailableStage";
 import { SwarmStages } from "../domains/swarm/components/SwarmStages";
@@ -76,6 +77,7 @@ export function RootOverlayViews(): JSX.Element {
 			<ThemedSchedulerToggleApproval />
 			<ThemedSchedulerExecutionApproval />
 			<PluginGlobalSlotHost />
+			<PluginPackageInstallHost />
 			<SpaceEditorDialog />
 			<RemovedWorktreeSessionStage />
 			<SandboxUnavailableStage />
