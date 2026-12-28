@@ -123,7 +123,7 @@ export const DefaultSessionList = memo(function DefaultSessionList(
 		return (
 			<div className={props.className}>
 				{model.statusSections.map((section) => {
-					// 「进行中」「未读」始终全部露出；「展开更多」和折叠都只属于「空闲」。
+					// 「需要你」「进行中」「未读」始终全部露出；「展开更多」和折叠都只属于「空闲」。
 					const idle = section.id === "idle";
 					return (
 						<SessionStatusSectionView

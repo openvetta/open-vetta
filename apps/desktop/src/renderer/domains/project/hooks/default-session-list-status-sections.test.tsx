@@ -57,17 +57,18 @@ function setup(activeSessionPath = "") {
 }
 
 describe("按状态分组的会话列表", () => {
-	it("依次是进行中、未读、空闲；等待回答算进行中，空段不出现，只有空闲受条数限制", () => {
+	it("依次是需要你、进行中、未读、空闲；空段不出现，只有空闲受条数限制", () => {
 		const { store, outline } = setup();
 		expect(outline()).toEqual(["Idle:8", "a", "b", "c", "d", "e"]);
 
 		act(() => {
-			store.set(runningSessionPathsAtom, new Set(["h"]));
+			// 等待回答时回合仍在运行，以「需要你」为准。
+			store.set(runningSessionPathsAtom, new Set(["g", "h"]));
 			store.set(pendingInteractionPathsAtom, new Map([["g", 1]]));
 			// 等待回答的会话同时也在主进程的「需要回来看」集合里，不能重复算进未读。
 			store.set(attentionSessionPathsAtom, new Set(["g", "f"]));
 		});
-		expect(outline()).toEqual(["Active:2", "g", "h", "Unread:1", "f", "Idle:5", "a", "b", "c", "d", "e"]);
+		expect(outline()).toEqual(["Waiting:1", "g", "Active:1", "h", "Unread:1", "f", "Idle:5", "a", "b", "c", "d", "e"]);
 	});
 
 	it("置顶只在所属分段内靠前，不会越过进行中的会话", () => {
@@ -77,6 +78,17 @@ describe("按状态分组的会话列表", () => {
 			store.set(pinnedSessionPathsAtom, new Map([["h", 1]]));
 		});
 		expect(outline().slice(0, 5)).toEqual(["Active:1", "c", "Idle:7", "h", "a"]);
+	});
+
+	it("回答之后会话从需要你回到进行中", () => {
+		const { store, outline } = setup();
+		act(() => {
+			store.set(runningSessionPathsAtom, new Set(["c"]));
+			store.set(pendingInteractionPathsAtom, new Map([["c", 1]]));
+		});
+		expect(outline().slice(0, 2)).toEqual(["Waiting:1", "c"]);
+		act(() => store.set(pendingInteractionPathsAtom, new Map()));
+		expect(outline().slice(0, 2)).toEqual(["Active:1", "c"]);
 	});
 
 	it("打开未读会话、主进程把它移出未读后，立即归入空闲", () => {

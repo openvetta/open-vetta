@@ -162,6 +162,7 @@
 			"grouping": "Group by",
 			"groupByProject": "Project",
 			"groupByStatus": "Status",
+			"statusWaiting": "Needs you",
 			"statusActive": "In progress",
 			"statusUnread": "Unread",
 			"statusIdle": "Idle",

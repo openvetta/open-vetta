@@ -43,6 +43,7 @@ import { useSidebarSessionOrder } from "./useSidebarSessionOrder";
 const DEFAULT_VISIBLE_DEFAULT_SESSIONS = 5;
 
 const STATUS_SECTION_LABEL_KEYS = {
+	waiting: "sidebar.view.statusWaiting",
 	active: "sidebar.view.statusActive",
 	unread: "sidebar.view.statusUnread",
 	idle: "sidebar.view.statusIdle",
