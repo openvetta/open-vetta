@@ -16,13 +16,14 @@ import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type ConversationTagsSnapshot, conversationTagIds } from "../../../../shared/conversation-tags";
+import { conversationTagIds } from "../../../../shared/conversation-tags";
 import {
 	type AutomationGroupRowFields,
 	automationGroupContaining,
 	collapseAutomationSessions,
 	expandAutomationGroupRows,
 } from "../services/automation-session-groups";
+import { sessionTagColors } from "../services/session-tag-colors";
 import {
 	isSidebarConversationActive,
 	type SidebarConversationInfo,
@@ -55,23 +56,6 @@ export interface SessionStatusSection {
 	count: number;
 	sessions: DefaultSessionListItemView[];
 	visibleSessions: DefaultSessionListItemView[];
-}
-
-/**
- * 未按标签筛选时，行首图标换成标签色点——这是「哪些会话打过标」的唯一线索。
- * 标签档下所有行都属于同一个标签，再画一遍色点只是噪音，故返回 undefined。
- */
-function sessionTagColors(
-	tags: ConversationTagsSnapshot,
-	colorByTagId: ReadonlyMap<string, string>,
-	sessionPath: string,
-): readonly string[] | undefined {
-	const colors: string[] = [];
-	for (const id of conversationTagIds(tags, sessionPath)) {
-		const color = colorByTagId.get(id);
-		if (color) colors.push(color);
-	}
-	return colors.length > 0 ? colors : undefined;
 }
 
 export interface DefaultSessionListItemView extends AutomationGroupRowFields {
@@ -251,6 +235,7 @@ export function useDefaultSessionListModel({
 				running: isRunning,
 				waiting: isWaiting,
 				scheduled: isSchedule,
+				// 标签档下所有行都属于同一个标签，再画一遍色点只是噪音。
 				tagColors: tagFilterId === null ? sessionTagColors(tags, tagColorById, session.path) : undefined,
 				projectLabel: projectOrigins.get(identity.key)?.projectLabel,
 				session,
@@ -322,6 +307,10 @@ export function useDefaultSessionListModel({
 			if (!view.nested) section.count += 1;
 			section.sessions.push(view);
 			if (visibleKeys.has(view.key)) section.visibleSessions.push(view);
+		}
+		// 一个会话都没有时仍留出「空闲」标题，更多菜单才有地方放。
+		if (sections.size === 0) {
+			return [{ id: "idle", label: t(STATUS_SECTION_LABEL_KEYS.idle), count: 0, sessions: [], visibleSessions: [] }];
 		}
 		return [...sections.values()];
 	}, [allViews, ordering.all, sectionOf, t, visibleKeys]);

@@ -150,6 +150,9 @@
 		},
 		"view": {
 			"menu": "View options",
+			"tags": "Tag",
+			"tagAll": "All",
+			"clearTag": "Clear tag filter: {{name}}",
 			"sections": "Show",
 			"sectionProjects": "Projects",
 			"sectionConversations": "Chats",

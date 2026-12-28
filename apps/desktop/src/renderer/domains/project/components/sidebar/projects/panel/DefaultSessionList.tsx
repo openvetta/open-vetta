@@ -84,6 +84,7 @@ interface DefaultSessionListProps {
 	onSelectSession: (cwd: string, session: SidebarConversationInfo) => void;
 	projectOrigins?: ReadonlyMap<string, SidebarConversationOrigin>;
 	scrollParent: HTMLElement | null;
+	onSectionContextMenu?: (event: React.MouseEvent) => void;
 	sessions: SidebarConversationInfo[];
 }
 
@@ -129,6 +130,7 @@ export const DefaultSessionList = memo(function DefaultSessionList(
 							key={section.id}
 							label={section.label}
 							count={section.count}
+							onHeaderContextMenu={props.onSectionContextMenu}
 							disclosure={idle ? { open: idleOpen, onOpenChange: changeIdleOpen } : undefined}
 						>
 							<DefaultSessionListView
@@ -142,6 +144,9 @@ export const DefaultSessionList = memo(function DefaultSessionList(
 						</SessionStatusSectionView>
 					);
 				})}
+				{props.filter !== "conversation" && model.totalCount === 0 && idleOpen ? (
+					<p className="px-2.5 pb-2 text-[12px] text-muted-foreground">{model.labels.emptyTitle}</p>
+				) : null}
 			</div>
 		);
 	}

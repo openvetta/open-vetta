@@ -7,7 +7,7 @@ import {
 	batchProjectsAtom,
 	defaultConversationCwdAtom,
 	conversationTagsAtom,
-	defaultConversationFilterAtom,
+	expandedProjectsAtom,
 	defaultImConversationCwdAtom,
 	pinnedSessionPathsAtom,
 	setSessionArchivedAtom,
@@ -123,6 +123,8 @@ beforeEach(() => {
 	localStorage.removeItem(VIEW_STORAGE_KEY);
 	localStorage.removeItem(IDLE_OPEN_STORAGE_KEY);
 	localStorage.removeItem("vetta-sidebar-section-layout");
+	localStorage.removeItem("vetta-sidebar-conversations-open");
+	localStorage.removeItem("vetta-default-conversation-filter");
 	localStorage.removeItem("vetta.desktop-spaces.v1");
 	availableSidebarWidth = undefined;
 	vi.stubGlobal("ResizeObserver", class {
@@ -153,6 +155,7 @@ afterEach(() => {
 	localStorage.removeItem(VIEW_STORAGE_KEY);
 	localStorage.removeItem(IDLE_OPEN_STORAGE_KEY);
 	localStorage.removeItem("vetta-sidebar-section-layout");
+	localStorage.removeItem("vetta-sidebar-conversations-open");
 	localStorage.removeItem("vetta.desktop-spaces.v1");
 	vi.unstubAllGlobals();
 });
@@ -199,28 +202,12 @@ describe("ProjectsPanel project disclosure", () => {
 		expect(screen.getByRole("button", { name: "Projects" }).getAttribute("aria-expanded")).toBe("true");
 	});
 
-	it("keeps the tag filter usable when the projects are collapsed, and shows a plain title without tags", async () => {
-		localStorage.setItem(STORAGE_KEY, "false");
-		const { store } = renderPanel();
+	it("collapses the chats from their title and remembers it", async () => {
+		renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
-		// 没有标签时只有「对话」一项，标题不可点。
-		expect(screen.getByRole("heading", { name: "Chat" })).toBeDefined();
-		expect(screen.queryByRole("button", { name: "Chat" })).toBeNull();
-
-		act(() => store.set(conversationTagsAtom, {
-			tags: [{ id: "t1", name: "Urgent", color: "#ff5f57", createdAt: 1 }],
-			assignments: {},
-		}));
-		const filter = screen.getByRole("button", { name: "Chat", expanded: false });
-		fireEvent.click(filter);
-		const options = within(screen.getByRole("dialog"));
-		expect(options.queryByRole("button", { name: "Claw" })).toBeNull();
-		fireEvent.click(options.getByRole("button", { name: "Urgent" }));
-		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(screen.getByRole("button", { name: "Urgent", expanded: false })).toBeDefined();
+		fireEvent.click(screen.getByRole("button", { name: "Chat", expanded: true }));
 		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
-		expect(screen.getByRole("button", { name: "Projects" }).getAttribute("aria-expanded")).toBe("false");
-		act(() => store.set(defaultConversationFilterAtom, "conversation"));
+		expect(localStorage.getItem("vetta-sidebar-conversations-open")).toBe("false");
 	});
 
 	it("shows both project types by default, keeps conversations accessible, and restores both saved states", async () => {
@@ -324,14 +311,6 @@ describe("ProjectsPanel add project entry (openvetta/open-vetta#94)", () => {
 		expect(await screen.findByText("Add from remote host")).toBeDefined();
 	});
 
-	it("moves the add project button to the Chat header when grouped by status", async () => {
-		const { store } = renderPanel();
-		await screen.findByRole("button", { name: "Existing conversation" });
-		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
-
-		await waitFor(() => expect(screen.queryByRole("button", { name: "Projects" })).toBeNull());
-		expect(addProjectTrigger()?.dataset.reveal).toBe("hover");
-	});
 });
 
 it("opens an overflow workspace and highlights the grouped trigger in a narrow sidebar", async () => {
@@ -430,7 +409,7 @@ describe("ProjectsPanel session view settings", () => {
 		);
 		expect(screen.getByRole("button", { name: "Existing conversation" }).textContent).toBe("Existing conversation");
 
-		// 「对话」区的更多菜单不再重复提供分组与排序；标题行的「更多」在 DOM 上先于各会话行的「更多」。
+		// 第一段标题行的更多菜单不重复提供分组与排序；它的「更多」在 DOM 上先于各会话行的「更多」。
 		const [sectionMore] = screen.getAllByRole("button", { name: "More" });
 		fireEvent.click(sectionMore as HTMLElement);
 		const sectionMenu = await screen.findByRole("menu");
@@ -461,7 +440,6 @@ describe("ProjectsPanel session view settings", () => {
 		});
 
 		expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
-			"Chat",
 			"In progress1",
 			"Unread1",
 		]);
@@ -504,6 +482,67 @@ describe("ProjectsPanel session view settings", () => {
 		expect(idle().getAttribute("aria-expanded")).toBe("true");
 		expect(more()).not.toBeNull();
 		expect(screen.getAllByRole("button", { name: /^Chat \d$/ })).toHaveLength(5);
+	});
+
+	it("drops the Chat title and its create buttons when grouped by status, keeping More", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
+		expect(await screen.findAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+		for (const name of ["Chat", "New Session", "Add Project"]) {
+			expect(screen.queryByRole("button", { name })).toBeNull();
+		}
+		fireEvent.click(screen.getAllByRole("button", { name: "More" })[0] as HTMLElement);
+		expect(await screen.findByRole("menuitem", { name: "Manage sessions" })).toBeDefined();
+	});
+
+	it("filters projects and chats by one tag, whichever way they are grouped", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), { key: "Enter" });
+		// 还没有标签时菜单里不出现「标签」。
+		expect(screen.queryByRole("menuitem", { name: "Tag" })).toBeNull();
+		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Group by" }), { key: "Escape" });
+		act(() => store.set(conversationTagsAtom, {
+			tags: [
+				{ id: "t1", name: "Urgent", color: "#ff5f57", createdAt: 1 },
+				{ id: "t2", name: "Unused", color: "#0a84ff", createdAt: 2 },
+			],
+			assignments: { "/test/normal-project/session.jsonl": ["t1"] },
+		}));
+
+		// 项目没展开过也会补读；有匹配的项目自动展开，其余项目和没有匹配的「对话」收起。
+		chooseViewOption("Tag", "Urgent");
+		expect(await screen.findByRole("button", { name: /Loaded project session/ })).toBeDefined();
+		await waitFor(() => expect(store.get(sessionsMapAtom).has("/test/second-project")).toBe(true));
+		expect(screen.queryByText("second-project")).toBeNull();
+		expect(screen.queryByText("My batch project")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
+
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
+		expect(screen.getAllByRole("button", { name: /Loaded project session/ })).toHaveLength(1);
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "project" }));
+
+		chooseViewOption("Tag", "Unused");
+		expect(screen.getByText("No conversations with this tag")).toBeDefined();
+
+		fireEvent.click(screen.getByRole("button", { name: "Clear tag filter: Unused" }));
+		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
+		// 筛选时的自动展开不留下痕迹。
+		expect(screen.queryByRole("button", { name: /Loaded project session/ })).toBeNull();
+	});
+
+	it("offers tags on a project session", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
+		expect(await screen.findAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+		act(() => {
+			store.set(expandedProjectsAtom, new Set(["/test/normal-project"]));
+			store.set(sidebarSessionViewAtom, { grouping: "project" });
+		});
+		fireEvent.contextMenu(await screen.findByRole("button", { name: /Loaded project session/ }));
+		expect(await screen.findByRole("menuitem", { name: "Tags" })).toBeDefined();
 	});
 
 	it("returns keyboard focus to the view options button when its menu is dismissed", async () => {

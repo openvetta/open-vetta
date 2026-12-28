@@ -80,3 +80,11 @@ export const sidebarSectionLayoutAtom = atom(
 export const sidebarClawOpenAtom = atomWithStorage<boolean>("vetta-sidebar-claw-open", true, undefined, {
 	getOnInit: true,
 });
+
+/** 按项目分组时「对话」分段是否展开。 */
+export const sidebarConversationsOpenAtom = atomWithStorage<boolean>(
+	"vetta-sidebar-conversations-open",
+	true,
+	undefined,
+	{ getOnInit: true },
+);

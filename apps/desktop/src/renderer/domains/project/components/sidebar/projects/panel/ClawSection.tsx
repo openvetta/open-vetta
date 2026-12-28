@@ -55,13 +55,15 @@ export function ClawSection(props: ClawSectionProps): JSX.Element {
 					}}
 				/>
 			</div>
+			<div className="-mx-1.5">
 			<SidebarProjectDisclosureContent id={contentId} open={open}>
 				{!props.loading && props.sessions.length === 0 ? (
-					<p className="px-2.5 pb-2 text-[12px] text-muted-foreground">
+					<p className="px-4 pb-2 text-[12px] text-muted-foreground">
 						{t("sidebar.defaultConversation.emptyClawDescription")}
 					</p>
 				) : (
 					<DefaultSessionList
+						className="project-list-containment px-1.5"
 						activeSessionPath={props.activeSessionPath}
 						cwd={project.cwd}
 						filter="claw"
@@ -73,6 +75,7 @@ export function ClawSection(props: ClawSectionProps): JSX.Element {
 					/>
 				)}
 			</SidebarProjectDisclosureContent>
+			</div>
 		</div>
 	);
 }

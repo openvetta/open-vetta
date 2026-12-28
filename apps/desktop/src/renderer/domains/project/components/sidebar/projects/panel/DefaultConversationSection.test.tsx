@@ -5,16 +5,13 @@ import { render } from "@testing-library/react";
 import type { JSX, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// 只关心 section 往会话列表交出的 cwd，其余视图与筛选器都替换成最小替身。
+// 只关心 section 往会话列表交出的 cwd，其余视图替换成最小替身。
 const sectionProps = vi.fn();
 vi.mock("@vetta-org/theme-ui/project", () => ({
 	DefaultConversationSectionView: (props: { list: ReactNode }): JSX.Element => {
 		sectionProps(props);
 		return <div>{props.list}</div>;
 	},
-}));
-vi.mock("../../filters/DefaultConversationFilterSelect", () => ({
-	DefaultConversationFilterSelect: (): JSX.Element => <div />,
 }));
 
 const listProps = vi.fn();

@@ -1,3 +1,5 @@
+export type { ActiveTagChipProps } from "./ActiveTagChip";
+export { ActiveTagChip } from "./ActiveTagChip";
 export type {
 	BatchQueueStatusViewLabels,
 	BatchQueueStatusViewProps,
@@ -93,6 +95,8 @@ export type { SessionStatusSectionViewProps } from "./SessionStatusSectionView";
 export { SessionStatusSectionView } from "./SessionStatusSectionView";
 export type { SidebarProjectsSectionViewProps } from "./SidebarProjectsSectionView";
 export { SidebarProjectsSectionView } from "./SidebarProjectsSectionView";
+export type { StatusConversationSectionViewProps } from "./StatusConversationSectionView";
+export { StatusConversationSectionView } from "./StatusConversationSectionView";
 export type { ProjectSessionRowItem, ProjectTypeIconKey } from "./types";
 export {
 	DEFAULT_VISIBLE_SESSIONS,

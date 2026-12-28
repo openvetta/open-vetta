@@ -68,11 +68,6 @@ export type { SettingsMenuTriggerViewProps } from "./SettingsMenuTriggerView";
 export { SettingsMenuTriggerView } from "./SettingsMenuTriggerView";
 export type { ShowMoreSessionsButtonLabels, ShowMoreSessionsButtonProps } from "./ShowMoreSessionsButton";
 export { ShowMoreSessionsButton } from "./ShowMoreSessionsButton";
-export type {
-	SidebarFilterSelectOption,
-	SidebarFilterSelectViewProps,
-} from "./SidebarFilterSelectView";
-export { SidebarFilterSelectView } from "./SidebarFilterSelectView";
 export type { SidebarNavBadgeViewProps } from "./SidebarNavBadgeView";
 export { SidebarNavBadgeView } from "./SidebarNavBadgeView";
 export type { SidebarNavIconProps } from "./SidebarNavIcon";

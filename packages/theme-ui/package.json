@@ -677,6 +677,14 @@
 			"types": "./src/project/SessionStatusSectionView.tsx",
 			"import": "./src/project/SessionStatusSectionView.tsx"
 		},
+		"./project/ActiveTagChip": {
+			"types": "./src/project/ActiveTagChip.tsx",
+			"import": "./src/project/ActiveTagChip.tsx"
+		},
+		"./project/StatusConversationSectionView": {
+			"types": "./src/project/StatusConversationSectionView.tsx",
+			"import": "./src/project/StatusConversationSectionView.tsx"
+		},
 		"./project/DefaultSessionListView": {
 			"types": "./src/project/DefaultSessionListView.tsx",
 			"import": "./src/project/DefaultSessionListView.tsx"
@@ -840,10 +848,6 @@
 		"./sidebar/SettingsMenuTriggerView": {
 			"types": "./src/sidebar/SettingsMenuTriggerView.tsx",
 			"import": "./src/sidebar/SettingsMenuTriggerView.tsx"
-		},
-		"./sidebar/SidebarFilterSelectView": {
-			"types": "./src/sidebar/SidebarFilterSelectView.tsx",
-			"import": "./src/sidebar/SidebarFilterSelectView.tsx"
 		},
 		"./sidebar/SidebarSectionActionButton": {
 			"types": "./src/sidebar/SidebarSectionActionButton.tsx",

@@ -83,7 +83,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 	const isDefault = shown?.isDefault === true;
 	const isClaw = isDefault && shown.cwd === panel.clawProject?.cwd;
 	const allowMutations = !isClaw;
-	const canTag = isDefault && !isClaw;
+	const canTag = !isClaw;
 	const sessionsCwd = shown?.cwd ?? "";
 	// 项目没展开过时 sessionsMap 里还没有它的会话，打开面板就主动加载。
 	const loadSessionsRef = useRef(panel.actions.loadSessions);
@@ -112,7 +112,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 		});
 	}, [rawSessions, pinnedPaths]);
 
-	// 标签页只给「对话」：项目内会话没有标签，且至少有一个标签才有切换的意义。
+	// 至少有一个标签，标签页才有切换的意义；Claw 会话不能打标签。
 	const tabs = useMemo<ManageSessionsTabView[]>(
 		() =>
 			canTag && tags.tags.length > 0

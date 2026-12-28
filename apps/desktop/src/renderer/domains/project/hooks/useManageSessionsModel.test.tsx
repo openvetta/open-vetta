@@ -147,10 +147,10 @@ describe("useManageSessionsModel", () => {
 		expect(result.current.open).toBe(true);
 	});
 
-	it("only offers move-to-tag for the default conversation list", () => {
+	it("offers move-to-tag for project sessions too", () => {
 		const { result } = setup();
 		press("k", { ctrlKey: true });
-		expect(result.current.menuItems.map((item) => item.id)).not.toContain("tags");
+		expect(result.current.menuItems.map((item) => item.id)).toContain("tags");
 	});
 
 	it("keeps claw sessions read-only: no rename, delete, tag or Ctrl+X", () => {
@@ -210,7 +210,7 @@ describe("useManageSessionsModel", () => {
 		expect(actions.deleteSession).not.toHaveBeenCalled();
 	});
 
-	it("cycles tag tabs with Tab and narrows the list, only for the default conversation list", () => {
+	it("cycles tag tabs with Tab and narrows the list", () => {
 		const { result, store } = setup({ project: defaultProject });
 		expect(result.current.tabs).toEqual([]);
 
@@ -233,8 +233,8 @@ describe("useManageSessionsModel", () => {
 		expect(result.current.activeTabId).toBe("t1");
 	});
 
-	it("shows no tag tabs for a regular project", () => {
-		const { result, store } = setup();
+	it("shows no tag tabs for Claw, whose sessions cannot be tagged", () => {
+		const { result, store } = setup({ project: clawProject });
 		act(() =>
 			store.set(conversationTagsAtom, { tags: [{ id: "t1", name: "Work", color: "#f00" }], assignments: {} } as never),
 		);

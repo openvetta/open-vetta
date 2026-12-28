@@ -2,6 +2,7 @@ import { cn } from "@vetta-org/ui/utils";
 import { memo, type JSX } from "react";
 import { SessionStatusIcon } from "../sidebar/SessionStatusIcon";
 import { AvatarStackView } from "../shared/AvatarStackView";
+import { ConversationTagDotsView } from "./ConversationTagDotsView";
 import { IMMEDIATE_SESSION_SELECTION_STYLE } from "./session-row-transition";
 import { SessionRenameInputView } from "./SessionRenameInputView";
 import { SessionRowMoreButton } from "./SessionRowMoreButton";
@@ -21,6 +22,8 @@ export interface SessionRowViewProps {
 	titleExtra?: string;
 	/** Session was forked from another session. */
 	forked?: boolean;
+	/** 会话的标签颜色；有值时占用行首图标的位置，与「对话」的行一致。 */
+	tagColors?: readonly string[];
 	/** Accessible name for the hover "more" trigger. */
 	moreLabel?: string;
 	onOpenContextMenu: (event: React.MouseEvent) => void;
@@ -65,8 +68,11 @@ export const SessionRowView = memo(function SessionRowView({
 	groupCount,
 	groupExpanded,
 	nested = false,
+	tagColors,
 }: SessionRowViewProps): JSX.Element {
 	const title = renaming ? undefined : titleExtra ? `${label}\n${titleExtra}` : label;
+	// 等待 / 运行 / 排期是要立刻读到的瞬时状态，标签色点让位给它们。
+	const showTagDots = !waiting && !running && !scheduled && tagColors !== undefined && tagColors.length > 0;
 	const showMore = !renaming && groupCount === undefined;
 	return (
 		<div
@@ -105,9 +111,11 @@ export const SessionRowView = memo(function SessionRowView({
 				) : (
 					<>
 						<span aria-hidden="true" className="flex items-center justify-end gap-0.5 pr-1">
-							{pinned ? <span className="icon-[solar--pin-linear] h-3.5 w-3.5 shrink-0 text-primary/80" /> : null}
+							{pinned && !showTagDots ? <span className="icon-[solar--pin-linear] h-3.5 w-3.5 shrink-0 text-primary/80" /> : null}
 							{waiting ? (
 								<SessionStatusIcon active={active} running={running} scheduled={scheduled} waiting />
+							) : showTagDots ? (
+								<ConversationTagDotsView colors={tagColors} />
 							) : forked && !running && !scheduled ? (
 								<span
 									data-session-leading-icon="true"

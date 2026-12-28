@@ -16,6 +16,7 @@ export function useDefaultConversationSectionModel({ project, onNewSession }: Us
 		labels: {
 			more: t("actions.more"),
 			newSession: t("sidebar.nav.newSession"),
+			title: t("filterTabs.conversation"),
 		},
 		actions: {
 			newSession: () => onNewSession(project.cwd),
