@@ -7,7 +7,7 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { useSidebarSessionViewMenu } from "../../hooks/useSidebarSessionViewMenu";
 
-/** 侧边栏底部右侧的漏斗：打开会话列表的标签筛选、分组、排序与展示设置；筛选生效时图标变色，按项目和按状态两种视图下都在。 */
+/** 侧边栏底部右侧的筛选按钮：打开会话列表的标签筛选、分组、排序与展示设置；筛选生效时图标变色，按项目和按状态两种视图下都在。 */
 export function SessionViewMenuButton(): JSX.Element {
 	const { t } = useTranslation("project");
 	const items = useSidebarSessionViewMenu();
@@ -25,7 +25,7 @@ export function SessionViewMenuButton(): JSX.Element {
 						icon={
 							<span
 								aria-hidden="true"
-								className={cn("icon-[solar--filter-linear] size-3.5 shrink-0", filtering && "text-primary")}
+								className={cn("icon-[famicons--filter-circle-outline] size-4 shrink-0", filtering && "text-primary")}
 							/>
 						}
 					/>

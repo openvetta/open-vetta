@@ -11,7 +11,7 @@ describe("SettingsMenuTriggerView", () => {
 		expect(markup).toContain('data-slot="button-group"');
 		expect(markup).toContain('data-variant="ghost"');
 		expect(markup).toContain('aria-label="设置"');
-		expect(markup).toContain("icon-[solar--settings-linear]");
+		expect(markup).toContain("icon-[famicons--settings-outline]");
 	});
 
 	it("marks the item as pressed while the settings page is open", () => {
