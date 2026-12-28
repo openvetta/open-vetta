@@ -21,7 +21,8 @@ export function SidebarSectionTriggerLabel({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"size-3 shrink-0",
+					// 只在悬停标题行或键盘聚焦时出现，平时标题只留文字和数量。
+					"size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible/section-trigger:opacity-100",
 					open ? "icon-[solar--alt-arrow-down-linear]" : "icon-[solar--alt-arrow-right-linear]",
 				)}
 			/>

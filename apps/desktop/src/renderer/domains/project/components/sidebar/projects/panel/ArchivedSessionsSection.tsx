@@ -152,11 +152,11 @@ export function ArchivedSessionsSection({
 			<div className="group relative z-10 flex items-center gap-1 pb-1 pr-1">
 				<SidebarProjectDisclosureTrigger
 					contentId={contentId}
+					count={open ? undefined : entries.length}
 					label={t("sidebar.archived.title")}
 					open={open}
 					onOpenChange={setOpen}
 				/>
-				<span className="ml-auto pr-1.5 text-[11px] tabular-nums text-muted-foreground">{entries.length}</span>
 			</div>
 			<SidebarProjectDisclosureContent id={contentId} open={open}>
 				<div className="space-y-px">

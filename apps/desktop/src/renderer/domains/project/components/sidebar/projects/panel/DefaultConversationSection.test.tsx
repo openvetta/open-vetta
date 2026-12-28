@@ -46,6 +46,7 @@ function renderSection(): void {
 	render(
 		<DefaultConversationSection
 			activeSessionPath=""
+			count={1}
 			defaultConversationFilter="conversation"
 			onNewSession={() => {}}
 			onRenameSession={() => {}}

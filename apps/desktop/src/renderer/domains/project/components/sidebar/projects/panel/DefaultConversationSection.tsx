@@ -12,6 +12,8 @@ import type { SidebarConversationOrigin } from "../../../../services/sidebar-fla
 interface DefaultConversationSectionProps {
 	activeSessionPath: string;
 	className?: string;
+	/** 符合当前筛选的会话数。 */
+	count: number;
 	defaultConversationFilter: DefaultConversationFilter;
 	listClassName?: string;
 	onNewSession: (cwd: string) => void;
@@ -65,6 +67,7 @@ export function DefaultConversationSection(
 		<DefaultConversationSectionView
 			actionsAlwaysVisible={isEmpty}
 			className={props.className}
+			count={props.sessionsLoading ? undefined : props.count}
 			labels={model.labels}
 			list={list}
 			onMoreClick={model.actions.openMoreMenu}

@@ -41,6 +41,7 @@ export function ClawSection(props: ClawSectionProps): JSX.Element {
 			>
 				<SidebarProjectDisclosureTrigger
 					contentId={contentId}
+					count={open || props.loading ? undefined : props.sessions.length}
 					label={t("filterTabs.claw")}
 					open={open}
 					onOpenChange={setOpen}

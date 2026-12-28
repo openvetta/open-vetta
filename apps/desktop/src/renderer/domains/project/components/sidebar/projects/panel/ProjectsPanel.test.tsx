@@ -202,17 +202,22 @@ describe("ProjectsPanel project disclosure", () => {
 		expect(screen.getByRole("button", { name: "Projects" }).getAttribute("aria-expanded")).toBe("true");
 	});
 
-	it("collapses the chats from their title and remembers it", async () => {
+	it("collapses the chats from their title, showing how many are inside, and remembers it", async () => {
 		renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
 		fireEvent.click(screen.getByRole("button", { name: "Chat", expanded: true }));
 		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
+		expect(screen.getByRole("button", { name: /^Chat/, expanded: false }).textContent).toBe("Chat1");
 		expect(localStorage.getItem("vetta-sidebar-conversations-open")).toBe("false");
+
+		// 两个普通项目加一个批量项目。
+		fireEvent.click(screen.getByRole("button", { name: "Projects", expanded: true }));
+		expect(screen.getByRole("button", { name: /^Projects/, expanded: false }).textContent).toBe("Projects3");
 	});
 
 	it("shows both project types by default, keeps conversations accessible, and restores both saved states", async () => {
 		const first = renderPanel();
-		const trigger = () => screen.getByRole("button", { name: "Projects" });
+		const trigger = () => screen.getByRole("button", { name: /^Projects/ });
 		const normal = () => screen.queryByRole("button", { name: "normal-project", expanded: false });
 		const batch = () => screen.queryByRole("button", { name: "My batch project", expanded: false });
 		const arrow = () => trigger().querySelector('[aria-hidden="true"]');
@@ -735,14 +740,14 @@ describe("ProjectsPanel archived sessions", () => {
 		);
 
 		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
-		expect(screen.queryByRole("button", { name: "Archived" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull();
 
 		// Archive the pinned default conversation: disappears from default list, unpinned, Archived section appears.
 		act(() => store.set(setSessionArchivedAtom, { path: chatPath, archived: true }));
 		expect(store.get(pinnedSessionPathsAtom).has(chatPath)).toBe(false);
 		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
 
-		const archivedTrigger = await screen.findByRole("button", { name: "Archived" });
+		const archivedTrigger = await screen.findByRole("button", { name: /^Archived/ });
 		fireEvent.click(archivedTrigger);
 
 		const archivedRow = await screen.findByRole("button", { name: "Existing conversation" });
@@ -758,7 +763,7 @@ describe("ProjectsPanel archived sessions", () => {
 		act(() => store.set(setSessionArchivedAtom, { path: chatPath, archived: false }));
 		expect(store.get(archivedSessionPathsAtom).size).toBe(0);
 		expect(store.get(pinnedSessionPathsAtom).has(chatPath)).toBe(false);
-		await waitFor(() => expect(screen.queryByRole("button", { name: "Archived" })).toBeNull());
+		await waitFor(() => expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull());
 		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
 	});
 });

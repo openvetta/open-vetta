@@ -11,6 +11,8 @@ export interface DefaultConversationSectionViewLabels {
 
 export interface DefaultConversationSectionViewProps {
 	className?: string;
+	/** 折叠时显示在标题右侧的会话数；读取中为空。 */
+	count?: number;
 	labels: DefaultConversationSectionViewLabels;
 	list: ReactNode;
 	onMoreClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
@@ -27,6 +29,7 @@ export interface DefaultConversationSectionViewProps {
  */
 export function DefaultConversationSectionView({
 	className,
+	count,
 	labels,
 	list,
 	onMoreClick,
@@ -46,6 +49,7 @@ export function DefaultConversationSectionView({
 			>
 				<SidebarProjectDisclosureTrigger
 					contentId={contentId}
+					count={open ? undefined : count}
 					label={labels.title}
 					open={open}
 					onOpenChange={onOpenChange}
