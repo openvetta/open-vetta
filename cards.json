@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-28T07:54:39Z",
-  "head": "49080062e61ce706a7ddb571b4a5278f9f3b98a6",
+  "generatedAt": "2026-12-28T09:00:24Z",
+  "head": "f23dbf900e0800b3d76d978a27d109cbc1b2c467",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 5511,
+      "commits": 5526,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -178,7 +178,7 @@
       "tier": "contributor",
       "joined": "2026-12-21",
       "since": "v0.6.63",
-      "commits": 3,
+      "commits": 4,
       "firstCommit": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO",
       "firstHash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
       "seal": "fc1b4a06b062b33ace48d354971ffa6dde5425b98ed7fdff350171a993a991c6b3a4f2c1d8198d0a30f920d248d415627ac789c4fe9c8ceef510976d22b78601"

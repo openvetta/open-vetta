@@ -3,6 +3,81 @@
   "byNo": {
     "1": [
       {
+        "hash": "f23dbf900e0800b3d76d978a27d109cbc1b2c467",
+        "date": "2026-12-28",
+        "subject": "chore(release): 合并 dev 发布 v0.6.73"
+      },
+      {
+        "hash": "9ca4361ea3e52f339ad8e3f3b83ec83da9ae39ad",
+        "date": "2026-12-28",
+        "subject": "docs(release): 定稿 v0.6.73 的双语发布说明"
+      },
+      {
+        "hash": "bd4a0d2193e3e78265d1b510830360d9e07625cd",
+        "date": "2026-12-28",
+        "subject": "fix(ios): 锁屏上始终只有一张 Vetta 活动卡片"
+      },
+      {
+        "hash": "89bee7098f37fbcccf5089333f73e896c489514d",
+        "date": "2026-12-28",
+        "subject": "fix(remote): 电脑端重启后，手机不再认不出它支持的功能"
+      },
+      {
+        "hash": "e31da9edeae8f58d30d12e7b2e1f67d8d16dc894",
+        "date": "2026-12-28",
+        "subject": "Merge branch 'feat/mobile-create-project' into dev"
+      },
+      {
+        "hash": "2acdbb05efb77fd066c623d1ae4dc2f6e93f52b3",
+        "date": "2026-12-28",
+        "subject": "Merge branch 'fix/remote-stuck-running' into dev"
+      },
+      {
+        "hash": "02eed059a675d880ad77507daf769b116261c1b9",
+        "date": "2026-12-28",
+        "subject": "test(projects): 新建项目的测试改为检查最终项目列表"
+      },
+      {
+        "hash": "8f7dbe2f66088370825acc125b19dc4e05f8beb9",
+        "date": "2026-12-28",
+        "subject": "feat(ios): 可以在手机上新建项目"
+      },
+      {
+        "hash": "a395d4d1afa1c3e56215147e2c8229de0a6b1b27",
+        "date": "2026-12-28",
+        "subject": "feat(remote): 电脑端支持手机新建项目"
+      },
+      {
+        "hash": "a00bf67d934efa463f2aec23b24a66fa72a4d560",
+        "date": "2026-12-28",
+        "subject": "fix(ui): 工作空间菜单的对勾不再被插件样式挤到文字上"
+      },
+      {
+        "hash": "9de3a5dd8ebf8afe9a304efb5239dcc8b1985214",
+        "date": "2026-12-28",
+        "subject": "chore(release): 桌面端版本推进到 0.6.73"
+      },
+      {
+        "hash": "6a03b1fb30ac32db3eeb6063de82c6f55f0103a3",
+        "date": "2026-12-28",
+        "subject": "docs(release): v0.6.72 标记为已发布"
+      },
+      {
+        "hash": "47d9927b4fb2102fa887ee4c1b67838c877e89e0",
+        "date": "2026-12-28",
+        "subject": "fix(ios): 会话已结束时，输入框不再停在「停止」按钮"
+      },
+      {
+        "hash": "ffc47ec546fb103d066c8929ba329e92e2a2cd71",
+        "date": "2026-12-28",
+        "subject": "fix(remote): 电脑上发起的对话结束时，手机能收到「已结束」"
+      },
+      {
+        "hash": "174975b453069a23d37c3d1eec5a9abf2cb8d79e",
+        "date": "2026-12-28",
+        "subject": "Merge pull request #234 from openvetta/docs/readme-seo-geo-links"
+      },
+      {
         "hash": "49080062e61ce706a7ddb571b4a5278f9f3b98a6",
         "date": "2026-12-28",
         "subject": "chore(release): 合并 dev 发布 v0.6.72"
@@ -426,81 +501,6 @@
         "hash": "28fe0e29a3d1a247d1cd40323742a15bf2a12989",
         "date": "2026-12-28",
         "subject": "fix(remote-control): 电脑回收空闲会话后手机仍能继续对话"
-      },
-      {
-        "hash": "558d80897e49396323a90bd7621e6b2c6c43a3ae",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): 回收空闲会话时不再中断后台命令和子代理"
-      },
-      {
-        "hash": "999cf2b54c6d787570ef4a84cf3771f39ae44850",
-        "date": "2026-12-28",
-        "subject": "fix(coding-agent): 不再按上下文占用裁剪旧工具结果"
-      },
-      {
-        "hash": "cf8362cb055da916db54aeb838524ab775033ad0",
-        "date": "2026-12-27",
-        "subject": "perf(desktop): 收敛闲时内存并按需拆分主进程加载"
-      },
-      {
-        "hash": "305fc402da26fce8f6e4a0e38d98d630f8820621",
-        "date": "2026-12-27",
-        "subject": "perf(ui): 收敛代码高亮缓存并延迟重型插件面板加载"
-      },
-      {
-        "hash": "8f3d43d4d2b59975d7548bc5cba3a6a63b21a00f",
-        "date": "2026-12-27",
-        "subject": "perf(runtime): 空闲 stdio MCP 自动回收并限制历史读缓存大小"
-      },
-      {
-        "hash": "cfc64bd0e6257c7580cf6a4717380e18493cb7a1",
-        "date": "2026-12-27",
-        "subject": "perf(ai): Provider SDK 改为首次请求按需动态导入"
-      },
-      {
-        "hash": "012e784f9676f484d89505602e94f355b1a3007d",
-        "date": "2026-12-27",
-        "subject": "chore(release): 桌面端版本推进到 0.6.72"
-      },
-      {
-        "hash": "63545c8f17068154c60d3a3217c7bb7187ee2ca9",
-        "date": "2026-12-27",
-        "subject": "docs(release): v0.6.71 标记为已发布"
-      },
-      {
-        "hash": "0e48cfbeff188569d7c1865e78bf19a2cf3b71ff",
-        "date": "2026-12-27",
-        "subject": "chore(release): 合并 dev 发布 v0.6.71"
-      },
-      {
-        "hash": "34d89d488e1ed5d4ae781d9aaf6cc774e9426512",
-        "date": "2026-12-27",
-        "subject": "docs(release): 定稿 v0.6.71 的双语发布说明"
-      },
-      {
-        "hash": "5eb16bdd93926c4e8d90dc4459892c70ada0b405",
-        "date": "2026-12-27",
-        "subject": "style(theme-ui): 输入预测列表左侧和顶部加一点内边距"
-      },
-      {
-        "hash": "9e7bec8a9a706b0935c9eedd78ed342a5b7c200e",
-        "date": "2026-12-27",
-        "subject": "style(settings): 设置里的下拉菜单换成通用玻璃菜单"
-      },
-      {
-        "hash": "bc4b36407912a0e14bb025d078fc9cb5144b1593",
-        "date": "2026-12-27",
-        "subject": "style(theme-ui): 输入预测列表离上方回复更近"
-      },
-      {
-        "hash": "7a200ca6119c3f0af99d12f84c0e5f9e548fc1a4",
-        "date": "2026-12-27",
-        "subject": "style(desktop): 输入预测改成无边框列表，第一条高亮并标出 Tab"
-      },
-      {
-        "hash": "826c562a5d75766025c44b4b6780403f9216a1cc",
-        "date": "2026-12-27",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.4"
       }
     ],
     "2": [
@@ -1520,6 +1520,11 @@
       }
     ],
     "15": [
+      {
+        "hash": "4ae7c74efac3c030400f5320a137072b6d09fa4b",
+        "date": "2026-12-28",
+        "subject": "docs(readme): add compare and use-case links for SEO/GEO discovery"
+      },
       {
         "hash": "f54d9ec9ccbd3433cae6aec8bd1d71b7fbfc94e3",
         "date": "2026-12-21",
