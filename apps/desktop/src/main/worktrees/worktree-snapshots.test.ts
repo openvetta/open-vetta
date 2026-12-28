@@ -26,7 +26,7 @@ const write = (path: string, content: string): void => {
 const read = (path: string): string => readFileSync(path, "utf8");
 
 beforeEach(() => {
-	scratch = realpathSync(mkdtempSync(join(tmpdir(), "vetta-worktree-snapshots-")));
+	scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "vetta-worktree-snapshots-")));
 	previousHome = process.env[VETTA_HOME_ENV];
 	process.env[VETTA_HOME_ENV] = join(scratch, "home");
 	resetWorktreeStateCache();
@@ -36,6 +36,7 @@ beforeEach(() => {
 	git(repo, "config", "user.name", "Fixture");
 	git(repo, "config", "user.email", "fixture@example.com");
 	git(repo, "config", "commit.gpgsign", "false");
+	git(repo, "config", "core.autocrlf", "false");
 	git(repo, "config", "core.hooksPath", join(repo, "no-hooks"));
 	write(join(repo, "app.ts"), "one\n");
 	write(join(repo, "old.ts"), "old\n");
