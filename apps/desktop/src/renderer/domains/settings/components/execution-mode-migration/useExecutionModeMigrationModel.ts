@@ -18,7 +18,7 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 	const setDefaultExecutionMode = useSetAtom(defaultExecutionModeAtom);
 	const [open, setOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
+	const [sandboxUnavailable, setSandboxUnavailable] = useState<{ reason: string; platform: string } | null>(null);
 
 	useEffect(() => {
 		if (!isSetupWizardCompleted()) return;
@@ -28,9 +28,9 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 			if (config.executionModeDefaultSource !== "legacy-unconfirmed") return;
 			const capability = config.sandbox ?? config.linuxSandbox;
 			if (capability?.status === "unavailable") {
-				setSandboxUnavailableReasonKey(capability.reason ?? "unknown_error");
+				setSandboxUnavailable({ reason: capability.reason ?? "unknown_error", platform: capability.platform });
 			} else {
-				setSandboxUnavailableReasonKey(null);
+				setSandboxUnavailable(null);
 			}
 			setOpen(true);
 		});
@@ -58,9 +58,12 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 	const onDismiss = useCallback(() => setOpen(false), []);
 
 	const sandboxUnavailableReason =
-		sandboxUnavailableReasonKey === null
+		sandboxUnavailable === null
 			? null
-			: t(`chat:sandboxReason.${sandboxUnavailableReasonKey}`, { defaultValue: sandboxUnavailableReasonKey });
+			: t(`chat:sandboxReason.${sandboxUnavailable.reason}`, {
+					context: sandboxUnavailable.platform,
+					defaultValue: sandboxUnavailable.reason,
+				});
 
 	return {
 		open,

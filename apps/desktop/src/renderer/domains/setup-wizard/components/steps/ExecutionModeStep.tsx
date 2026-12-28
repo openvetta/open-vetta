@@ -15,7 +15,7 @@ export interface ExecutionModeStepModel {
 export function useExecutionModeStepModel(): ExecutionModeStepModel {
 	const { t } = useTranslation(["common", "chat"]);
 	const [mode, setMode] = useAtom(defaultExecutionModeAtom);
-	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
+	const [sandboxUnavailable, setSandboxUnavailable] = useState<{ reason: string; platform: string } | null>(null);
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
@@ -25,10 +25,10 @@ export function useExecutionModeStepModel(): ExecutionModeStepModel {
 			setMode(config.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE);
 			const capability = config.sandbox ?? config.linuxSandbox;
 			if (capability?.status === "unavailable") {
-				setSandboxUnavailableReasonKey(capability.reason ?? "unknown_error");
+				setSandboxUnavailable({ reason: capability.reason ?? "unknown_error", platform: capability.platform });
 				return;
 			}
-			setSandboxUnavailableReasonKey(null);
+			setSandboxUnavailable(null);
 		});
 		return () => {
 			cancelled = true;
@@ -49,9 +49,12 @@ export function useExecutionModeStepModel(): ExecutionModeStepModel {
 	);
 
 	const sandboxUnavailableReason =
-		sandboxUnavailableReasonKey === null
+		sandboxUnavailable === null
 			? null
-			: t(`chat:sandboxReason.${sandboxUnavailableReasonKey}`, { defaultValue: sandboxUnavailableReasonKey });
+			: t(`chat:sandboxReason.${sandboxUnavailable.reason}`, {
+					context: sandboxUnavailable.platform,
+					defaultValue: sandboxUnavailable.reason,
+				});
 
 	return { mode, sandboxUnavailableReason, saving, selectMode };
 }

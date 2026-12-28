@@ -78,7 +78,9 @@ export function SandboxUnavailableStage(): JSX.Element {
 					>
 						<WorktreeStageRow label={t("sandboxUnavailable.reason")}>
 							<span className="font-medium text-foreground">
-								{blocked ? t(`sandboxReason.${blocked.reason}`, { defaultValue: blocked.reason }) : ""}
+								{blocked
+									? t(`sandboxReason.${blocked.reason}`, { context: blocked.platform, defaultValue: blocked.reason })
+									: ""}
 							</span>
 						</WorktreeStageRow>
 						{blocked?.details ? (

@@ -18,7 +18,8 @@
 		"close": "关闭"
 	},
 	"sandboxReason": {
-		"binary_not_found": "未找到沙盒组件（Linux 需要 bubblewrap）",
+		"binary_not_found": "未找到沙盒组件",
+		"binary_not_found_linux": "未找到沙盒组件，需要安装 bubblewrap",
 		"userns_unavailable": "系统禁止非特权 user namespace",
 		"binary_not_executable": "沙盒组件不可执行",
 		"probe_command_failed": "沙盒探测命令失败",
