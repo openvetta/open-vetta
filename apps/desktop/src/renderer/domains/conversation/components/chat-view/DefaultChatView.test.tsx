@@ -61,6 +61,16 @@ describe("DefaultChatView layout", () => {
 		expect(bottomPanel).toBeLessThan(activityPanel);
 	});
 
+	it("顶栏底色排在消息流之后，滚上来的消息被它盖住而不会与标题重叠", () => {
+		const html = renderToStaticMarkup(
+			<DefaultChatView messages={[]} workspace={workspace} workSurface={null}>
+				<div data-testid="message-list" />
+			</DefaultChatView>,
+		);
+
+		expect(html.indexOf("data-chat-titlebar-fill")).toBeGreaterThan(html.indexOf('data-testid="message-list"'));
+	});
+
 	it("can compose a read-only feed without mounting a composer", () => {
 		const html = renderToStaticMarkup(
 			<DefaultChatView messages={[]} workspace={workspace} workSurface={null}>

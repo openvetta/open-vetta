@@ -666,6 +666,23 @@ textarea:disabled,
 	display: none;
 }
 
+/* 会话页沉浸式顶栏的实心底：非 mac 的消息流没有渐隐（见 message-feed-fade.css），滚上来的消息会与标题、
+   按钮叠在一起，所以垫一条不透明底色把它们挡住。高度与内容行让出的 pt-11 一致，不压住活动面板。
+   macOS 靠渐隐处理，不画这一条。 */
+[data-chat-titlebar-fill] {
+	display: none;
+}
+
+:root:not([data-platform="mac"]) [data-header-overlay="true"] [data-chat-titlebar-fill] {
+	display: block;
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 2.75rem;
+	background-color: var(--background);
+	pointer-events: none;
+}
+
 /* 拖动侧边栏 / 活动面板 / 底部面板时（ResizeHandle 在 <html> 上挂 data-resizing），宽度逐帧变化，
    带蒙版的大图层每帧都要整张重新光栅化：Windows 虚拟机 2.7x 缩放下实测会话页消息流渐隐把拖动拖到 13fps、
    新会话页涂鸦底纹拖到 7fps，去掉后都回到 60fps。所以非 mac 在拖动期间临时关掉这些层，松手即恢复；

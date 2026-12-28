@@ -162,6 +162,8 @@ export function DefaultChatView({
 					</div>
 					<ActivityColumn workspace={workspace} activity={activity} />
 				</div>
+				{/* 非 mac 的实心顶栏底：显隐与外观由 styles.css 按平台决定，排在内容后面才能盖住滚上来的消息。 */}
+				<div aria-hidden data-chat-titlebar-fill="" />
 			</div>
 		</PerfSendProfiler>
 	);
