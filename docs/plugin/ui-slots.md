@@ -141,6 +141,24 @@ ctx.ui.registerWorkspaceView({
 ctx.ui.openWorkspaceView("board");
 ```
 
+### 打开到指定内容
+
+需要 Plugin API `^2.23.0`。从卡片、通知或工具结果跳到视图里的某一项时带上 `params`：
+
+```tsx
+ctx.ui.openWorkspaceView("board", { params: { site: "acme", tab: "audit", issue: "AUD-12" } });
+
+function Board({ params = {} }: PluginWorkspaceViewProps) {
+  const site = params.site; // 用户直接点侧边栏进来时没有参数，按首页处理
+}
+```
+
+- 参数写在地址里，**前进后退会恢复到当时的内容**；视图已经打开时只更新 `params`，不重新挂载，内部状态还在
+- 想让视图内的切换也能后退，就在视图里再次调用 `openWorkspaceView`，以 `params` 为准渲染，不要另存一份状态
+- 只收字符串，最多 32 项，键不超过 64、值不超过 2048 个字符。只放标识，大对象放 `ctx.storage`；**不要放密钥**
+- `params` 可能来自更早的版本或已删除的数据，找不到对应内容时要有兜底
+- `sidebar: false` 的视图在设置里打开，同样能收到参数
+
 ### 导航项角标
 
 ```ts

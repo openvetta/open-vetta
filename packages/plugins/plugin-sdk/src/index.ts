@@ -90,6 +90,7 @@ export type {
 	PluginNavBadge,
 	PluginNavBadgeTone,
 	PluginWorkspaceViewProps,
+	PluginOpenWorkspaceViewOptions,
 	PluginWorkspaceViewContribution,
 	PluginWorkspaceViewHeader,
 	PluginSidebarState,

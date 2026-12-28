@@ -83,7 +83,12 @@ import {
 	normalizePluginShortcutBindings,
 	registerPluginShortcutScopeOnHost,
 } from "./plugin-shortcut-scope";
-import { isValidWorkspaceViewId, normalizePluginNavBadge, WORKSPACE_VIEW_ID_PATTERN } from "./workspace-view-registry";
+import {
+	isValidWorkspaceViewId,
+	isWorkspaceViewParams,
+	normalizePluginNavBadge,
+	WORKSPACE_VIEW_ID_PATTERN,
+} from "./workspace-view-registry";
 
 export interface CreatePluginUiApiOptions {
 	plugin: InstalledPlugin;
@@ -828,7 +833,7 @@ export function createPluginUiApi({
 			},
 		};
 	};
-	const openWorkspaceView = (viewId: string): void => {
+	const openWorkspaceView: PluginContext["ui"]["openWorkspaceView"] = (viewId, options) => {
 		createPluginPermissionApi(plugin).require("ui.slot.workspace-view");
 		const id = typeof viewId === "string" ? viewId.trim() : "";
 		if (!workspaceViews.some((view) => view.id === id)) {
@@ -842,7 +847,11 @@ export function createPluginUiApi({
 			});
 			return;
 		}
-		void pluginRendererCapabilityHost.openWorkspaceView(capabilitySessionId, id).catch((error: unknown) => {
+		const params = options?.params;
+		if (params !== undefined && !isWorkspaceViewParams(params)) {
+			throw new Error("openWorkspaceView() params must be a flat object of strings");
+		}
+		void pluginRendererCapabilityHost.openWorkspaceView(capabilitySessionId, id, params).catch((error: unknown) => {
 			logPluginRuntimeError(
 				"workspace view open failed",
 				{

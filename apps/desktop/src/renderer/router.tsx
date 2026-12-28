@@ -14,6 +14,7 @@ import {
 	loadPluginWorkspaceViewRoute,
 	loadSettingsPage,
 } from "./route-page-loaders";
+import { isWorkspaceViewParams } from "./domains/plugins/runtime/workspace-view-registry";
 import { RouteErrorPage } from "./shared/components/RouteErrorPage";
 
 import {
@@ -160,11 +161,13 @@ const settingsTabRoute = createRoute({
 		const nav = typeof search.nav === "string" ? search.nav : undefined;
 		// `<pluginId>/<viewId>`：设置壳内嵌打开某个插件工作区视图（ADR-0105）。
 		const view = typeof search.view === "string" ? search.view : undefined;
+		const params = view && isWorkspaceViewParams(search.params) ? search.params : undefined;
 		return {
 			...(section ? { section } : {}),
 			...(h2 ? { h2 } : {}),
 			...(nav ? { nav } : {}),
 			...(view ? { view } : {}),
+			...(params ? { params } : {}),
 		};
 	},
 });
@@ -213,6 +216,8 @@ const themePageRoute = createRoute({
 const pluginWorkspaceViewRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: PLUGIN_HOSTED_ROUTE_PATH,
+	validateSearch: (search: Record<string, unknown>) =>
+		isWorkspaceViewParams(search.params) ? { params: search.params } : {},
 	component: PluginWorkspaceViewRoute,
 	pendingComponent: NoPendingComponent,
 });

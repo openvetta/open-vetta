@@ -7,6 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.29] — 2026-12-28
 
 - 新增 `ctx.projects` 与 `ctx.spaces`，需要 Plugin API `^2.23.0` 与新权限 `projects.read`：列出侧边栏里的项目和工作空间、订阅变化，并用 `projects.resolve(cwd)` 查出某个目录（含 worktree 会话）属于哪个项目。此前公开接口只能拿到当前会话的目录，插件做不了项目选择，也没法按项目或工作空间组织数据。只读，不包含读文件与跑命令的权限。两者的区别见手册 `projects-and-spaces.md`。
+- `ctx.ui.openWorkspaceView(viewId, { params })`，需要 Plugin API `^2.23.0`：打开自己的整页视图时带上字符串参数，组件从 `props.params` 收到。此前只能打开到首页，从卡片或通知跳到某一项要靠模块变量传递，后退也回不去。参数写在地址里，视图已打开时只更新属性、不重新挂载。
 
 ## [0.3.28] — 2026-12-25
 

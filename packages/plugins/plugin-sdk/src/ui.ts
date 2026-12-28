@@ -36,6 +36,20 @@ export interface PluginWorkspaceViewProps {
 	viewId: string;
 	/** The owning plugin id. */
 	pluginId: string;
+	/**
+	 * Parameters from {@link PluginUiApi.openWorkspaceView}; `{}` when opened without any.
+	 * They change in place while the view stays mounted. Undefined before Plugin API 2.23.
+	 */
+	params?: Readonly<Record<string, string>>;
+}
+
+export interface PluginOpenWorkspaceViewOptions {
+	/**
+	 * What to show, such as `{ site: "acme", tab: "audit" }`. Kept in the URL, so back and
+	 * forward work. At most 32 entries; keys up to 64 and values up to 2048 characters.
+	 * Never put secrets here.
+	 */
+	readonly params?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -935,8 +949,11 @@ export interface PluginUiApi {
 	 * Navigate to one of this plugin's own workspace views. `viewId` is the
 	 * contribution id passed to {@link PluginUiApi.registerWorkspaceView}. No-op
 	 * when the view is not registered (e.g. permission missing).
+	 *
+	 * `options.params` (Plugin API `^2.23.0`) reach the component as the `params` prop.
+	 * Opening a view that is already showing only updates them.
 	 */
-	openWorkspaceView(viewId: string): void;
+	openWorkspaceView(viewId: string, options?: PluginOpenWorkspaceViewOptions): void;
 	/**
 	 * Update (or clear, with `null`) the badge on one of this plugin's workspace
 	 * view entries. Re-registering the view is NOT a way to do this — it would
