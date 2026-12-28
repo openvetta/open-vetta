@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.7] — 2026-12-28
+
 ### Added
 
 - `DropdownMenuRadioItem` 新增 `indicatorSide`：`start` 把选中标记放到左侧一列，右侧留给快捷键。默认仍贴右。
