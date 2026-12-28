@@ -19,11 +19,8 @@ import { cn } from "./utils";
 
 export type ButtonGroupShape = "pill" | "square";
 export type ButtonGroupVariant = "glass" | "flat" | "ghost";
-/** `md` 默认：按钮高 28px、纯图标格宽 32px；`sm`：高 24px、纯图标格是 24px 正圆，图标建议用 14px。 */
-export type ButtonGroupSize = "md" | "sm";
 
 const ShapeContext = React.createContext<ButtonGroupShape>("pill");
-const SizeContext = React.createContext<ButtonGroupSize>("md");
 const InGroupContext = React.createContext(false);
 
 /** 当前是否已在某个 `ButtonGroup` 里：`SessionTopItem` 据此决定要不要自己包一层胶囊。 */
@@ -36,8 +33,6 @@ export interface ButtonGroupProps extends React.ComponentProps<"div"> {
 	shape?: ButtonGroupShape;
 	/** 外观：`glass` 玻璃（默认，浅色下是扁平）、`flat` 扁平、`ghost` 幽灵（无容器底）。 */
 	variant?: ButtonGroupVariant;
-	/** 尺寸：`md`（默认）或 `sm`（侧边栏底部这类要压低存在感的常驻入口）。 */
-	size?: ButtonGroupSize;
 	/** 是否给胶囊加背景模糊，默认开，只对 `glass` 生效。贴在纯色背景上没有可模糊的内容时可关。 */
 	blur?: boolean;
 }
@@ -47,19 +42,16 @@ function ButtonGroup({
 	variant = "glass",
 	blur = true,
 	shape = "pill",
-	size = "md",
 	children,
 	...props
 }: ButtonGroupProps) {
 	return (
 		<ShapeContext.Provider value={shape}>
-			<SizeContext.Provider value={size}>
 			<InGroupContext.Provider value={true}>
 			<div
 				role="group"
 				data-slot="button-group"
 				data-variant={variant}
-				data-size={size}
 				className={cn(
 					"inline-flex items-center p-0.5",
 					shape === "square" ? "rounded-xl" : "rounded-full",
@@ -77,13 +69,12 @@ function ButtonGroup({
 				{children}
 			</div>
 			</InGroupContext.Provider>
-			</SizeContext.Provider>
 		</ShapeContext.Provider>
 	);
 }
 
 export interface ButtonGroupItemProps extends Omit<React.ComponentProps<"button">, "children"> {
-	/** 图标节点，建议直接传 lucide 图标，尺寸由组件统一成 16px（`sm` 为 14px）。 */
+	/** 图标节点，建议直接传 lucide 图标，尺寸由组件统一成 16px。 */
 	icon?: React.ReactNode;
 	/** 图标右侧的文字。不传则是纯图标按钮；纯图标按钮请务必传 `title` 或 `aria-label`。 */
 	label?: React.ReactNode;
@@ -122,7 +113,6 @@ const ButtonGroupItem = React.forwardRef<HTMLButtonElement, ButtonGroupItemProps
 	ref,
 ) {
 	const shape = React.useContext(ShapeContext);
-	const small = React.useContext(SizeContext) === "sm";
 	const hasLabel = label !== undefined && label !== null && label !== false;
 	return (
 		<button
@@ -132,16 +122,14 @@ const ButtonGroupItem = React.forwardRef<HTMLButtonElement, ButtonGroupItemProps
 			data-active={active || undefined}
 			aria-pressed={props["aria-pressed"] ?? (active ? true : undefined)}
 			className={cn(
-				"relative inline-flex shrink-0 items-center justify-center gap-1.5 font-medium whitespace-nowrap",
-				small ? "h-6 text-[12px]" : "h-7 text-[13px]",
+				"relative inline-flex h-7 shrink-0 items-center justify-center gap-1.5 text-[13px] font-medium whitespace-nowrap",
 				shape === "square" ? "rounded-[10px]" : "rounded-full",
 				"text-foreground transition-colors outline-none select-none",
 				"hover:bg-foreground/[0.07] hover:text-foreground active:translate-y-px",
 				"focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-40",
 				"data-[active]:bg-foreground/[0.1] data-[active]:text-foreground",
-				"[&_svg]:pointer-events-none [&_svg]:shrink-0",
-				small ? "[&_svg:not([class*='size-'])]:size-3.5" : "[&_svg:not([class*='size-'])]:size-4",
-				hasLabel ? (small ? "px-2.5" : "px-3") : small ? "w-6" : "w-8",
+				"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				hasLabel ? "px-3" : "w-8",
 				// 相邻两项之间的细分隔线；画在后一项的左缘，不占布局宽度。
 					// 伪元素必须对每一项都是绝对定位（第一项直接隐藏）：下面 active 的 before:opacity-0 会让任何项生成 ::before，
 					// 若它留在文档流里，第一项 active 时就成了 flex 子项，和 gap 一起把图标推偏半个 gap。

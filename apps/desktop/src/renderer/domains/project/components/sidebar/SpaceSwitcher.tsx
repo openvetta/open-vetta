@@ -32,11 +32,12 @@ interface SpaceListItem {
 
 /**
  * 按钮组里的图标：未选中时压低透明度，悬停、选中或菜单展开时恢复。
- * 只作用在图标上，运行 / 等待角标保持原样，否则余光里会看不清。
+ * 透明度只作用在图标上，运行 / 等待角标保持原样，否则余光里会看不清。
+ * 格宽 w-7 与按钮同高，悬停和点击区域才是正圆。
  */
-const GROUP_ITEM = "group/space";
+const GROUP_ITEM = "group/space w-7";
 const GROUP_GLYPH =
-	"size-3.5 opacity-60 transition-opacity group-hover/space:opacity-100 group-data-[active]/space:opacity-100 group-data-[state=open]/space:opacity-100";
+	"size-4 opacity-60 transition-opacity group-hover/space:opacity-100 group-data-[active]/space:opacity-100 group-data-[state=open]/space:opacity-100";
 
 export function SpaceGlyph({ icon, className }: { icon: SpaceIcon; className?: string }): JSX.Element {
 	return icon.kind === "emoji" ? <span aria-hidden="true" className={cn(className, "size-auto")}>{icon.value}</span> :
@@ -55,8 +56,8 @@ export function SpaceSwitcher(): JSX.Element {
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		if (!row.current || typeof ResizeObserver === "undefined") return;
-		// n items take 24n + 4(n - 1) for the gaps + 4 for the group padding = 28n.
-		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor(entry.contentRect.width / 28))));
+		// n items take 28n + 4(n - 1) for the gaps + 4 for the group padding = 32n.
+		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor(entry.contentRect.width / 32))));
 		observer.observe(row.current);
 		return () => observer.disconnect();
 	}, []);
@@ -91,7 +92,7 @@ export function SpaceSwitcher(): JSX.Element {
 	}
 	return (
 		<div ref={row} className="flex min-w-0 flex-1 items-center justify-center">
-			<ButtonGroup size="sm" variant="ghost" className="gap-1" aria-label={t("spaces.settingsTitle")}>
+			<ButtonGroup variant="ghost" className="gap-1" aria-label={t("spaces.settingsTitle")}>
 				<ButtonGroupItem
 					className={GROUP_ITEM}
 					active={state.selected === MAIN_SPACE}

@@ -21,7 +21,7 @@ export const SettingsMenuTriggerView = forwardRef<HTMLButtonElement, SettingsMen
 		const label = clawOnline && clawTitle ? `${settingsFallbackLabel} · ${clawTitle}` : settingsFallbackLabel;
 
 		return (
-			<ButtonGroup size="sm" variant="ghost" className="no-drag shrink-0">
+			<ButtonGroup variant="ghost" className="no-drag shrink-0">
 				<ButtonGroupItem
 					ref={ref}
 					active={Boolean(active)}
@@ -34,7 +34,7 @@ export const SettingsMenuTriggerView = forwardRef<HTMLButtonElement, SettingsMen
 							<span aria-hidden="true" className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
 						) : undefined
 					}
-					className={cn(!iconOnly && "w-full justify-start", className)}
+					className={cn(iconOnly ? "w-7" : "w-full justify-start", className)}
 					{...props}
 				/>
 			</ButtonGroup>

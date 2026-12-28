@@ -15,13 +15,13 @@ export function SessionViewMenuButton(): JSX.Element {
 	const filtering = conversationFilterTagId(useAtomValue(defaultConversationFilterAtom)) !== null;
 
 	return (
-		<ButtonGroup size="sm" variant="ghost" className="no-drag shrink-0">
+		<ButtonGroup variant="ghost" className="no-drag shrink-0">
 			<DropdownMenu modal={false}>
 				<DropdownMenuTrigger asChild>
 					<ButtonGroupItem
 						aria-label={label}
 						title={label}
-						className="data-[state=open]:bg-foreground/[0.1]"
+						className="w-7 data-[state=open]:bg-foreground/[0.1]"
 						icon={
 							<span
 								aria-hidden="true"
