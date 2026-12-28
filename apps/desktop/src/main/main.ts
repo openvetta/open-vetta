@@ -737,7 +737,6 @@ if (!gotSingleLock) {
 			}
 		};
 
-		if (mainWindow.isDestroyed()) return;
 		const [
 			{ ActionApprovalBroker },
 			runtimeModule,
@@ -767,6 +766,8 @@ if (!gotSingleLock) {
 			import("./remote-control/desktop-remote-access-instance.js"),
 			import("./remote-control/desktop-remote-desktop-host.js"),
 		]);
+		// 加载模块期间窗口可能已被关闭，必须在加载完成之后再判断。
+		if (mainWindow.isDestroyed()) return;
 		terminalIpcModule = terminalIpc;
 		sharedRuntimeModule = runtimeModule;
 		const actionApprovalBroker = new ActionApprovalBroker(mainWindow.webContents);
