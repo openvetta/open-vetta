@@ -4,7 +4,7 @@ import { runningSessionPathsAtom } from "@shared/store/running-sessions-atoms";
 import { sessionsMapAtom } from "@shared/store/atoms";
 import { INITIAL_SPACES, spacesAtom } from "@shared/store/spaces";
 import project from "@/shared/i18n/locales/en/project.json";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createInstance } from "i18next";
 import { createStore, Provider } from "jotai";
@@ -93,6 +93,30 @@ describe("SpaceSwitcher", () => {
 		await waitFor(() => expect(pill().textContent).toBe("Space 2"));
 		expect(store.get(spacesAtom).selected).toBe("space-1");
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+	});
+
+	it("在菜单里拖动或按 Alt+↑/↓ 调整顺序，菜单不关闭，主工作空间固定在最前", async () => {
+		const user = userEvent.setup();
+		const { store, pill } = renderSwitcher(3);
+		await user.click(pill());
+		const menu = await screen.findByRole("menu");
+		const row = (name: string): HTMLElement => within(menu).getByRole("menuitemradio", { name });
+		const order = (): (string | null)[] =>
+			within(menu).getAllByRole("menuitemradio").map((item) => item.getAttribute("aria-label"));
+
+		const dataTransfer = { setData: () => {}, effectAllowed: "", dropEffect: "" };
+		expect(row("Main workspace").draggable).toBe(false);
+		fireEvent.dragStart(row("Space 3"), { dataTransfer });
+		fireEvent.dragOver(row("Space 1"), { dataTransfer, clientY: 0 });
+		fireEvent.drop(row("Space 1"), { dataTransfer, clientY: 0 });
+		expect(order()).toEqual(["Main workspace", "Space 3", "Space 1", "Space 2"]);
+
+		act(() => row("Space 3").focus());
+		await user.keyboard("{Alt>}{ArrowDown}{ArrowDown}{/Alt}");
+		expect(order()).toEqual(["Main workspace", "Space 1", "Space 2", "Space 3"]);
+		expect(document.activeElement).toBe(row("Space 3"));
+		expect(store.get(spacesAtom).spaces.map(({ name }) => name)).toEqual(["Space 1", "Space 2", "Space 3"]);
+		expect(store.get(spacesAtom).selected).toBe("main");
 	});
 
 	it("从菜单新建工作空间，保存后出现在列表里", async () => {

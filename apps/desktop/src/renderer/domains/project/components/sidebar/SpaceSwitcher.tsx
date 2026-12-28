@@ -1,8 +1,10 @@
 import { useShortcutBindings } from "@shared/hooks/useShortcutBinding";
+import { formatShortcut } from "@shared/lib/platform";
 import { getEffectiveShortcut } from "@shared/lib/shortcuts";
-import { MAIN_SPACE, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
+import { cn } from "@shared/lib/utils";
+import { MAIN_SPACE, moveSpaceBefore, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
 import { useNavigate } from "@tanstack/react-router";
-import { ScrollFade } from "@vetta-org/theme-ui/shared";
+import { MENU_REORDER_KEYSHORTCUTS, MenuDropLine, ScrollFade, useMenuReorder } from "@vetta-org/theme-ui/shared";
 import { VettaKbd } from "@vetta-org/theme-ui/shared/VettaKbd";
 import { RunningPulseDot } from "@vetta-org/theme-ui/sidebar/RunningPulseDot";
 import { SessionStatusIcon } from "@vetta-org/theme-ui/sidebar/SessionStatusIcon";
@@ -17,7 +19,7 @@ import {
 	DropdownMenuTrigger,
 } from "@vetta-org/ui/dropdown-menu";
 import { GlassButton } from "@vetta-org/ui/glass-button";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import { useSpaceNavigation } from "../../hooks/useSpaceNavigation";
 import { spaceActivityAtom } from "../../store/space-activity-atom";
@@ -47,10 +49,10 @@ function ChevronsUpDownIcon({ className }: { className?: string }): JSX.Element 
 	);
 }
 
-/** 侧边栏底部居中的胶囊：显示当前工作空间，点开切换、新建或进入设置。名称过长时截断，不会挤到两侧按钮。 */
+/** 侧边栏底部居中的胶囊：显示当前工作空间，点开切换、拖动排序、新建或进入设置。名称过长时截断，不会挤到两侧按钮。 */
 export function SpaceSwitcher(): JSX.Element {
 	const { t } = useTranslation("project");
-	const state = useAtomValue(spacesAtom);
+	const [state, setSpaces] = useAtom(spacesAtom);
 	const switchSpace = useSpaceNavigation();
 	const editSpace = useSetAtom(spaceEditorAtom);
 	const navigate = useNavigate();
@@ -59,6 +61,12 @@ export function SpaceSwitcher(): JSX.Element {
 	const main: SpaceListItem = { id: MAIN_SPACE, name: t("spaces.main") };
 	const items: SpaceListItem[] = [main, ...state.spaces];
 	const current = items.find(({ id }) => id === state.selected) ?? main;
+
+	const reorder = useMenuReorder(
+		state.spaces.map(({ id }) => id),
+		(id, beforeId) => setSpaces((current) => moveSpaceBefore(current, id, beforeId)),
+	);
+	const reorderHint = t("sidebar.view.sectionReorderHint", { keys: `${formatShortcut("alt")} ↑/↓` });
 
 	const countLabelOf = (status: "waiting" | "running", count: number): string =>
 		status === "waiting" ? t("spaces.activity.waiting", { count }) : t("spaces.activity.running", { count });
@@ -101,15 +109,22 @@ export function SpaceSwitcher(): JSX.Element {
 								// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。
 								const status = statusOf(activity.get(space.id));
 								const shortcut = index < 9 ? getEffectiveShortcut(`switch-space-${index + 1}`, bindings) : "";
+								// 主工作空间固定在最前；只有一个自建空间时没有顺序可调。
+								const sortIndex = state.spaces.length > 1 ? index - 1 : -1;
+								const sortable = sortIndex >= 0;
+								const dropEdge = sortable ? reorder.dropEdge(sortIndex) : null;
 								return (
 									<DropdownMenuRadioItem
+										{...(sortable ? reorder.itemProps(sortIndex) : undefined)}
 										key={space.id}
 										value={space.id}
 										indicatorSide="start"
-										className="min-h-8 gap-2.5"
+										className={cn("min-h-8 gap-2.5", sortable && reorder.isDragging(sortIndex) && "opacity-40")}
+										title={sortable ? `${space.name}\n${reorderHint}` : undefined}
 										aria-label={withStatus(space.name, activity.get(space.id))}
-										aria-keyshortcuts={shortcut || undefined}
+										aria-keyshortcuts={[shortcut, sortable && MENU_REORDER_KEYSHORTCUTS].filter(Boolean).join(" ") || undefined}
 									>
+										{dropEdge ? <MenuDropLine className={dropEdge === "top" ? "top-0" : "bottom-0"} /> : null}
 										<span className="min-w-0 flex-1 truncate">{space.name}</span>
 										{status === "idle" ? null : (
 											<SessionStatusIcon

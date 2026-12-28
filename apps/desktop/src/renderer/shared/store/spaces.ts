@@ -163,6 +163,16 @@ export function reorderSpace(state: SpaceState, source: string, target: string):
 	return { ...state, spaces };
 }
 
+/** 把 `id` 移到 `beforeId` 之前，null 表示移到末尾；主工作空间固定在最前，不参与排序。 */
+export function moveSpaceBefore(state: SpaceState, id: string, beforeId: string | null): SpaceState {
+	const moved = state.spaces.find((space) => space.id === id);
+	if (!moved || id === beforeId) return state;
+	const rest = state.spaces.filter((space) => space !== moved);
+	const at = beforeId === null ? rest.length : rest.findIndex((space) => space.id === beforeId);
+	if (at === -1 || state.spaces[at] === moved) return state;
+	return { ...state, spaces: [...rest.slice(0, at), moved, ...rest.slice(at)] };
+}
+
 /** 会话被删除后清掉空间里指向它的位置与归属，避免下次启动拿着已不存在的会话路径恢复。 */
 export function forgetRemovedConversationPaths(state: SpaceState, sessionPaths: ReadonlySet<string>): SpaceState {
 	if (sessionPaths.size === 0) return state;
