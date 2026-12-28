@@ -149,6 +149,7 @@ public final class AppModel {
 	@ObservationIgnored private var followers: [UUID: (sessionId: String, signal: AsyncStream<Void>.Continuation)] = [:]
 	@ObservationIgnored private var openingSessions = 0
 	@ObservationIgnored private var syncingRecent = false
+	@ObservationIgnored private var missedEndCheck: Task<Void, Never>?
 	@ObservationIgnored private var olderLoading: Set<String> = []
 	@ObservationIgnored private let fileCache = FileContentCache()
 	@ObservationIgnored private var watch = SessionWatch()
@@ -450,7 +451,11 @@ public final class AppModel {
 			self.link = next
 			if !wasOnline, next.isUsable {
 				self.olderFailed = []
-				self.reload { self.unsettled.contains($0) }
+				// The desktop keeps no events for a phone that is away for more than a few seconds, and
+				// does not say so: a turn that ended meanwhile would look like it runs forever.
+				let running = Set(self._transcripts.filter { $0.value.sessionState.status.isActive }.keys)
+				self.distrust(running)
+				self.reload { self.unsettled.contains($0) || running.contains($0) }
 				Task { await self.refreshSessions() }
 			}
 			// The desktop's capabilities arrive after the link is up, so this is also where a phone first learns it may ask.
@@ -587,6 +592,7 @@ public final class AppModel {
 			if let key = desktopKey { platform.cache.saveSessions(key, list) }
 			// A session that just finished is about to be opened from its notification.
 			if !active { Task { await syncRecent() } }
+			checkMissedEnds()
 		case .sessionState:
 			guard let sessionId else { return }
 			dispatch(sessionId, .state(RemoteAPI.readSessionState(event.payload)))
@@ -674,6 +680,7 @@ public final class AppModel {
 			// borrowing a session that is not open makes the desktop load it.
 			if newSessionModels.isEmpty || list.contains(where: \.live) { Task { await loadNewSessionModels() } }
 			Task { await syncRecent() }
+			checkMissedEnds()
 			await refreshProjects()
 		} catch {
 			// The list is fetched again as soon as the link is back.
@@ -756,6 +763,41 @@ public final class AppModel {
 	private func reload(where wanted: (String) -> Bool) {
 		for follower in followers.values where wanted(follower.sessionId) { follower.signal.yield() }
 	}
+
+	/// Marks chats whose events may have been missed; what they show stays until their history is in again.
+	private func distrust(_ sessionIds: Set<String>) {
+		for sessionId in sessionIds {
+			guard var state = _transcripts[sessionId], !state.stale else { continue }
+			state.stale = true
+			setTranscript(sessionId, state)
+		}
+	}
+
+	/// Reads the chats again that still run while the list has them finished: their end never
+	/// arrived. Not at once, as a list made just before a turn started says the same, and not
+	/// before the first reply, as the desktop's history may still lack the prompt.
+	private func checkMissedEnds() {
+		guard missedEndCheck == nil, !missedEnds().isEmpty else { return }
+		missedEndCheck = schedule(after: Self.missedEndDelayMs) { [weak self] in
+			guard let self else { return }
+			self.missedEndCheck = nil
+			let missed = self.missedEnds()
+			guard !missed.isEmpty, self.link.isUsable else { return }
+			self.distrust(missed)
+			self.reload { missed.contains($0) }
+			Task { await self.syncRecent() }
+		}
+	}
+
+	private func missedEnds() -> Set<String> {
+		Set(sessions.lazy.filter { session in
+			guard !session.status.isActive, let chat = self._transcripts[session.id], chat.sessionState.status.isActive else { return false }
+			if case .user = chat.items.last { return false }
+			return true
+		}.map(\.id))
+	}
+
+	static let missedEndDelayMs: Double = 1_500
 
 	/// Shows the copy on the phone while the desktop is asked. Events of a session that was never
 	/// opened leave a transcript without its history, which must not pass for the chat.

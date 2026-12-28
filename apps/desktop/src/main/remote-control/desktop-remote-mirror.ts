@@ -991,7 +991,14 @@ export class DesktopRemoteMirror {
 		this.scheduleListRefresh();
 		if (!running) {
 			const tracked = sessionId ? this.tracked.get(sessionId) : undefined;
-			if (tracked && !tracked.pinned) this.untrack(tracked, true);
+			if (!tracked || tracked.pinned) return;
+			// The runtime announces this just before it hands out the turn's last event; letting go
+			// now would keep the end, and any text still buffered, from the phone.
+			await Promise.resolve();
+			// A phone may have opened the session, or another turn begun, in between.
+			if (tracked.pinned || this.tracked.get(tracked.sessionId) !== tracked) return;
+			if (this.options.runtime.getRunningSessionPaths().includes(sessionPath)) return;
+			this.untrack(tracked, true);
 			return;
 		}
 		try {
