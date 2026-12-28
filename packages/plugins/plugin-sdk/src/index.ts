@@ -134,6 +134,7 @@ export type {
 	PluginToolCallSlotProps,
 	PluginToolCallSlotContribution,
 	PluginTurnCardContribution,
+	PluginNotification,
 	PluginNotifyOptions,
 	PluginUiApi,
 } from "./ui.js";

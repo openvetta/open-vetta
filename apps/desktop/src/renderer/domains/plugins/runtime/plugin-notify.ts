@@ -1,7 +1,7 @@
 import type { InstalledPlugin } from "@preload/api";
 import { i18n } from "@shared/i18n";
-import { showToast, type ToastAction } from "@shared/store/toast-atoms";
-import type { PluginNotifyOptions } from "@vetta-org/plugin-sdk";
+import { dismissToast, isToastVisible, showToast, type ToastAction } from "@shared/store/toast-atoms";
+import type { PluginNotification, PluginNotifyOptions } from "@vetta-org/plugin-sdk";
 import { findPluginAiError, modelSetupAction } from "./plugin-ai-error";
 import { copyTextToClipboard, formatPluginErrorDetail, resolvePluginDisplayText } from "./plugin-host-apis";
 import { logPluginRuntimeError } from "./plugin-runtime-log";
@@ -25,8 +25,16 @@ function copyStackAction(detail: string): ToastAction {
 export function createPluginNotify(
 	plugin: InstalledPlugin,
 	capabilitySessionId: string,
-): (options: PluginNotifyOptions) => void {
-	return (options) => {
+	disposers: Array<() => void> = [],
+): (options: PluginNotifyOptions) => PluginNotification {
+	/** 不会自动消失的进度提示：插件停用后没人再更新它，要跟着收掉。报错不收，用户还要看。 */
+	const pending = new Set<string>();
+	disposers.push(() => {
+		for (const id of pending) dismissToast(id);
+		pending.clear();
+	});
+
+	const present = (options: PluginNotifyOptions, key: string): string => {
 		if (options == null || typeof options !== "object" || typeof options.message !== "string") {
 			throw new Error("notify() requires { message: string }");
 		}
@@ -37,15 +45,22 @@ export function createPluginNotify(
 		// 清单里的 name 通常是 `%plugin.name%` 这种 catalog 键，直接塞进 toast 会原样显示。
 		const title = resolvePluginDisplayText(plugin, options.title?.trim() || plugin.name);
 		if (options.error === undefined) {
-			showToast({ variant: options.variant ?? "info", title, message, durationMs: options.durationMs });
-			return;
+			const id = showToast({
+				key,
+				variant: options.variant ?? "info",
+				title,
+				message,
+				durationMs: options.durationMs,
+			});
+			if (options.durationMs === 0) pending.add(id);
+			else pending.delete(id);
+			return id;
 		}
 		const setupError = findPluginAiError(options.error);
-		showToast(
+		const id = showToast(
 			setupError
 				? {
-						// 缺的是配置而不是程序出错：说清原因、带用户去改。后台插件会反复触发，同一问题只留一条。
-						key: `plugin-ai:${plugin.id}:${setupError.code}`,
+						key,
 						variant: "warning",
 						title,
 						message: message.includes(setupError.message) ? message : `${message}\n${setupError.message}`,
@@ -53,6 +68,7 @@ export function createPluginNotify(
 						action: modelSetupAction(setupError, options.modelSettingsAction),
 					}
 				: {
+						key,
 						variant: options.variant ?? "error",
 						title,
 						message,
@@ -60,6 +76,12 @@ export function createPluginNotify(
 						action: copyStackAction(formatPluginErrorDetail(plugin, options.error)),
 					},
 		);
+		pending.delete(id);
+		return id;
+	};
+
+	const logError = (error: unknown): void => {
+		if (error === undefined) return;
 		logPluginRuntimeError(
 			"plugin notification reported an error",
 			{
@@ -68,7 +90,32 @@ export function createPluginNotify(
 				capabilitySessionId,
 				stage: "notify",
 			},
-			options.error,
+			error,
 		);
+	};
+
+	return (options) => {
+		let current = options;
+		// 模型没配好不是程序出错：后台插件会反复触发，同一问题只留一条。
+		const setupError = findPluginAiError(options?.error);
+		const key = setupError
+			? `plugin-ai:${plugin.id}:${setupError.code}`
+			: `plugin-notify:${plugin.id}:${crypto.randomUUID()}`;
+		const id = present(current, key);
+		logError(options.error);
+		return {
+			update: (patch) => {
+				if (!isToastVisible(id)) return false;
+				const next = { ...current, ...patch };
+				present(next, key);
+				current = next;
+				logError(patch.error);
+				return true;
+			},
+			close: () => {
+				pending.delete(id);
+				dismissToast(id);
+			},
+		};
 	};
 }

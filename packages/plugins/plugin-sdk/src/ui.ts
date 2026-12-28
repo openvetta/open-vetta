@@ -631,6 +631,21 @@ export interface PluginNotifyOptions {
 	durationMs?: number;
 }
 
+/** A toast shown by {@link PluginUiApi.notify}. Needs Plugin API `^2.23.0`; older hosts return `undefined`. */
+export interface PluginNotification {
+	/**
+	 * Change the toast in place, for example to report progress. Omitted fields keep their
+	 * value, and the auto-dismiss timer restarts: pass `durationMs` with the final message
+	 * when the toast was created with `0`.
+	 *
+	 * Returns `false` without showing anything when the toast is already gone; call `notify`
+	 * again if the user must see the message.
+	 */
+	update(options: Partial<PluginNotifyOptions>): boolean;
+	/** Remove the toast. No-op when it is already gone. */
+	close(): void;
+}
+
 /**
  * 新会话上下文区的激活条件。**只能写本插件自己的东西**——填别人的 id 一律不生效。
  *
@@ -1134,7 +1149,7 @@ export interface PluginUiApi {
 	 * Capture `ctx.ui.notify` in `activate` if React components need it
 	 * (components do not receive `ctx`).
 	 */
-	notify(options: PluginNotifyOptions): void;
+	notify(options: PluginNotifyOptions): PluginNotification;
 	/**
 	 * 读当前侧边栏形态。无需权限——这是纯布局信息，不含任何用户数据。
 	 *

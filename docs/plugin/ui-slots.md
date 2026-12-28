@@ -26,6 +26,26 @@ interface PluginNotifyOptions {
 }
 ```
 
+### 更新与关闭
+
+`notify` 返回一个句柄（Plugin API `^2.23.0`），用来原地更新进度，不会叠出一串提示：
+
+```ts
+const progress = ctx.ui.notify({ message: "正在扫描…", durationMs: 0 });
+try {
+  await scan((done, total) => progress.update({ message: `正在扫描 ${done}/${total}` }));
+  progress.update({ message: "扫描完成", variant: "success", durationMs: 4000 });
+} catch (error) {
+  progress.update({ message: "扫描失败", error });
+}
+```
+
+- `update` 没写的字段保持原值，所以**最后一次要写 `durationMs`**，否则 `0` 会让它一直留着
+- 用户已经关掉时 `update` 返回 `false`，不会重新弹出来；结果必须让用户看到时再调用一次 `notify`
+- `close()` 主动收掉；插件停用时，没有自动消失的进度提示由宿主收掉，报错保留
+
+### 在组件里使用
+
 ```tsx
 // 模块级捕获，供预览 / 面板组件使用
 let notify: import("@vetta-org/plugin-sdk").PluginUiApi["notify"];
