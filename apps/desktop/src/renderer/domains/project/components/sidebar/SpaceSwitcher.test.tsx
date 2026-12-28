@@ -119,6 +119,15 @@ describe("SpaceSwitcher", () => {
 		expect(store.get(spacesAtom).selected).toBe("main");
 	});
 
+	it("给对勾留的左边距不依赖样式先后，插件漏进来的 px-2 盖不掉", async () => {
+		const user = userEvent.setup();
+		const { pill } = renderSwitcher(0);
+		await user.click(pill());
+		const row = await screen.findByRole("menuitemradio", { name: "Main" });
+		expect(row.classList.contains("pl-7")).toBe(true);
+		expect(row.classList.contains("px-2")).toBe(false);
+	});
+
 	it("从菜单新建工作空间，保存后出现在列表里", async () => {
 		const user = userEvent.setup();
 		const { store, pill } = renderSwitcher(1);
