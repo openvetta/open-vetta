@@ -337,7 +337,7 @@ it("lists every workspace in the switcher menu with its shortcut and ends with t
 	for (const [name, position] of rows) {
 		const row = within(menu).getByRole("menuitemradio", { name });
 		const hints = [...row.querySelectorAll("kbd")].map((hint) => hint.textContent);
-		expect(hints).toEqual(position <= 9 ? shortcutParts(`ctrl+${position}`) : []);
+		expect(hints).toEqual(position <= 9 ? [shortcutParts(`ctrl+${position}`).join("+")] : []);
 	}
 
 	fireEvent.click(within(menu).getByRole("menuitem", { name: "Workspace settings" }));

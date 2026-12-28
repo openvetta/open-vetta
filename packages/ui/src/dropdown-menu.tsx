@@ -141,8 +141,12 @@ function DropdownMenuRadioItem({
 	className,
 	children,
 	asChild = false,
+	indicatorSide = "end",
 	...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
+	/** 选中标记的位置，默认贴右。右侧要放快捷键之类的信息时用 `start`，标记占左侧一列，文字从 28px 处开始。 */
+	indicatorSide?: "start" | "end";
+}) {
 	if (asChild) {
 		return (
 			<DropdownMenuPrimitive.RadioItem asChild className={className} {...props}>
@@ -153,10 +157,10 @@ function DropdownMenuRadioItem({
 	return (
 		<DropdownMenuPrimitive.RadioItem
 			data-slot="dropdown-menu-radio-item"
-			className={cn(ITEM_CLASS, "pr-8", className)}
+			className={cn(ITEM_CLASS, indicatorSide === "start" ? "pl-7" : "pr-8", className)}
 			{...props}
 		>
-			<MenuItemIndicator />
+			<MenuItemIndicator className={indicatorSide === "start" ? "right-auto left-2 text-current" : undefined} />
 			{children}
 		</DropdownMenuPrimitive.RadioItem>
 	);

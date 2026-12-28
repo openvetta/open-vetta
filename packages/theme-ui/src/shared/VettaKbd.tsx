@@ -13,8 +13,9 @@ export type VettaKbdSize = "xs" | "sm";
  * raised：浮雕键帽（默认）；flat：玻璃面板上的线框键帽，只画一圈大圆角细描边，不铺底色、不画投影。
  * flat 的描边和键面符号取同一个前景色，只降不透明度：同色同调才读成一个键帽，
  * 灰色在玻璃底上会发脏；描边要明显淡于符号（符号用实色前景，描边只取五分之一），连续线条比字形笔画显得亮，数值接近时边框会盖过键位。
+ * plain：不画键帽，只有一段文字（mac 为 ⌃1，其他平台为 Ctrl+1），颜色跟随 className；用在菜单行尾，和系统菜单一样。
  */
-export type VettaKbdVariant = "raised" | "flat";
+export type VettaKbdVariant = "raised" | "flat" | "plain";
 
 export interface VettaKbdProps {
 	/** 快捷键串（"mod+shift+k"）或键位列表；列表项可写成按平台取值的对象。 */
@@ -73,6 +74,20 @@ export function VettaKbd({
 	const resolvedPlatform = platform ?? detectKbdPlatform();
 	const labels = resolveKbdKeys(keys, resolvedPlatform);
 	if (labels.length === 0) return null;
+
+	if (variant === "plain") {
+		return (
+			<span
+				className={cn("shrink-0 select-none whitespace-nowrap tabular-nums", size === "xs" ? "text-[12px]" : "text-[13px]", className)}
+				role="img"
+				aria-label={describeKbdKeys(keys, resolvedPlatform)}
+			>
+				<kbd aria-hidden="true" className="font-sans">
+					{labels.join(resolvedPlatform === "mac" ? "" : "+")}
+				</kbd>
+			</span>
+		);
+	}
 
 	return (
 		<span
