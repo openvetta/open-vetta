@@ -109,7 +109,7 @@ function installHost(): void {
 					return () => undefined;
 				},
 			},
-			plugins: { listAll: async () => [] },
+			plugins: { listAll: async () => [], onPluginsChanged: () => () => undefined },
 			mcp: { get: async () => ({ mcpServers: {} }) },
 		},
 	});

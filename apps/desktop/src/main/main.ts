@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, protocol, session, shell } from "electron";
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
+import { PLUGIN_PACKAGE_OPEN_EVENT } from "../shared/plugin-ipc.js";
 import { configureRendererCdp } from "./app-debug/ui/renderer-cdp.js";
 import { registerAppLifecycleIpc } from "./app-lifecycle.js";
 import { getAppVersion } from "./app-version.js";
@@ -21,7 +22,7 @@ import type { IpcTeardown } from "./ipc/index.js";
 import type { DesktopLocalRpcServerHandle } from "./local-rpc/server.js";
 import { getAppLogger } from "./logger.js";
 import { openExternalUrl } from "./open-external.js";
-import { isVettaPluginPackagePath } from "./plugin-package-extension.js";
+import { pluginPackageOpenQueue } from "./plugins/plugin-package-open-queue.js";
 import {
 	APP_ASSET_PROTOCOL_PRIVILEGE,
 	FILE_PROTOCOL_PRIVILEGE,
@@ -205,15 +206,6 @@ let teardownAllIpcRef: typeof import("./ipc/index.js").teardownAllIpc | undefine
 let registerSchedulerIpcRef: typeof import("./ipc/index.js").registerSchedulerIpc | undefined;
 let terminalIpcModule: typeof import("./ipc/terminal.js") | undefined;
 let sharedRuntimeModule: typeof import("./runtime.js") | undefined;
-let pluginPackageOpenService: import("./plugins/plugin-package-open-service.js").PluginPackageOpenService | undefined;
-const pendingPluginPackagePaths: string[] = [];
-
-function enqueuePluginPackagePath(filePath: string): boolean {
-	if (!isVettaPluginPackagePath(filePath)) return false;
-	if (pluginPackageOpenService) pluginPackageOpenService.enqueue(filePath);
-	else pendingPluginPackagePaths.push(filePath);
-	return true;
-}
 
 function ensureAppMonitorInitialized(): Promise<void> {
 	appMonitorInitializationPromise ??= import("./app-monitor/app-monitor-service.js").then((module) =>
@@ -322,14 +314,13 @@ app.on("open-url", (event, url) => {
 // Windows/Linux: second instance passes URL via argv
 const gotSingleLock = isCliMode ? true : app.requestSingleInstanceLock();
 if (!isCliMode) {
-	const packagePath = process.argv.find(isVettaPluginPackagePath);
-	if (packagePath) pendingPluginPackagePaths.push(packagePath);
+	pluginPackageOpenQueue.enqueueFromArgv(process.argv);
 }
 
-// macOS Finder sends associated files through open-file. The service queues
-// startup events until language, window, and plugin infrastructure are ready.
+// macOS Finder sends associated files through open-file. The queue holds
+// startup events until the window can show the install authorization.
 app.on("open-file", (event, filePath) => {
-	if (!enqueuePluginPackagePath(filePath)) return;
+	if (!pluginPackageOpenQueue.enqueue(filePath)) return;
 	event.preventDefault();
 });
 
@@ -341,8 +332,7 @@ if (!gotSingleLock) {
 		if (protocolUrl) {
 			receiveProtocolUrl(protocolUrl);
 		}
-		const packagePath = argv.find(isVettaPluginPackagePath);
-		if (packagePath) enqueuePluginPackagePath(packagePath);
+		pluginPackageOpenQueue.enqueueFromArgv(argv);
 		showMainWindow();
 	});
 	app.whenReady().then(async () => {
@@ -863,10 +853,9 @@ if (!gotSingleLock) {
 		const { registerKnowledgeIpc } = await import("./knowledge/ipc.js");
 		registerKnowledgeIpc();
 		appLifecycle.markReady();
-		const { createDesktopPluginPackageOpenService } = await import("./plugins/plugin-package-open.js");
-		pluginPackageOpenService = createDesktopPluginPackageOpenService();
-		for (const filePath of pendingPluginPackagePaths.splice(0)) pluginPackageOpenService.enqueue(filePath);
-		pluginPackageOpenService.markReady();
+		pluginPackageOpenQueue.connect(() => {
+			showMainWindow().webContents.send(PLUGIN_PACKAGE_OPEN_EVENT);
+		});
 		void remoteAccessManager.restore().catch((error: unknown) => {
 			mainLog.error("remote access restore failed", error);
 		});

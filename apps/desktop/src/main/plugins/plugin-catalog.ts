@@ -11,6 +11,7 @@ import { app, webContents } from "electron";
 import type {
 	InstalledPlugin,
 	PluginInstallOptions,
+	PluginPackagePreview,
 	PluginPermission,
 	PluginsChangedEvent,
 } from "../../preload/api-types/plugins.js";
@@ -38,6 +39,7 @@ import {
 	VETTA_PLUGIN_PACKAGE_EXTENSION,
 	validatePluginPackageResources,
 } from "./plugin-package.js";
+import { createPluginPackagePreview } from "./plugin-package-preview.js";
 import { effectivePluginPermissions, grantDeclaredPluginCommands } from "./plugin-permission-policy.js";
 import { PluginRegistryStore, SystemPluginPreferenceStore } from "./plugin-registry-store.js";
 import { PluginSecretsStore } from "./plugin-secrets-store.js";
@@ -305,6 +307,21 @@ export async function readPluginPackageFromPath(filePath: string): Promise<Buffe
 		throw new Error("Plugin package is not a regular file or exceeds the 512 MB limit");
 	}
 	return readFile(resolved);
+}
+
+export async function previewPluginPackage(filePath: string): Promise<PluginPackagePreview> {
+	try {
+		return createPluginPackagePreview({
+			filePath,
+			buffer: await readPluginPackageFromPath(filePath),
+			hostApiVersion: PLUGIN_API_VERSION,
+			isSystemPlugin: isSystemPluginId,
+			findInstalled: (id) => pluginRegistry.read()[id],
+		});
+	} catch (error) {
+		pluginLog.warn("plugin package could not be read before installation", error);
+		throw error;
+	}
 }
 
 export function uninstallPlugin(id: string): void {

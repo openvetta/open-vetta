@@ -4,9 +4,10 @@ import { PLUGIN_MANAGEMENT_CHANNELS } from "../../shared/plugin-ipc.js";
 import { getDesktopCapabilityHost } from "../capabilities/capability-host.js";
 import type { PluginActionService } from "../plugins/plugin-action-service.js";
 import { PLUGIN_API_VERSION } from "../plugins/plugin-api-version.js";
-import { listPlugins, pluginAgentContributionService } from "../plugins/plugin-catalog.js";
+import { listPlugins, pluginAgentContributionService, previewPluginPackage } from "../plugins/plugin-catalog.js";
 import { startPluginDevWatch } from "../plugins/plugin-dev-watch.js";
 import { createPluginLifecycleService } from "../plugins/plugin-lifecycle-production.js";
+import { pluginPackageOpenQueue } from "../plugins/plugin-package-open-queue.js";
 import { refreshAgentPlugins } from "../plugins/plugin-runtime-service.js";
 import {
 	asArchiveBuffer,
@@ -34,6 +35,10 @@ export function registerPluginManagementIpc(pluginActionService: PluginActionSer
 	ipcMain.handle(PLUGIN_MANAGEMENT_CHANNELS.INSTALL_FROM_PATH, (_event, path: unknown, options: unknown) =>
 		lifecycle.installPath(asRequiredString(path, "plugin path"), asOptions(options)),
 	);
+	ipcMain.handle(PLUGIN_MANAGEMENT_CHANNELS.PREVIEW_PACKAGE, (_event, path: unknown) =>
+		previewPluginPackage(asRequiredString(path, "plugin path")),
+	);
+	ipcMain.handle(PLUGIN_MANAGEMENT_CHANNELS.TAKE_OPENED_PACKAGES, () => pluginPackageOpenQueue.take());
 	ipcMain.handle(PLUGIN_MANAGEMENT_CHANNELS.REGISTER_MODE_GATE, (_event, id: unknown) => {
 		const pluginId = asPluginId(id);
 		pluginAgentContributionService.registerModeGate(pluginId);

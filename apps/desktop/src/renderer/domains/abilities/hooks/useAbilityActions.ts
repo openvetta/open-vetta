@@ -5,7 +5,9 @@
 import type { McpServerConfigData, OpenMarketplaceMcpRuntimeProgress, PluginPermission } from "@preload/api";
 import { i18n } from "@shared/i18n";
 import type { MarketAbility } from "@shared/lib/api";
+import { requestPluginPackageInstallAtom } from "@shared/store/plugin-package-install-atoms";
 import { showToast } from "@shared/store/toast-atoms";
+import { useSetAtom } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import type { McpSettingsModel } from "../../settings/components/useMcpSettingsModel";
 import { canMakeSwarmSkill } from "../lib/ability-catalog-query";
@@ -85,6 +87,7 @@ export function useAbilityActions({
 	refresh: () => void;
 	refreshLocalInstallState?: () => Promise<void>;
 }): AbilityActions {
+	const requestPluginPackageInstall = useSetAtom(requestPluginPackageInstallAtom);
 	const refreshLocal = refreshLocalInstallState ?? (async () => refresh());
 	const [operationById, setOperationById] = useState<ReadonlyMap<string, AbilityOperation>>(
 		() => new Map<string, AbilityOperation>(),
@@ -513,23 +516,10 @@ export function useAbilityActions({
 		[refresh],
 	);
 
+	// 与双击打开、拖入窗口走同一条路：先在舞台上授权，确认后才安装。
 	const importPluginArchive = useCallback(
-		(file: File) => {
-			setImporting(true);
-			setError(null);
-			void file
-				.arrayBuffer()
-				.then((buffer) => window.vetta.plugins.installFromArchive(buffer, { source: "archive" }))
-				.then((plugin) => {
-					setPermissionPromptSlug(plugin.id);
-				})
-				.catch((err: unknown) => setError(errorMessage(err)))
-				.finally(() => {
-					setImporting(false);
-					refresh();
-				});
-		},
-		[refresh],
+		(file: File) => requestPluginPackageInstall([window.vetta.fs.pathForFile(file)]),
+		[requestPluginPackageInstall],
 	);
 
 	const dismissPermissionPrompt = useCallback(() => {

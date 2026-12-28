@@ -28,7 +28,13 @@ vi.mock("../logger.js", () => ({
 }));
 
 import { recordAbilityInstall } from "../abilities/ability-ledger.js";
-import { getPluginsBaseDir, installPluginFromArchive, installPluginFromPath } from "./plugin-catalog.js";
+import {
+	getPluginsBaseDir,
+	installPluginFromArchive,
+	installPluginFromPath,
+	previewPluginPackage,
+	uninstallPlugin,
+} from "./plugin-catalog.js";
 
 const PLUGIN_ID = "install-activation-demo";
 const originalResourcesPath = Object.getOwnPropertyDescriptor(process, "resourcesPath");
@@ -144,5 +150,52 @@ describe("installPluginFromArchive", () => {
 		expect(upgraded.grantedPermissions).toEqual([]);
 		expect(upgraded.declaredCommands).toEqual([]);
 		expect(upgraded.grantedCommandNames).toEqual([]);
+	});
+});
+
+describe("插件包的授权预览", () => {
+	const permissions: PluginManifest["permissions"] = ["agent.skills.control"];
+
+	it("预览只读取插件包，不安装，并给出本地化名称与包内图标", async () => {
+		uninstallPlugin(PLUGIN_ID);
+		const zip = new AdmZip(
+			archive("1.0.0", { name: "%plugin.name%", icon: "icon.svg", permissions, commands: ["demo.run"] }),
+		);
+		zip.addFile("icon.svg", Buffer.from("<svg/>"));
+		zip.addFile("locales/zh.json", Buffer.from(JSON.stringify({ "plugin.name": "示例插件" })));
+		const packagePath = join(testPaths.root, "preview.vettapkg");
+		await writeFile(packagePath, zip.toBuffer());
+
+		const preview = await previewPluginPackage(packagePath);
+
+		expect(preview).toMatchObject({
+			fileName: "preview.vettapkg",
+			id: PLUGIN_ID,
+			version: "1.0.0",
+			permissions,
+			commands: ["demo.run"],
+			locales: { zh: { "plugin.name": "示例插件" } },
+			iconUrl: `data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}`,
+		});
+		expect(preview.blocked).toBeUndefined();
+		expect(preview.installed).toBeUndefined();
+		expect(existsSync(join(getPluginsBaseDir(), PLUGIN_ID))).toBe(false);
+	});
+
+	it("预览之后被换掉的文件不会被安装", async () => {
+		const packagePath = join(testPaths.root, "swapped.vettapkg");
+		await writeFile(packagePath, archive("1.0.0"));
+		const preview = await previewPluginPackage(packagePath);
+		await writeFile(packagePath, archive("1.0.0", { permissions }));
+
+		await expect(installPluginFromPath(packagePath, { expectedSha256: preview.sha256 })).rejects.toThrow();
+		expect(existsSync(join(getPluginsBaseDir(), PLUGIN_ID))).toBe(false);
+	});
+
+	it("接口版本不兼容的插件包在预览时就标为不可安装", async () => {
+		const packagePath = join(testPaths.root, "incompatible.vettapkg");
+		await writeFile(packagePath, archive("1.0.0", { pluginApiVersion: "^99.0.0" }));
+
+		expect((await previewPluginPackage(packagePath)).blocked).toBe("incompatible-api");
 	});
 });

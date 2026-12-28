@@ -216,7 +216,25 @@
 		"contributedMcp": "MCP 服务",
 		"contributedSkills": "技能",
 		"expandList": "展开其余 {{count}} 项",
-		"collapseList": "收起"
+		"collapseList": "收起",
+		"package": {
+			"title": "安装插件",
+			"hint": "确认要授予的权限和可执行命令，点击安装后才会写入并生效。",
+			"replaceHint": "将用 {{next}} 替换已安装的 {{version}}。新增权限默认勾选，已有的授权选择保持不变。",
+			"author": "作者 {{author}}",
+			"install": "安装",
+			"replace": "替换",
+			"installing": "正在安装…",
+			"reading": "正在读取插件包",
+			"readingHint": "读取完成后会列出它需要的权限。",
+			"failedTitle": "无法安装这个插件",
+			"failedHint": "文件可能已损坏，或不是有效的 Vetta 插件包。",
+			"blockedSystem": "它与 Vetta 内置插件的标识相同，不能覆盖内置插件。",
+			"blockedApi": "它需要的插件接口版本与当前 Vetta 不兼容，请更新 Vetta 或向作者索取适配的版本。",
+			"installed": "已安装 {{name}} {{version}}",
+			"installedDisabled": "已安装 {{name}} {{version}}，尚未启用",
+			"replaceTitle": "替换已安装的插件"
+		}
 	},
 	"mcp": {
 		"title": "连接配置",

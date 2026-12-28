@@ -6,10 +6,11 @@ import {
 	PLUGIN_MANAGEMENT_CHANNELS,
 	PLUGIN_MEDIA_CHANNELS,
 	PLUGIN_OCR_CHANNELS,
+	PLUGIN_PACKAGE_OPEN_EVENT,
 } from "../../shared/plugin-ipc.js";
 import { PLUGIN_REMOTE_VIEW_CHANNELS } from "../../shared/plugin-remote-views-ipc.js";
 import type { DesktopApi } from "../api.js";
-import { onIpcEvent } from "./helper.js";
+import { onIpcEvent, onIpcVoidEvent } from "./helper.js";
 
 type SecretsChangedListener = Parameters<DesktopApi["plugins"]["onSecretsChanged"]>[0];
 type SecretsChangedPayload = Parameters<SecretsChangedListener>[0];
@@ -374,6 +375,9 @@ export function createPluginsApi(ipc: IpcRenderer, webUtils: WebUtils): Pick<Des
 				ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.INSTALL_FROM_ARCHIVE, archiveBuffer, options),
 			installFromUrl: (url, options) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.INSTALL_FROM_URL, url, options),
 			installFromPath: (path, options) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.INSTALL_FROM_PATH, path, options),
+			previewPackage: (path) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.PREVIEW_PACKAGE, path),
+			takeOpenedPackages: () => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.TAKE_OPENED_PACKAGES),
+			onPackageOpened: (listener) => onIpcVoidEvent(ipc, PLUGIN_PACKAGE_OPEN_EVENT, listener),
 			uninstall: (id) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.UNINSTALL, id),
 			setEnabled: (id, enabled) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.SET_ENABLED, id, enabled),
 			grantPermissions: (id, permissions) =>
