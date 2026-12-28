@@ -383,6 +383,15 @@ describe("ProjectsPanel session view settings", () => {
 		fireEvent.click(screen.getByRole("menuitem", { name: option }));
 	}
 
+	/** 菜单顶部的分组切换；切换后菜单不收起，用 Esc 关掉。 */
+	function chooseGrouping(option: string): void {
+		fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), { key: "Enter" });
+		fireEvent.click(within(screen.getByRole("group", { name: "Group by" })).getByRole("menuitemradio", { name: option }));
+		const chosen = screen.getByRole("menuitemradio", { name: option });
+		expect(chosen.getAttribute("aria-checked")).toBe("true");
+		fireEvent.keyDown(chosen, { key: "Escape" });
+	}
+
 	function rowTitles(): string[] {
 		return screen.getAllByRole("button", { name: /^(Alpha|Beta)$/ }).map((row) => row.textContent ?? "");
 	}
@@ -392,7 +401,7 @@ describe("ProjectsPanel session view settings", () => {
 		await screen.findByRole("button", { name: "Existing conversation" });
 		expect(screen.getByRole("button", { name: "Projects" })).toBeDefined();
 
-		chooseViewOption("Group by", "Status");
+		chooseGrouping("Status");
 
 		expect(screen.queryByRole("button", { name: "Projects" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "My batch project", expanded: false })).toBeNull();
@@ -407,12 +416,12 @@ describe("ProjectsPanel session view settings", () => {
 		const [sectionMore] = screen.getAllByRole("button", { name: "More" });
 		fireEvent.click(sectionMore as HTMLElement);
 		const sectionMenu = await screen.findByRole("menu");
-		expect(within(sectionMenu).queryByRole("menuitem", { name: "Group by" })).toBeNull();
+		expect(within(sectionMenu).queryByRole("group", { name: "Group by" })).toBeNull();
 		fireEvent.keyDown(sectionMenu, { key: "Escape" });
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
 		// 项目区收起后，漏斗仍在，可以切回按项目分组。
-		chooseViewOption("Group by", "Project");
+		chooseGrouping("Project");
 		expect(await screen.findByRole("button", { name: "Projects" })).toBeDefined();
 		expect(screen.queryByRole("button", { name: /Loaded project session/ })).toBeNull();
 	});
@@ -574,9 +583,9 @@ describe("ProjectsPanel session view settings", () => {
 
 		fireEvent.keyDown(trigger, { key: "Enter" });
 		expect(trigger.getAttribute("aria-expanded")).toBe("true");
-		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Group by" }), { key: "Escape" });
+		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Sort by" }), { key: "Escape" });
 
-		await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Group by" })).toBeNull());
+		await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Sort by" })).toBeNull());
 		expect(trigger.getAttribute("aria-expanded")).toBe("false");
 		expect(document.activeElement).toBe(trigger);
 	});

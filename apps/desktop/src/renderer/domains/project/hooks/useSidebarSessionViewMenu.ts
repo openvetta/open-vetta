@@ -1,5 +1,5 @@
 import { formatShortcut } from "@shared/lib/platform";
-import { type SidebarSessionGrouping, type SidebarSessionSort, sidebarSessionViewAtom } from "@shared/store/atoms";
+import { type SidebarSessionSort, sidebarSessionViewAtom } from "@shared/store/atoms";
 import {
 	moveSection,
 	type SidebarSectionId,
@@ -13,11 +13,6 @@ import { useTranslation } from "react-i18next";
 import { useConversationTagFilterModel } from "./useConversationTagFilterModel";
 import { useSidebarProjectFilterModel } from "./useSidebarProjectFilterModel";
 
-const GROUPINGS = [
-	{ value: "project", labelKey: "sidebar.view.groupByProject" },
-	{ value: "status", labelKey: "sidebar.view.groupByStatus" },
-] as const satisfies readonly { value: SidebarSessionGrouping; labelKey: string }[];
-
 const SORTS = [
 	{ value: "updated", labelKey: "sidebar.view.sortUpdated" },
 	{ value: "created", labelKey: "sidebar.view.sortCreated" },
@@ -30,7 +25,7 @@ const SECTION_LABEL_KEYS = {
 	archived: "sidebar.view.sectionArchived",
 } as const satisfies Record<SidebarSectionId, string>;
 
-/** 侧栏会话的「过滤 / 标签 / 分组方式 / 排序方式 / 展示」菜单，由侧边栏底部的筛选按钮打开。 */
+/** 侧栏会话的「过滤 / 标签 / 排序方式 / 展示」菜单，由侧边栏底部的筛选按钮打开；分组方式是菜单顶部的分段切换，不在这里。 */
 export function useSidebarSessionViewMenu(): ContextMenuNode[] {
 	const { t } = useTranslation("project");
 	const [view, setView] = useAtom(sidebarSessionViewAtom);
@@ -53,21 +48,6 @@ export function useSidebarSessionViewMenu(): ContextMenuNode[] {
 			label: t("sidebar.view.tags"),
 			iconClassName: "icon-[solar--tag-linear]",
 			items: tagFilter.menuItems,
-		},
-		{
-			kind: "submenu",
-			id: "session-grouping",
-			label: t("sidebar.view.grouping"),
-			iconClassName: "icon-[solar--layers-minimalistic-linear]",
-			items: GROUPINGS.map(
-				({ value, labelKey }): ContextMenuNode => ({
-					kind: "item",
-					id: `grouping-${value}`,
-					label: t(labelKey),
-					checked: view.grouping === value,
-					onSelect: () => setView({ grouping: value }),
-				}),
-			),
 		},
 		{
 			kind: "submenu",
