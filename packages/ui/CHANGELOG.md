@@ -6,6 +6,7 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ### Added
 
+- 新增 `./glass-button` 子路径：`GlassButton`，单颗的玻璃按钮，`variant`（`glass` / `flat` / `ghost`）与 `ButtonGroup` 同一套外观；有文字是胶囊，纯图标是 28px 正圆，可带右侧附加图标。只从子路径导出，不进包根入口，插件运行时不提供。
 - 新增 `./floating-panel` 子路径：`FloatingPanel` 与 `FloatingPanelButton`，与 `DropdownMenu` 同一块面（`variant` 取 `glass` / `flat`），由调用方自己定位，用于选区旁的操作条、可拖动的小窗。只从子路径导出，不进包根入口，插件运行时不提供。`DropdownMenu` 外观不变。
 
 ## [0.1.6] — 2026-12-22

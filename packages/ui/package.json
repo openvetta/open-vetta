@@ -52,6 +52,10 @@
 			"types": "./src/floating-panel.tsx",
 			"import": "./src/floating-panel.tsx"
 		},
+		"./glass-button": {
+			"types": "./src/glass-button.tsx",
+			"import": "./src/glass-button.tsx"
+		},
 		"./input": {
 			"types": "./src/input.tsx",
 			"import": "./src/input.tsx"

@@ -552,12 +552,13 @@ textarea:disabled,
 
 /* 玻璃只在 macOS 上画，其余平台按扁平画：Windows / Linux 的窗口底是不透明平涂，没有 macOS 毛玻璃窗口
    那层透明与阴影做过渡，深色下的内高光、投影和背景模糊会显得突兀。组件本身不判断平台，这是应用层的取舍。 */
-:root:not([data-platform="mac"]) [data-slot="button-group"][data-variant="glass"] {
+:root:not([data-platform="mac"]) :is([data-slot="button-group"], [data-slot="glass-button"])[data-variant="glass"] {
 	backdrop-filter: none;
 }
 
 /* 阴影只在深色下清：浅色玻璃本来就不加阴影，调用方自带的阴影（如启动器的浮动按钮组）要留着。 */
-:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="button-group"][data-variant="glass"] {
+:root:not([data-platform="mac"])[data-mode="dark"]
+	:is([data-slot="button-group"], [data-slot="glass-button"])[data-variant="glass"] {
 	box-shadow: none;
 }
 

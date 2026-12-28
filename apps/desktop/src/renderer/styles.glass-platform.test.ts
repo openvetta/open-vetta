@@ -17,6 +17,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 	// 组件自带的 Tailwind 工具类这里没加载，用两条基线代替，确认平台规则真的把它们盖掉了：
 	// 按钮组的半透明底，和气泡细边在深色下的 dark:hidden。
 	const baseline = `[data-slot="button-group"] { background-color: rgb(1, 2, 3); }
+		[data-slot="glass-button"] { background-color: rgb(1, 2, 3); box-shadow: 0 1px 2px rgb(9, 9, 9); }
 		[data-slot="bubble-hairline"] { display: none; }
 		[data-slot="bubble-hairline"] > path { stroke: rgb(0, 0, 0); }
 		[data-slot="splash-panel"] { background-color: rgb(4, 5, 6); }
@@ -33,6 +34,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 			<svg data-slot="bubble-hairline"><clipPath><path></path></clipPath><path data-testid="hairline-stroke"></path></svg>
 		</div>
 		<div data-slot="button-group" data-variant="glass"></div>
+		<button data-slot="glass-button" data-variant="glass"></button>
 		<div data-slot="splash-overlay"><div data-slot="splash-panel"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-splash-floating="" data-testid="splash-floating"></div>
 		<div data-slot="dropdown-menu-content" data-variant="glass"></div>
@@ -87,6 +89,9 @@ describe("glass is only drawn on macOS", () => {
 		it(`button group on ${platform} drops blur and dark shadow`, () => {
 			const root = mount(platform, "tooltip");
 			expect(computed(root, "button-group").boxShadow).toBe("none");
+			// 玻璃按钮同理，但半透明底要留着。
+			expect(computed(root, "glass-button").boxShadow).toBe("none");
+			expect(computed(root, "glass-button").backgroundColor).toBe("rgb(1, 2, 3)");
 		});
 
 		it(`splash panel and its floating buttons on ${platform} use a solid popover fill, the overlay stays blurred`, () => {
@@ -153,6 +158,7 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "bubble-shadow").display).not.toBe("none");
 		expect(computed(root, "bubble-sheen").display).not.toBe("none");
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");
+		expect(computed(root, "glass-button").boxShadow).not.toBe("none");
 		expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
 		const settingsAction = root.querySelector<HTMLElement>('[data-testid="settings-action"]');
 		expect(settingsAction && getComputedStyle(settingsAction).backgroundColor).toBe("rgb(1, 2, 3)");
