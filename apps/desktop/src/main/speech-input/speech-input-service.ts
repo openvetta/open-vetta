@@ -139,9 +139,9 @@ export class SpeechInputService {
 
 	async start(): Promise<{ sessionId: string }> {
 		if (this.activeSessionId) return { sessionId: this.activeSessionId };
-		this.clearIdleTimer();
 		const status = await this.modelManager.getStatus();
 		if (status.phase !== "ready") throw new Error("Speech recognition model is not ready");
+		this.clearIdleTimer();
 
 		this.publishTransient("loading");
 		try {
@@ -156,6 +156,7 @@ export class SpeechInputService {
 		} catch (error) {
 			this.activeSessionId = null;
 			this.publishTransient("error", "recognizer-start-failed");
+			this.scheduleIdleShutdown();
 			throw error;
 		}
 	}
@@ -214,8 +215,13 @@ export class SpeechInputService {
 		child.on("spawn", () => {
 			if (this.hostDiagnostic) this.hostDiagnostic.phase = "spawned";
 		});
-		child.on("message", (message) => this.handleHostMessage(message));
-		child.on("exit", (code) => this.handleHostExit(code));
+		// 被回收的宿主稍后才真正退出，那时可能已有新宿主在用；只认当前宿主的事件。
+		child.on("message", (message) => {
+			if (this.child === child) this.handleHostMessage(message);
+		});
+		child.on("exit", (code) => {
+			if (this.child === child) this.handleHostExit(code);
+		});
 		const waiter = createDeferred();
 		this.initializeWaiter = waiter;
 
