@@ -24,7 +24,7 @@ export interface GlassButtonProps extends React.ComponentProps<"button"> {
 }
 
 /**
- * 单颗的玻璃按钮，外观同 `ButtonGroup`。几个操作要连成一组时用 `ButtonGroup`，彼此独立时用它。
+ * 单颗的玻璃按钮，外观同 `ButtonGroup`，只是浅色下底色更深一档。几个操作要连成一组时用 `ButtonGroup`，彼此独立时用它。
  * 有文字（`children`）时是胶囊，放不下就截断；只有图标时是 28px 正圆，须配 `title` 或 `aria-label`。
  * 菜单打开时（Radix 触发器的 `data-state="open"`）自动加深底色。
  */
@@ -48,9 +48,11 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
 				"text-foreground transition-colors outline-none select-none active:translate-y-px",
 				"focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-40",
 				glassSurfaceClass(variant, blur),
-				"hover:bg-foreground/[0.1] dark:hover:bg-white/[0.13]",
-				"data-[active]:bg-foreground/[0.12] dark:data-[active]:bg-white/[0.16]",
-				"data-[state=open]:bg-foreground/[0.12] dark:data-[state=open]:bg-white/[0.16]",
+				// 浅色比按钮组深一档：它常贴在灰色侧边栏上，用按钮组的 6% 几乎看不出形状。
+				variant !== "ghost" && "bg-foreground/[0.11]",
+				"hover:bg-foreground/[0.15] dark:hover:bg-white/[0.13]",
+				"data-[active]:bg-foreground/[0.18] dark:data-[active]:bg-white/[0.16]",
+				"data-[state=open]:bg-foreground/[0.18] dark:data-[state=open]:bg-white/[0.16]",
 				hasLabel ? "px-3" : "w-7",
 				className,
 			)}

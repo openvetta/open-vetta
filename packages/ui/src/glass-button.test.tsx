@@ -41,7 +41,7 @@ test("variants follow ButtonGroup: glass has the rim, flat only the fill, ghost 
 		</>,
 	);
 	const look = (button?: HTMLButtonElement) => ({
-		fill: button?.classList.contains("bg-foreground/[0.06]"),
+		fill: button?.classList.contains("bg-foreground/[0.11]"),
 		rim: button?.className.includes("dark:shadow-[inset"),
 		blur: button?.classList.contains("backdrop-blur-md"),
 	});
