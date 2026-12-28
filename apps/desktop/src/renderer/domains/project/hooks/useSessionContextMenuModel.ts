@@ -7,6 +7,7 @@ import {
 	conversationTagEditorAtom,
 	conversationTagsAtom,
 	defaultConversationCwdAtom,
+	manageSessionsProjectAtom,
 	pinnedSessionPathsAtom,
 	projectsAtom,
 	renamingSessionPathAtom,
@@ -47,6 +48,7 @@ export function useSessionContextMenuModel(
 	const sessionsMap = useAtomValue(sessionsMapAtom);
 	const projects = useAtomValue(projectsAtom);
 	const handoff = useSessionHandoff();
+	const setManageSessionsProject = useSetAtom(manageSessionsProjectAtom);
 	const archived = archivedSessionPaths.has(session.path);
 	const pinned = pinnedSessionPaths.has(session.path);
 	// 只有能续写的普通会话才能作为自动化的绑定会话；团队会话由团队编排，不接受外部投递。
@@ -153,15 +155,34 @@ export function useSessionContextMenuModel(
 		];
 	}, [canTag, onClose, openTagEditor, session.path, t, tags]);
 
-	// 本机项目下的普通会话可以在项目目录与 worktree 之间搬（#165）：运行目录就是项目目录的，搬到新 worktree；
-	// 列在项目下、却在别处运行的（worktree 里），搬回项目目录。
-	const handoffItem = useMemo<ContextMenuNode | undefined>(() => {
-		if (!allowMutations) return undefined;
+	/** 会话列在哪个项目下；不属于项目的对话没有。按列表归属找，在 worktree 里运行的会话也能找到它的项目。 */
+	const project = useMemo(() => {
 		const projectCwd = [...sessionsMap].find(([, sessions]) =>
 			sessions.some((item) => item.path === session.path),
 		)?.[0];
-		const project = projects.find((item) => item.cwd === projectCwd);
-		if (!projectCwd || !project || project.isDefault || isSshProjectUri(projectCwd)) return undefined;
+		const owner = projects.find((item) => item.cwd === projectCwd);
+		return owner?.isDefault ? undefined : owner;
+	}, [projects, session.path, sessionsMap]);
+
+	const manageItem = useMemo<ContextMenuNode | undefined>(() => {
+		if (!project) return undefined;
+		return {
+			kind: "item",
+			id: "manage-project-sessions",
+			label: t("contextMenu.manageProjectSessions"),
+			iconClassName: "icon-[solar--checklist-minimalistic-linear]",
+			onSelect: () => {
+				onClose();
+				setManageSessionsProject(project);
+			},
+		};
+	}, [onClose, project, setManageSessionsProject, t]);
+
+	// 本机项目下的普通会话可以在项目目录与 worktree 之间搬（#165）：运行目录就是项目目录的，搬到新 worktree；
+	// 列在项目下、却在别处运行的（worktree 里），搬回项目目录。
+	const handoffItem = useMemo<ContextMenuNode | undefined>(() => {
+		if (!allowMutations || !project || isSshProjectUri(project.cwd)) return undefined;
+		const projectCwd = project.cwd;
 		const target = { path: session.path, cwd: session.cwd };
 		return session.cwd === projectCwd
 			? {
@@ -184,16 +205,17 @@ export function useSessionContextMenuModel(
 						void handoff.toProject(target, projectCwd);
 					},
 				};
-	}, [allowMutations, handoff, onClose, projects, session, sessionsMap, t]);
+	}, [allowMutations, handoff, onClose, project, session, t]);
 
 	const extraItems = useMemo<readonly ContextMenuNode[] | undefined>(() => {
 		const items = [
 			...(tagItems ?? []),
 			...(automationItem ? [automationItem] : []),
 			...(handoffItem ? [handoffItem] : []),
+			...(manageItem ? [manageItem] : []),
 		];
 		return items.length > 0 ? items : undefined;
-	}, [automationItem, handoffItem, tagItems]);
+	}, [automationItem, handoffItem, manageItem, tagItems]);
 
 	return {
 		archived,

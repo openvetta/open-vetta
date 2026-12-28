@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { confirmDialogAtom, projectsAtom, type SessionInfo, sessionsMapAtom } from "@shared/store/atoms";
+import { confirmDialogAtom, manageSessionsProjectAtom, projectsAtom, type SessionInfo, sessionsMapAtom } from "@shared/store/atoms";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSessionContextMenuModel } from "./useSessionContextMenuModel";
@@ -64,5 +64,25 @@ describe("moving a session from the sidebar menu", () => {
 
 	it("offers nothing for conversations outside a project", () => {
 		expect(menuFor(session("/s/chat.jsonl", `${CONVERSATIONS}/0f1e2d3c-0000-4000-8000-000000000000`))).toEqual([]);
+	});
+});
+
+describe("managing the project a session belongs to", () => {
+	const manageItemFor = (target: SessionInfo) => {
+		const { result } = renderHook(() => useSessionContextMenuModel(target, true, false, vi.fn(), vi.fn()));
+		return result.current.extraItems?.find((item) => item.id === "manage-project-sessions");
+	};
+
+	it("opens the project's session manager, also for a session running in a worktree", () => {
+		store.set(manageSessionsProjectAtom, null);
+		const item = manageItemFor(session("/s/there.jsonl", WORKTREE));
+		act(() => {
+			if (item?.kind === "item") item.onSelect();
+		});
+		expect(store.get(manageSessionsProjectAtom)?.cwd).toBe(PROJECT);
+	});
+
+	it("is not offered for conversations outside a project", () => {
+		expect(manageItemFor(session("/s/chat.jsonl", CONVERSATIONS))).toBeUndefined();
 	});
 });
