@@ -1538,6 +1538,31 @@ describe("DesktopRemoteMirror", () => {
 		mirror.stop();
 	});
 
+	it("tells the phone that a turn started on the desktop ended, then lets the session go", async () => {
+		const { mirror, request, runtime, emitted } = harness();
+		await mirror.start();
+		await request("session.list");
+		runtime.setRunning(PROJECT_PATH, "rt-work", true);
+		await flush();
+		runtime.emit("rt-work", { type: "session.lifecycle", phase: "agent_start" } as never);
+		runtime.emit("rt-work", { channel: "assistant", type: "text_delta", contentIndex: 0, delta: "好" } as never);
+		runtime.emit("rt-work", { channel: "assistant", type: "text_delta", contentIndex: 0, delta: "了" } as never);
+		// RuntimeHost says the session no longer runs before it hands out `agent_end`.
+		runtime.setRunning(PROJECT_PATH, "rt-work", false);
+		runtime.emit("rt-work", { type: "session.lifecycle", phase: "agent_end" } as never);
+		await flush();
+
+		const sent = emitted.filter((event) => event.name !== "session.list").map((event) => event.payload);
+		expect(sent).toContainEqual({ kind: "assistant_delta", text: "了" });
+		expect(sent.at(-1)).toEqual({ status: "completed" });
+
+		emitted.length = 0;
+		runtime.emit("rt-work", { channel: "assistant", type: "text_delta", contentIndex: 0, delta: "late" } as never);
+		await flush();
+		expect(emitted.filter((event) => event.name === "session.message")).toEqual([]);
+		mirror.stop();
+	});
+
 	it("stops cleanly and no longer reacts to runtime events", async () => {
 		const { mirror, request, runtime, emitted } = harness();
 		await mirror.start();
