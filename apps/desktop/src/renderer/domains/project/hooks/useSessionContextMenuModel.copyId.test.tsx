@@ -66,10 +66,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function copyFrom(target: SessionInfo) {
-	const onClose = vi.fn();
+	let open = true;
+	const onClose = () => {
+		open = false;
+	};
 	const { result } = renderHook(() => useSessionContextMenuModel(target, true, false, onClose, vi.fn()));
 	await act(async () => result.current.onCopySessionId?.());
-	expect(onClose).toHaveBeenCalledOnce();
+	expect(open).toBe(false);
 	return {
 		label: result.current.labels.copySessionId,
 		copied: writeText.mock.calls[0]?.[0],

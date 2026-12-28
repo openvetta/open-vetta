@@ -200,7 +200,7 @@ describe("SessionContextMenuView", () => {
 	});
 
 	it.each([false, true])("offers copying the session id (archived: %s)", (archived) => {
-		const onCopySessionId = vi.fn();
+		const copied: string[] = [];
 		render(
 			<SessionContextMenuView
 				archived={archived}
@@ -214,7 +214,7 @@ describe("SessionContextMenuView", () => {
 					delete: "Delete",
 				}}
 				onClose={vi.fn()}
-				onCopySessionId={onCopySessionId}
+				onCopySessionId={() => copied.push("conv-1")}
 				onDelete={vi.fn()}
 				onOpenInFolder={vi.fn()}
 				onRename={vi.fn()}
@@ -225,6 +225,6 @@ describe("SessionContextMenuView", () => {
 		);
 
 		fireEvent.click(screen.getByRole("menuitem", { name: "Copy conversation ID" }));
-		expect(onCopySessionId).toHaveBeenCalledOnce();
+		expect(copied).toEqual(["conv-1"]);
 	});
 });
