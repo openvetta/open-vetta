@@ -120,6 +120,15 @@ describe("reorderNavKeys", () => {
 		expect(next.pinned).toEqual([NEW_SESSION_NAV_KEY, "/abilities", "/automation", "/knowledge"]);
 	});
 
+	it("往下移时正好落在目标之前，不多越过一项", () => {
+		const next = reorderNavKeys(base, "pinned", "/automation", "/abilities");
+		expect(next.pinned).toEqual([NEW_SESSION_NAV_KEY, "/knowledge", "/automation", "/abilities"]);
+	});
+
+	it("落点就是原位时原样返回", () => {
+		expect(reorderNavKeys(base, "pinned", "/automation", "/knowledge")).toBe(base);
+	});
+
 	it("拖到新会话位置时落到其后，新会话仍锁首位", () => {
 		const next = reorderNavKeys(base, "pinned", "/knowledge", NEW_SESSION_NAV_KEY);
 		expect(next.pinned[0]).toBe(NEW_SESSION_NAV_KEY);

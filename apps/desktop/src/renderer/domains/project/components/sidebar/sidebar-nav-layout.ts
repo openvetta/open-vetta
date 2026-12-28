@@ -136,35 +136,27 @@ export function unpinNavKey(resolved: ResolvedSidebarNavLayout, key: string): Re
 	return { pinned: withoutKey(resolved.pinned, key), more: [key, ...resolved.more] };
 }
 
-function moveWithin(keys: readonly string[], fromIndex: number, toIndex: number): string[] {
-	const next = [...keys];
-	const [moved] = next.splice(fromIndex, 1);
-	next.splice(toIndex, 0, moved);
-	return next;
-}
-
 /**
- * 在某一区内重排。`toKey` 为 null 表示移到该区末尾。跨区拖拽请用
+ * 在某一区内重排：落在 `beforeKey` 之前，null 表示移到该区末尾。跨区拖拽请用
  * {@link moveNavKeyToRegion}，它会顺带处理容量与「新会话」锁位。
  */
 export function reorderNavKeys(
 	resolved: ResolvedSidebarNavLayout,
 	region: "pinned" | "more",
-	fromKey: string,
-	toKey: string | null,
+	key: string,
+	beforeKey: string | null,
 ): ResolvedSidebarNavLayout {
 	const keys = region === "pinned" ? resolved.pinned : resolved.more;
-	const fromIndex = keys.indexOf(fromKey);
-	if (fromIndex < 0) return resolved;
-	if (LOCKED_NAV_KEYS.includes(fromKey)) return resolved;
-	let toIndex = toKey === null ? keys.length - 1 : keys.indexOf(toKey);
-	if (toIndex < 0 || toIndex === fromIndex) return resolved;
-	// 「新会话」锁死首位：任何想插到它前面的拖拽都落到它后面。
-	if (region === "pinned" && toIndex === 0) toIndex = 1;
-	// 「更多选项」锁死收纳区末位：任何想落到它之后的拖拽都停在它之前。
-	if (region === "more") toIndex = Math.min(toIndex, moreCapacity(keys) - 1);
-	if (toIndex === fromIndex) return resolved;
-	const next = moveWithin(keys, fromIndex, toIndex);
+	const fromIndex = keys.indexOf(key);
+	if (fromIndex < 0 || key === beforeKey || LOCKED_NAV_KEYS.includes(key)) return resolved;
+	// 落点按「拿走自己之后」的列表算，否则往下移会多越过一项。
+	const next = withoutKey(keys, key);
+	const insertAt = beforeKey === null ? next.length : next.indexOf(beforeKey);
+	if (insertAt < 0) return resolved;
+	// 「新会话」锁死置顶区首位，「更多选项」锁死收纳区末位，落点夹在它们中间。
+	const index = region === "pinned" ? Math.max(1, insertAt) : Math.min(insertAt, moreCapacity(next));
+	if (index === fromIndex) return resolved;
+	next.splice(index, 0, key);
 	return region === "pinned" ? { ...resolved, pinned: next } : { ...resolved, more: next };
 }
 
