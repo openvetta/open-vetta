@@ -1,8 +1,8 @@
 import { useShortcutBindings } from "@shared/hooks/useShortcutBinding";
 import { getEffectiveShortcut } from "@shared/lib/shortcuts";
-import { cn } from "@shared/lib/utils";
 import { MAIN_SPACE, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
 import { useNavigate } from "@tanstack/react-router";
+import { ScrollFade } from "@vetta-org/theme-ui/shared";
 import { VettaKbd } from "@vetta-org/theme-ui/shared/VettaKbd";
 import { RunningPulseDot } from "@vetta-org/theme-ui/sidebar/RunningPulseDot";
 import { SessionStatusIcon } from "@vetta-org/theme-ui/sidebar/SessionStatusIcon";
@@ -22,10 +22,11 @@ import { useTranslation } from "react-i18next";
 import { useSpaceNavigation } from "../../hooks/useSpaceNavigation";
 import { spaceActivityAtom } from "../../store/space-activity-atom";
 
-/** 高亮行铺主题色，行内的快捷键和状态图标跟着变成反白。 */
-const ROW_CLASS =
-	"group/space min-h-8 gap-2.5 data-highlighted:bg-primary data-highlighted:text-primary-foreground dark:data-highlighted:bg-primary";
-const ROW_HINT_CLASS = "text-muted-foreground group-data-highlighted/space:text-primary-foreground/75";
+/** 菜单打开时把当前空间滚到列表中间，排在后面的也能一眼看到。 */
+function revealSelected(list: HTMLDivElement | null): void {
+	const row = list?.querySelector<HTMLElement>('[role="menuitemradio"][data-state="checked"]');
+	if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+}
 
 /** 一个工作空间在切换列表里的展示数据。 */
 interface SpaceListItem {
@@ -89,44 +90,49 @@ export function SpaceSwitcher(): JSX.Element {
 					</GlassButton>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="top" align="center" className="w-max min-w-44 max-w-64">
+					{/* 只滚动列表，新建与设置始终可见；不显示滚动条，靠上下边缘渐隐提示还有更多。 */}
 					<DropdownMenuRadioGroup value={current.id} onValueChange={(id) => void switchSpace(id)}>
-						{items.map((space, index) => {
-							// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。
-							const status = statusOf(activity.get(space.id));
-							const shortcut = index < 9 ? getEffectiveShortcut(`switch-space-${index + 1}`, bindings) : "";
-							return (
-								<DropdownMenuRadioItem
-									key={space.id}
-									value={space.id}
-									indicatorSide="start"
-									className={ROW_CLASS}
-									aria-label={withStatus(space.name, activity.get(space.id))}
-									aria-keyshortcuts={shortcut || undefined}
-								>
-									<span className="min-w-0 flex-1 truncate">{space.name}</span>
-									{status === "idle" ? null : (
-										<span className="flex shrink-0 group-data-highlighted/space:[&>span]:text-primary-foreground">
+						<ScrollFade
+							edges="both"
+							onScrollRef={revealSelected}
+							className="relative max-h-[min(272px,50vh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+						>
+							{items.map((space, index) => {
+								// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。
+								const status = statusOf(activity.get(space.id));
+								const shortcut = index < 9 ? getEffectiveShortcut(`switch-space-${index + 1}`, bindings) : "";
+								return (
+									<DropdownMenuRadioItem
+										key={space.id}
+										value={space.id}
+										indicatorSide="start"
+										className="min-h-8 gap-2.5"
+										aria-label={withStatus(space.name, activity.get(space.id))}
+										aria-keyshortcuts={shortcut || undefined}
+									>
+										<span className="min-w-0 flex-1 truncate">{space.name}</span>
+										{status === "idle" ? null : (
 											<SessionStatusIcon
 												active={false}
 												running={status === "running"}
 												scheduled={false}
 												waiting={status === "waiting"}
 											/>
-										</span>
-									)}
-									{shortcut ? <VettaKbd keys={shortcut} variant="plain" className={ROW_HINT_CLASS} /> : null}
-								</DropdownMenuRadioItem>
-							);
-						})}
+										)}
+										{shortcut ? <VettaKbd keys={shortcut} variant="plain" className="text-muted-foreground" /> : null}
+									</DropdownMenuRadioItem>
+								);
+							})}
+						</ScrollFade>
 					</DropdownMenuRadioGroup>
 					<DropdownMenuSeparator />
 					{/* 图标与上面的选中标记同列，文字才能对齐。 */}
-					<DropdownMenuItem className={cn(ROW_CLASS, "gap-1.5")} onSelect={() => editSpace({})}>
+					<DropdownMenuItem className="min-h-8 gap-1.5" onSelect={() => editSpace({})}>
 						<span aria-hidden="true" className="icon-[solar--add-circle-linear] -ml-0.5 size-4 shrink-0" />
 						{t("spaces.new")}
 					</DropdownMenuItem>
 					<DropdownMenuItem
-						className={cn(ROW_CLASS, "gap-1.5")}
+						className="min-h-8 gap-1.5"
 						onSelect={() => void navigate({ to: "/settings/$tab", params: { tab: "spaces" } })}
 					>
 						<span aria-hidden="true" className="icon-[solar--settings-linear] -ml-0.5 size-4 shrink-0" />
