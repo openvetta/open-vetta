@@ -77,6 +77,10 @@
 		"menuCancelAlwaysOnTop": "Stop keeping on top",
 		"menuClose": "Close pet"
 	},
+	"pluginPackage": {
+		"exportTitle": "Share Plugin",
+		"fileType": "Vetta Plugin Package"
+	},
 	"providerGateway": {
 		"confirmTitle": "Route Model Requests",
 		"confirmMessage": "Let “{{pluginName}}” handle model requests to “{{providerName}}”?",

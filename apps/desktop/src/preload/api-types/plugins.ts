@@ -321,6 +321,11 @@ export interface PluginPackagePreview {
 	};
 }
 
+export interface PluginPackageExportResult {
+	/** Absent when the user cancelled the save dialog. */
+	path?: string;
+}
+
 export interface PluginSetupInput {
 	enabled: boolean;
 	grantedPermissions: PluginPermission[];
@@ -897,6 +902,8 @@ export interface DesktopPluginsApi {
 	takeOpenedPackages(): Promise<string[]>;
 	/** Fired when {@link takeOpenedPackages} has something new. */
 	onPackageOpened(listener: () => void): () => void;
+	/** Save an installed plugin as a `.vettapkg` file, asking the user where to put it. */
+	exportPackage(id: string): Promise<PluginPackageExportResult>;
 	uninstall(id: string): Promise<void>;
 	setEnabled(id: string, enabled: boolean): Promise<void>;
 	grantPermissions(id: string, permissions: PluginPermission[]): Promise<InstalledPlugin>;

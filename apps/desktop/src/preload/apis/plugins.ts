@@ -378,6 +378,7 @@ export function createPluginsApi(ipc: IpcRenderer, webUtils: WebUtils): Pick<Des
 			previewPackage: (path) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.PREVIEW_PACKAGE, path),
 			takeOpenedPackages: () => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.TAKE_OPENED_PACKAGES),
 			onPackageOpened: (listener) => onIpcVoidEvent(ipc, PLUGIN_PACKAGE_OPEN_EVENT, listener),
+			exportPackage: (id) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.EXPORT_PACKAGE, id),
 			uninstall: (id) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.UNINSTALL, id),
 			setEnabled: (id, enabled) => ipc.invoke(PLUGIN_MANAGEMENT_CHANNELS.SET_ENABLED, id, enabled),
 			grantPermissions: (id, permissions) =>

@@ -262,6 +262,8 @@ export interface AbilitiesModel {
 	uninstallBundleMembers: (members: AbilityItem[]) => void;
 	importSkillArchive: (file: File) => void;
 	importPluginArchive: (file: File) => void;
+	/** 把「个人」里的插件导出成 `.vettapkg` 发给别人；`name` 是界面上显示的名字。 */
+	sharePlugin: (item: PluginAbility, name: string) => Promise<void>;
 	addMarketplaceSource: (input: AddMarketplaceSourceInput) => Promise<void>;
 	updateMarketplaceSource: (id: string, input: UpdateMarketplaceSourceInput) => Promise<void>;
 	removeMarketplaceSource: (id: string) => Promise<void>;

@@ -29,12 +29,14 @@ vi.mock("../logger.js", () => ({
 
 import { recordAbilityInstall } from "../abilities/ability-ledger.js";
 import {
+	getInstalledPluginPackage,
 	getPluginsBaseDir,
 	installPluginFromArchive,
 	installPluginFromPath,
 	previewPluginPackage,
 	uninstallPlugin,
 } from "./plugin-catalog.js";
+import { writePluginPackage } from "./plugin-package-export.js";
 
 const PLUGIN_ID = "install-activation-demo";
 const originalResourcesPath = Object.getOwnPropertyDescriptor(process, "resourcesPath");
@@ -153,7 +155,7 @@ describe("installPluginFromArchive", () => {
 	});
 });
 
-describe("插件包的授权预览", () => {
+describe("插件包的授权预览与分享", () => {
 	const permissions: PluginManifest["permissions"] = ["agent.skills.control"];
 
 	it("预览只读取插件包，不安装，并给出本地化名称与包内图标", async () => {
@@ -197,5 +199,45 @@ describe("插件包的授权预览", () => {
 		await writeFile(packagePath, archive("1.0.0", { pluginApiVersion: "^99.0.0" }));
 
 		expect((await previewPluginPackage(packagePath)).blocked).toBe("incompatible-api");
+	});
+
+	it("分享出的插件包可以在卸载后重新装上，内容不变且不带授权", async () => {
+		await installPluginFromArchive(archive("1.1.0", { permissions }), {
+			source: "archive",
+			enable: true,
+			grantedPermissions: permissions,
+		});
+		const { sourceDir, version } = getInstalledPluginPackage(PLUGIN_ID);
+		expect(version).toBe("1.1.0");
+		await writeFile(join(sourceDir, ".DS_Store"), "noise");
+		const targetPath = join(testPaths.root, "shared.vettapkg");
+		await writePluginPackage({ pluginId: PLUGIN_ID, sourceDir, targetPath });
+		expect(new AdmZip(targetPath).getEntries().map((entry) => entry.entryName)).toEqual([
+			"dist/mf-manifest.json",
+			"plugin.json",
+		]);
+		expect((await previewPluginPackage(targetPath)).installed).toMatchObject({
+			version: "1.1.0",
+			enabled: true,
+			grantedPermissions: permissions,
+		});
+
+		uninstallPlugin(PLUGIN_ID);
+		const reinstalled = await installPluginFromPath(targetPath);
+
+		expect(activeEntryFile(reinstalled)).toContain("1.1.0");
+		expect(reinstalled.enabled).toBe(false);
+		expect(reinstalled.grantedPermissions).toEqual([]);
+	});
+
+	it("导出失败时保留原来的同名文件", async () => {
+		const { sourceDir } = getInstalledPluginPackage(PLUGIN_ID);
+		const targetPath = join(testPaths.root, "existing.vettapkg");
+		await writeFile(targetPath, "previous");
+		await rm(join(sourceDir, "dist"), { recursive: true });
+
+		await expect(writePluginPackage({ pluginId: PLUGIN_ID, sourceDir, targetPath })).rejects.toThrow("missing");
+
+		expect(readFileSync(targetPath, "utf-8")).toBe("previous");
 	});
 });

@@ -324,6 +324,21 @@ export async function previewPluginPackage(filePath: string): Promise<PluginPack
 	}
 }
 
+/**
+ * The installed package behind a user plugin. Read from the registry rather than `listPlugins()`:
+ * a dev-linked plugin reports its project directory there, which is not a package.
+ */
+export function getInstalledPluginPackage(id: string): { version: string; sourceDir: string } {
+	validatePluginId(id);
+	if (isSystemPluginId(id)) throw new Error(`Cannot export a system plugin: ${id}`);
+	const plugin = pluginRegistry.read()[id];
+	if (!plugin) throw new Error(`Plugin not found: ${id}`);
+	return {
+		version: plugin.activeVersion,
+		sourceDir: computePluginRootPath(id, plugin.source, plugin.activeVersion),
+	};
+}
+
 export function uninstallPlugin(id: string): void {
 	validatePluginId(id);
 	if (isSystemPluginId(id)) throw new Error(`Cannot uninstall a system plugin: ${id}`);

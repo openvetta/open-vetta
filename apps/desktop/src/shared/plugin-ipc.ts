@@ -16,6 +16,7 @@ export const PLUGIN_MANAGEMENT_CHANNELS = {
 	RELOAD: "vetta:plugins:reload",
 	PREVIEW_PACKAGE: "vetta:plugins:preview-package",
 	TAKE_OPENED_PACKAGES: "vetta:plugins:take-opened-packages",
+	EXPORT_PACKAGE: "vetta:plugins:export-package",
 	DEV_WATCH_START: "vetta:plugins:dev-watch-start",
 	DEV_WATCH_STOP: "vetta:plugins:dev-watch-stop",
 } as const;

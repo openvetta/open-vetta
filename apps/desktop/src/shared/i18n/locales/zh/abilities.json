@@ -94,7 +94,8 @@
 		"refresh": "刷新",
 		"loadMore": "加载更多（剩余 {{remaining}} 项）",
 		"reload": "重载",
-		"cancel": "取消"
+		"cancel": "取消",
+		"share": "分享"
 	},
 	"add": {
 		"trigger": "添加能力",
@@ -125,7 +126,8 @@
 		"installSourceConflict": "同一能力标识已由其它来源安装，不会自动覆盖。请在详情页确认来源。",
 		"membersUnavailable": "以下成员暂不可用，未能安装：{{names}}",
 		"partial": "部分能力暂时无法加载：{{error}}",
-		"openMarketplaceSyncFailed": "开源能力同步失败，已保留上次可用内容"
+		"openMarketplaceSyncFailed": "开源能力同步失败，已保留上次可用内容",
+		"shareFailed": "导出 {{name}} 失败：{{error}}"
 	},
 	"message": {
 		"installed": "已安装 {{name}}",
@@ -135,7 +137,9 @@
 		"uninstalledCount": "已移除 {{count}} 项能力",
 		"imported": "已导入 {{name}}",
 		"updatedAndReloaded": "已更新并重载 {{name}} {{version}}",
-		"reloaded": "已重载 {{name}} {{version}}"
+		"reloaded": "已重载 {{name}} {{version}}",
+		"shared": "已将 {{name}} 导出为插件包，发给别人即可安装",
+		"sharedReveal": "在文件夹中显示"
 	},
 	"detail": {
 		"noContent": "暂无更多介绍。添加后即可在对话中使用该能力。",

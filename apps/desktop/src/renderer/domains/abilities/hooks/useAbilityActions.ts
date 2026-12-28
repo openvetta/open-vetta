@@ -5,6 +5,7 @@
 import type { McpServerConfigData, OpenMarketplaceMcpRuntimeProgress, PluginPermission } from "@preload/api";
 import { i18n } from "@shared/i18n";
 import type { MarketAbility } from "@shared/lib/api";
+import { ipcErrorMessage } from "@shared/lib/ipc-error";
 import { requestPluginPackageInstallAtom } from "@shared/store/plugin-package-install-atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import { useSetAtom } from "jotai";
@@ -67,6 +68,8 @@ export interface AbilityActions {
 	uninstallMembers: (members: AbilityItem[]) => void;
 	importSkillArchive: (file: File) => void;
 	importPluginArchive: (file: File) => void;
+	/** 把已装插件导出成 `.vettapkg`；`name` 是界面上显示的名字。 */
+	sharePlugin: (item: PluginAbility, name: string) => Promise<void>;
 	importing: boolean;
 	/** 刚装好、待提示配置权限的插件 slug；用完由 dismissPermissionPrompt 清空。 */
 	permissionPromptSlug: string | null;
@@ -522,6 +525,26 @@ export function useAbilityActions({
 		[requestPluginPackageInstall],
 	);
 
+	const sharePlugin = useCallback(async (item: PluginAbility, name: string): Promise<void> => {
+		try {
+			const { path } = await window.vetta.plugins.exportPackage(item.slug);
+			if (!path) return;
+			showToast({
+				variant: "success",
+				message: i18n.t("abilities:message.shared", { name }),
+				action: {
+					label: i18n.t("abilities:message.sharedReveal"),
+					onClick: () => void window.vetta.shell.showItemInFolder(path),
+				},
+			});
+		} catch (reason) {
+			showToast({
+				variant: "error",
+				message: i18n.t("abilities:error.shareFailed", { name, error: ipcErrorMessage(reason) }),
+			});
+		}
+	}, []);
+
 	const dismissPermissionPrompt = useCallback(() => {
 		setPermissionPromptSlug(null);
 		setPendingPluginSetup(null);
@@ -546,6 +569,7 @@ export function useAbilityActions({
 		uninstallMembers,
 		importSkillArchive,
 		importPluginArchive,
+		sharePlugin,
 		importing,
 		permissionPromptSlug,
 		pendingPluginSetup,

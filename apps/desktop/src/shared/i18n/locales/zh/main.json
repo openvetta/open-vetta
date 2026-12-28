@@ -77,6 +77,10 @@
 		"menuCancelAlwaysOnTop": "取消置顶",
 		"menuClose": "关闭桌宠"
 	},
+	"pluginPackage": {
+		"exportTitle": "分享插件",
+		"fileType": "Vetta 插件包"
+	},
 	"providerGateway": {
 		"confirmTitle": "转接模型请求",
 		"confirmMessage": "让「{{pluginName}}」接管「{{providerName}}」的模型请求？",
