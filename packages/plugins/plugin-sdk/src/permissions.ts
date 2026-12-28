@@ -21,6 +21,7 @@ export const PLUGIN_PERMISSIONS = [
 	"ui.file-explorer.toolbar",
 	"workspace.read",
 	"projects.read",
+	"schedule.register",
 	"agent.session.read",
 	"agent.session.metrics",
 	"agent.session.write",

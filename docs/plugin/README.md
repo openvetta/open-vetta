@@ -29,6 +29,7 @@
 | [ai.md](./ai.md) | 调用用户已配置的文本模型，模型列表、完成请求与凭据边界 |
 | [browser.md](./browser.md) | 宿主管理的浏览器 session、持久 profile、多账号隔离、域名范围与类型化动作 |
 | [projects-and-spaces.md](./projects-and-spaces.md) | **项目与工作空间**：两者的区别、列出与订阅、目录属于哪个项目、按项目保存数据 |
+| [background-tasks.md](./background-tasks.md) | **后台任务与定时运行**：间隔与 cron、错过补跑、进度、取消与重试、什么时候不会运行 |
 | [file-explorer.md](./file-explorer.md) | 文件列表右键菜单、工具栏、装饰、定位、刷新与事件 |
 | [ui-slots.md](./ui-slots.md) | **notify 全局 Toast** / 文件预览（**含大文件 getUrl 规范**）/ 全局浮层 / **工作区视图（整页）** / 活动 Tab / 输入栏动作 / **新会话上下文区** / **Turn 卡** / **Tool-call 槽** |
 | [message-cards.md](./message-cards.md) | 消息卡片：`details.cards`、`registerCardRenderer`、`pendingFor`、跨轮去重 |
@@ -87,6 +88,7 @@
 | 跑宿主命令 | `ctx.command.run` + 清单 `commands` | `agent.command.run` | [conversation-and-agent](./conversation-and-agent.md#命令执行-command) |
 | 长驻进程（dev server 等） | `ctx.command.spawn` + 清单 `commands` | `agent.command.spawn` | [conversation-and-agent](./conversation-and-agent.md#长驻进程-commandspawn) |
 | 声明并安装插件依赖的 CLI | 清单 `providers.cli` + `ctx.cliProviders.*` | 由清单声明 | [conversation-and-agent](./conversation-and-agent.md#插件依赖的-cli) |
+| 定时与后台任务（进度、取消、重试、错过补跑） | `ctx.schedule.register` | `schedule.register` | [background-tasks](./background-tasks.md) |
 | 离屏窗口截图（真实渲染管线） | `ctx.capture.offscreen` | `capture.offscreen` | [conversation-and-agent](./conversation-and-agent.md#离屏截图-captureoffscreen) |
 | 读写文件 | `ctx.fs.*` | `fs.read` / `fs.write` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
 | 让用户选目录或文件（只授权给本插件） | `ctx.fs.pickDirectory` / `pickFile` | `fs.read` / `fs.write` | [conversation-and-agent](./conversation-and-agent.md#让用户选择目录或文件) |

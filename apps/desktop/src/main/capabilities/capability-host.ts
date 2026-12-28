@@ -5,6 +5,7 @@ import { JobManager } from "../jobs/job-manager.js";
 import { getAppLogger } from "../logger.js";
 import { listPlugins } from "../plugins/plugin-catalog.js";
 import { getPluginFileGrants } from "../plugins/plugin-file-grants-production.js";
+import { getPluginScheduleService } from "../plugins/plugin-schedule-production.js";
 import { registerDesktopDomainProviders } from "./domain-providers.js";
 import { registerDesktopFoundationProviders } from "./foundation-providers.js";
 import { PluginCapabilityAdapter } from "./integrations/plugin/index.js";
@@ -65,6 +66,8 @@ function createDesktopCapabilityHost(): DesktopCapabilityHost {
 				});
 				return;
 			}
+			// 停用、重载、窗口关闭都会走到这里：没有人能再执行它的处理函数了。
+			getPluginScheduleService().unregister(event.sessionId);
 			log.info("plugin session closed", {
 				pluginId: event.pluginId,
 				sessionId: event.sessionId,

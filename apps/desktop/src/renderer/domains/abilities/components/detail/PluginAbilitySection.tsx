@@ -3,6 +3,7 @@ import { PLUGIN_PERMISSION_LABEL_KEYS, pluginSourceLabelKey } from "../../lib/pl
 import type { PluginAbility } from "../../types";
 import { PluginContributionsSection } from "./PluginContributionsSection";
 import { PluginFileGrantsSection } from "./PluginFileGrantsSection";
+import { PluginSchedulesSection } from "./PluginSchedulesSection";
 
 /**
  * plugin 专属区块：版本来源、内聚成员与权限清单（只读）。
@@ -34,6 +35,7 @@ export function PluginAbilitySection({ item }: { item: PluginAbility }): JSX.Ele
 			) : null}
 
 			<PluginContributionsSection item={item} />
+			{plugin ? <PluginSchedulesSection pluginId={plugin.id} /> : null}
 			{plugin ? <PluginFileGrantsSection pluginId={plugin.id} /> : null}
 
 			<div>

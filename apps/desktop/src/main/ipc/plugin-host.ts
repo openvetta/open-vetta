@@ -1,12 +1,36 @@
+import type { PluginScheduleProgress } from "@vetta-org/plugin-sdk";
 import { ipcMain } from "electron";
-import { PLUGIN_HOST_CHANNELS } from "../../shared/plugin-host-ipc.js";
+import { PLUGIN_HOST_CHANNELS, PLUGIN_HOST_EVENTS } from "../../shared/plugin-host-ipc.js";
+import { type PluginScheduleInput, parsePluginSchedule } from "../../shared/plugin-schedule.js";
 import { getDesktopCapabilityHost } from "../capabilities/capability-host.js";
 import {
 	getPluginFileGrants,
 	type PluginFilePickRequest,
 	pickPluginFileGrant,
 } from "../plugins/plugin-file-grants-production.js";
+import { getPluginScheduleService } from "../plugins/plugin-schedule-production.js";
+import type { PluginScheduleRunResult } from "../plugins/plugin-schedule-service.js";
 import { asPluginId, asRequiredString } from "./plugin-input-parsers.js";
+
+const SCHEDULE_PERMISSION = "schedule.register";
+
+function asScheduleProgress(value: unknown): PluginScheduleProgress {
+	const { fraction, message } = (value ?? {}) as { fraction?: unknown; message?: unknown };
+	return {
+		...(typeof fraction === "number" && Number.isFinite(fraction)
+			? { fraction: Math.min(1, Math.max(0, fraction)) }
+			: {}),
+		...(typeof message === "string" ? { message: message.slice(0, 200) } : {}),
+	};
+}
+
+function asScheduleResult(value: unknown): PluginScheduleRunResult {
+	const { status, error } = (value ?? {}) as { status?: unknown; error?: unknown };
+	if (status !== "success" && status !== "failed" && status !== "cancelled") {
+		throw new Error("Invalid plugin schedule result");
+	}
+	return { status, ...(typeof error === "string" ? { error: error.slice(0, 2_000) } : {}) };
+}
 
 function asFilePickRequest(value: unknown): PluginFilePickRequest {
 	const raw = (value ?? {}) as Record<string, unknown>;
@@ -25,6 +49,7 @@ function asFilePickRequest(value: unknown): PluginFilePickRequest {
 
 export function registerPluginHostIpc(): () => void {
 	const adapter = getDesktopCapabilityHost().adapters.plugin;
+	const schedules = getPluginScheduleService();
 	/** 插件身份只认 capability session，不接受调用方自报的 id。 */
 	const pluginIdFor = (sessionId: unknown, permission: string): string =>
 		adapter.pluginIdForSession(asPluginId(sessionId), { permission });
@@ -41,6 +66,54 @@ export function registerPluginHostIpc(): () => void {
 	ipcMain.handle(PLUGIN_HOST_CHANNELS.FILE_GRANT_RELEASE, (_event, sessionId: unknown, grantId: unknown) =>
 		getPluginFileGrants().remove(pluginIdFor(sessionId, "fs.read"), asRequiredString(grantId, "grant id")),
 	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_REGISTER, (event, sessionId: unknown, input: unknown) => {
+		const pluginId = pluginIdFor(sessionId, SCHEDULE_PERMISSION);
+		const { sender } = event;
+		const send = (channel: string, payload: unknown): void => {
+			if (!sender.isDestroyed()) sender.send(channel, payload);
+		};
+		schedules.register(
+			{
+				pluginId,
+				sessionId: asPluginId(sessionId),
+				run: (payload) => send(PLUGIN_HOST_EVENTS.SCHEDULE_RUN, payload),
+				abort: (payload) => send(PLUGIN_HOST_EVENTS.SCHEDULE_ABORT, payload),
+			},
+			parsePluginSchedule(input as PluginScheduleInput),
+		);
+	});
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_UNREGISTER, (_event, sessionId: unknown, taskId: unknown) =>
+		schedules.unregister(asPluginId(sessionId), asRequiredString(taskId, "schedule id")),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_RUN_NOW, (_event, sessionId: unknown, taskId: unknown) =>
+		schedules.runNow(pluginIdFor(sessionId, SCHEDULE_PERMISSION), asRequiredString(taskId, "schedule id")),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_CANCEL, (_event, sessionId: unknown, taskId: unknown) =>
+		schedules.cancel(pluginIdFor(sessionId, SCHEDULE_PERMISSION), asRequiredString(taskId, "schedule id")),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_STATUS, (_event, sessionId: unknown, taskId: unknown) =>
+		schedules.status(pluginIdFor(sessionId, SCHEDULE_PERMISSION), asRequiredString(taskId, "schedule id")),
+	);
+	ipcMain.handle(
+		PLUGIN_HOST_CHANNELS.SCHEDULE_PROGRESS,
+		(_event, sessionId: unknown, runId: unknown, progress: unknown) =>
+			schedules.reportProgress(
+				asPluginId(sessionId),
+				asRequiredString(runId, "run id"),
+				asScheduleProgress(progress),
+			),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_FINISH, (_event, sessionId: unknown, runId: unknown, result: unknown) =>
+		schedules.finish(asPluginId(sessionId), asRequiredString(runId, "run id"), asScheduleResult(result)),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_LIST, (_event, pluginId: unknown) =>
+		schedules.list(asPluginId(pluginId)),
+	);
+	ipcMain.handle(
+		PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_SET_ENABLED,
+		(_event, pluginId: unknown, taskId: unknown, enabled: unknown) =>
+			schedules.setDisabled(asPluginId(pluginId), asRequiredString(taskId, "schedule id"), enabled !== true),
+	);
 	ipcMain.handle(PLUGIN_HOST_CHANNELS.MANAGE_FILE_GRANT_LIST, (_event, pluginId: unknown) =>
 		getPluginFileGrants().list(asPluginId(pluginId)),
 	);
@@ -50,5 +123,6 @@ export function registerPluginHostIpc(): () => void {
 
 	return () => {
 		for (const channel of Object.values(PLUGIN_HOST_CHANNELS)) ipcMain.removeHandler(channel);
+		schedules.dispose();
 	};
 }

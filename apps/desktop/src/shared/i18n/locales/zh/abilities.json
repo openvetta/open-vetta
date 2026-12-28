@@ -217,6 +217,21 @@
 		"commandsHint": "关闭后插件无法调用",
 		"contributions": "本插件提供",
 		"contributionsHint": "随插件一同安装与移除",
+		"schedules": {
+			"title": "后台定时任务",
+			"hint": "Vetta 运行时才会执行，关掉窗口不影响；完全退出后不运行。",
+			"running": "正在运行",
+			"off": "已关闭",
+			"next": "下次 {{time}}",
+			"last": {
+				"success": "上次 {{time}} 完成",
+				"failed": "上次 {{time}} 失败",
+				"cancelled": "上次 {{time}} 已取消",
+				"interrupted": "上次 {{time}} 未运行完"
+			},
+			"toggle": "自动运行「{{name}}」",
+			"updateFailed": "设置没有保存，请重试"
+		},
 		"fileGrants": {
 			"title": "你授权的文件夹与文件",
 			"read": "只读",
@@ -451,6 +466,7 @@
 			"uiFileExplorerToolbar": "允许插件在文件列表工具栏中增加操作入口。",
 			"workspaceRead": "查看已打开工作区、目录和文件列表等元数据，不直接读取文件正文。",
 			"projectsRead": "查看你添加的所有项目（名称、文件夹路径、是否归档）与工作空间，不读取项目里的文件。",
+			"scheduleRegister": "在 Vetta 运行期间按设定的时间在后台执行插件任务，关掉窗口也会继续；可以在插件详情页单独关闭。",
 			"agentSessionRead": "读取当前 Agent 会话中的消息、状态和相关上下文。",
 			"agentSessionMetrics": "读取当前会话的生成速度、首字延迟和 token 用量，看不到对话内容。",
 			"agentSessionWrite": "修改当前 Agent 会话的状态或内容，可能改变后续对话行为。",
@@ -520,6 +536,7 @@
 		"uiFileExplorerToolbar": "扩展文件列表工具栏",
 		"workspaceRead": "读取工作区与文件列表元数据",
 		"projectsRead": "查看项目与工作空间列表",
+		"scheduleRegister": "定时在后台运行",
 		"agentSessionRead": "读取 Agent 会话",
 		"agentSessionMetrics": "读取生成速度与用量",
 		"agentSessionWrite": "修改 Agent 会话",

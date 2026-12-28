@@ -217,6 +217,21 @@
 		"commandsHint": "Off means the plugin can't run them",
 		"contributions": "Included in this plugin",
 		"contributionsHint": "Installed and removed together with the plugin",
+		"schedules": {
+			"title": "Background tasks",
+			"hint": "They run only while Vetta is running, even with the window closed. Nothing runs after you quit.",
+			"running": "Running",
+			"off": "Off",
+			"next": "Next {{time}}",
+			"last": {
+				"success": "Finished {{time}}",
+				"failed": "Failed {{time}}",
+				"cancelled": "Cancelled {{time}}",
+				"interrupted": "Did not finish {{time}}"
+			},
+			"toggle": "Run {{name}} automatically",
+			"updateFailed": "Could not save the setting. Try again."
+		},
 		"fileGrants": {
 			"title": "Folders and files you granted",
 			"read": "Read only",
@@ -451,6 +466,7 @@
 			"uiFileExplorerToolbar": "Lets the plugin add actions to the file explorer toolbar.",
 			"workspaceRead": "Views metadata for open workspaces, folders, and file lists without directly reading file contents.",
 			"projectsRead": "Sees every project you added (name, folder path, archived or not) and your workspaces. It does not read files inside them.",
+			"scheduleRegister": "Runs plugin tasks in the background at set times while Vetta is running, even with its window closed. You can turn each one off on the plugin page.",
 			"agentSessionRead": "Reads messages, state, and related context from the current Agent session.",
 			"agentSessionMetrics": "Reads generation speed, time to first token, and token usage for the current session. Cannot see conversation content.",
 			"agentSessionWrite": "Changes current Agent session state or content and may affect later conversation behavior.",
@@ -520,6 +536,7 @@
 		"uiFileExplorerToolbar": "Extend the file explorer toolbar",
 		"workspaceRead": "Read workspace and file-list metadata",
 		"projectsRead": "See projects and workspaces",
+		"scheduleRegister": "Run in the background on a schedule",
 		"agentSessionRead": "Read agent session",
 		"agentSessionMetrics": "Read generation speed and usage",
 		"agentSessionWrite": "Modify agent session",

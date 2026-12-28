@@ -519,3 +519,12 @@ export {
 // Host-rendered model picker (same component as the chat input bar)
 export type { PluginModelPickerProps, PluginModelPickerReasoning } from "./model-picker.js";
 export { ModelPicker } from "./model-picker.js";
+export type {
+	PluginScheduleApi,
+	PluginScheduleHandle,
+	PluginScheduleInterval,
+	PluginScheduleProgress,
+	PluginScheduleRunContext,
+	PluginScheduleStatus,
+	PluginScheduleTask,
+} from "./schedule.js";

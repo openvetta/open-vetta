@@ -26,6 +26,7 @@ import { createPluginNetworkApi } from "./plugin-network-api";
 import { createPluginOfficialApi } from "./plugin-official-api";
 import { createPluginPermissionApi as createPermissionApi } from "./plugin-permissions";
 import { createPluginProjectsApi, createPluginSpacesApi } from "./plugin-projects-api";
+import { createPluginScheduleApi } from "./plugin-schedule-api";
 import { createPluginServiceApi } from "./plugin-service-api";
 import { createPluginUiApi } from "./plugin-ui-context";
 
@@ -94,6 +95,7 @@ export function createPluginContext({
 		}),
 		projects: createPluginProjectsApi(plugin, disposers),
 		spaces: createPluginSpacesApi(plugin, disposers),
+		schedule: createPluginScheduleApi(plugin, capabilitySessionId, disposers, pendingRuntimeRegistrations),
 		conversation,
 		fs,
 		command: createCommandApi(plugin, capabilitySessionId, disposers),

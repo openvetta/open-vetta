@@ -1,3 +1,5 @@
+import type { PluginScheduleStatus } from "@vetta-org/plugin-sdk";
+
 /**
  * 插件宿主服务（按插件授权的目录等）的 IPC 通道。
  *
@@ -8,12 +10,24 @@ export const PLUGIN_HOST_CHANNELS = {
 	FILE_GRANT_PICK: "vetta:plugin-host:file-grant:pick",
 	FILE_GRANT_LIST: "vetta:plugin-host:file-grant:list",
 	FILE_GRANT_RELEASE: "vetta:plugin-host:file-grant:release",
+	SCHEDULE_REGISTER: "vetta:plugin-host:schedule:register",
+	SCHEDULE_UNREGISTER: "vetta:plugin-host:schedule:unregister",
+	SCHEDULE_RUN_NOW: "vetta:plugin-host:schedule:run-now",
+	SCHEDULE_CANCEL: "vetta:plugin-host:schedule:cancel",
+	SCHEDULE_STATUS: "vetta:plugin-host:schedule:status",
+	SCHEDULE_PROGRESS: "vetta:plugin-host:schedule:progress",
+	SCHEDULE_FINISH: "vetta:plugin-host:schedule:finish",
+	MANAGE_SCHEDULE_LIST: "vetta:plugin-host:manage:schedule:list",
+	MANAGE_SCHEDULE_SET_ENABLED: "vetta:plugin-host:manage:schedule:set-enabled",
 	MANAGE_FILE_GRANT_LIST: "vetta:plugin-host:manage:file-grant:list",
 	MANAGE_FILE_GRANT_REVOKE: "vetta:plugin-host:manage:file-grant:revoke",
 } as const;
 
 export const PLUGIN_HOST_EVENTS = {
 	FILE_GRANTS_CHANGED: "vetta:plugin-host:file-grants-changed",
+	SCHEDULE_RUN: "vetta:plugin-host:schedule-run",
+	SCHEDULE_ABORT: "vetta:plugin-host:schedule-abort",
+	SCHEDULE_CHANGED: "vetta:plugin-host:schedule-changed",
 	STORAGE_CHANGED: "vetta:plugin-host:storage-changed",
 } as const;
 
@@ -25,4 +39,23 @@ export interface PluginStorageChangedEvent {
 	readonly pluginId: string;
 	readonly revision: string;
 	readonly changedPaths: readonly string[];
+}
+
+/** 主进程让注册任务的那个插件实例开始运行。 */
+export interface PluginScheduleRunEvent {
+	readonly sessionId: string;
+	readonly taskId: string;
+	readonly runId: string;
+	readonly reason: "schedule" | "manual";
+	readonly lastRunAt: number | null;
+}
+
+export interface PluginScheduleAbortEvent {
+	readonly sessionId: string;
+	readonly runId: string;
+}
+
+export interface PluginScheduleChangedEvent {
+	readonly pluginId: string;
+	readonly status: PluginScheduleStatus;
 }

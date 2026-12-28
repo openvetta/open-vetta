@@ -13,6 +13,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 - `ctx.fs` 新增 `pickDirectory`、`pickFile`、`listGrants`、`releaseGrant` 与 `onDidChangeGrants`，需要 Plugin API `^2.23.0`：让用户在系统选择框里选项目之外的位置，选中即授权给这个插件，重启后仍有效，用户可在插件详情页撤销。此前只能让用户手填路径，而且 `ctx.fs` 仍会拒绝访问。授权不与其他插件共用。
 - `ctx.storage` 新增 `onDidChange`，需要 `storage.read` 与 Plugin API `^2.23.0`：本插件的私有文件提交后收到 revision 与变化的路径，不必轮询。
 - 清单 `providers.cli[]` 新增 `optional`，`ctx.cliProviders` 新增 `install`，状态新增 `version` 与 `"missing"`，需要 Plugin API `^2.23.0`：可选 CLI 只探测不自动安装，缺了也不影响插件的 Agent 能力，由用户在插件界面里点击安装。此前任意一个 CLI 没装好，整个插件的 Agent 能力都不会启用。
+- 新增 `ctx.schedule` 与权限 `schedule.register`，需要 Plugin API `^2.23.0`：由宿主按间隔或 cron 在后台运行插件任务，带进度、取消、重试与超时，重启后记得上次运行时间，错过的只补一次；用户可在插件详情页逐个关闭。应用完全退出后不运行。
 
 ## [0.3.28] — 2026-12-25
 

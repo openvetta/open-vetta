@@ -14,9 +14,25 @@ export function createPluginHostApi(ipc: IpcRenderer): Pick<DesktopApi, "pluginH
 			releaseFileGrant: (sessionId, grantId) =>
 				ipc.invoke(PLUGIN_HOST_CHANNELS.FILE_GRANT_RELEASE, sessionId, grantId),
 			onFileGrantsChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.FILE_GRANTS_CHANGED, handler),
+			registerSchedule: (sessionId, task) => ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_REGISTER, sessionId, task),
+			unregisterSchedule: (sessionId, taskId) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_UNREGISTER, sessionId, taskId),
+			runScheduleNow: (sessionId, taskId) => ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_RUN_NOW, sessionId, taskId),
+			cancelSchedule: (sessionId, taskId) => ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_CANCEL, sessionId, taskId),
+			getScheduleStatus: (sessionId, taskId) => ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_STATUS, sessionId, taskId),
+			reportScheduleProgress: (sessionId, runId, progress) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_PROGRESS, sessionId, runId, progress),
+			finishScheduleRun: (sessionId, runId, result) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_FINISH, sessionId, runId, result),
+			onScheduleRun: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.SCHEDULE_RUN, handler),
+			onScheduleAbort: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.SCHEDULE_ABORT, handler),
+			onScheduleChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.SCHEDULE_CHANGED, handler),
 			onStorageChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.STORAGE_CHANGED, handler),
 			manage: {
 				listFileGrants: (pluginId) => ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_FILE_GRANT_LIST, pluginId),
+				listSchedules: (pluginId) => ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_LIST, pluginId),
+				setScheduleEnabled: (pluginId, taskId, enabled) =>
+					ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_SET_ENABLED, pluginId, taskId, enabled),
 				revokeFileGrant: (pluginId, grantId) =>
 					ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_FILE_GRANT_REVOKE, pluginId, grantId),
 			},
