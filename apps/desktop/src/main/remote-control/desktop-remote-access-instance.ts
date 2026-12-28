@@ -82,6 +82,7 @@ export function getDesktopRemoteAccessManager(
 						name: project.name?.trim() || basename(project.path) || project.path,
 					}));
 				},
+				createProject: (name) => getDesktopProjectService().createNew(name),
 				listSkills: async (cwd) =>
 					toRemoteSkillOptions(
 						await getDesktopSkillService().list(cwd),
@@ -125,6 +126,12 @@ export function getDesktopRemoteAccessManager(
 						await getSpaceStore().update((data) => ({
 							...data,
 							conversations: { ...data.conversations, [sessionPath]: spaceId },
+						}));
+					},
+					assignProject: async (projectPath, spaceId) => {
+						await getSpaceStore().update((data) => ({
+							...data,
+							projects: { ...data.projects, [projectPath]: spaceId },
 						}));
 					},
 					onChanged: onSpaceStoreChanged,

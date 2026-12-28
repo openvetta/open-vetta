@@ -326,6 +326,8 @@ public struct RemoteDeviceStatus: Equatable, Sendable {
 	/// Whether `session.swarm` honours `detail` and the desktop answers the `swarm.*` requests (ADR-0191).
 	/// Older desktops drop the link on them, so nothing sends them unless it is set.
 	public var swarmDetail: Bool = false
+	/// Whether the desktop answers `project.create` (ADR-0195). Older desktops drop the link on it, so nothing sends it unless it is set.
+	public var projectCreate: Bool = false
 }
 
 /// Why frames or taps might not reach the phone (ADR-0140).
@@ -559,7 +561,8 @@ public enum RemoteAPI {
 			relayBaseUrl: PairingURI.normalizeRelayBaseUrl(value["relayBaseUrl"]?.stringValue),
 			pluginViews: value["pluginViews"]?.boolValue == true,
 			swarm: value["swarm"]?.boolValue == true,
-			swarmDetail: value["swarmDetail"]?.boolValue == true
+			swarmDetail: value["swarmDetail"]?.boolValue == true,
+			projectCreate: value["projectCreate"]?.boolValue == true
 		)
 	}
 
@@ -602,16 +605,18 @@ public enum RemoteAPI {
 	}
 
 	public static func readProjectSummaries(_ value: JSONValue?) -> [RemoteProjectSummary] {
-		(value?["projects"]?.arrayValue ?? []).compactMap { entry -> RemoteProjectSummary? in
-			guard entry.isObject, let cwd = nonEmpty(entry["cwd"]?.stringValue) else { return nil }
-			return RemoteProjectSummary(
-				cwd: cwd,
-				name: entry["name"]?.stringValue ?? cwd,
-				kind: entry["kind"]?.stringValue == "conversation" ? "conversation" : "project",
-				sessionCount: entry["sessionCount"]?.numberValue ?? 0,
-				spaceId: nonEmpty(entry["spaceId"]?.stringValue) ?? RemoteSpace.mainId
-			)
-		}
+		(value?["projects"]?.arrayValue ?? []).compactMap(readProjectSummary)
+	}
+
+	public static func readProjectSummary(_ entry: JSONValue?) -> RemoteProjectSummary? {
+		guard let entry, entry.isObject, let cwd = nonEmpty(entry["cwd"]?.stringValue) else { return nil }
+		return RemoteProjectSummary(
+			cwd: cwd,
+			name: entry["name"]?.stringValue ?? cwd,
+			kind: entry["kind"]?.stringValue == "conversation" ? "conversation" : "project",
+			sessionCount: entry["sessionCount"]?.numberValue ?? 0,
+			spaceId: nonEmpty(entry["spaceId"]?.stringValue) ?? RemoteSpace.mainId
+		)
 	}
 
 	/// The desktop's custom workspaces in its order; none from a desktop that predates them.

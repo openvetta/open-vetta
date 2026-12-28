@@ -695,8 +695,8 @@ public final class AppModel {
 			guard !list.isEmpty else { return }
 			projects = list
 			spaces = RemoteAPI.readSpaces(result)
-			if let key = desktopKey, let data = try? JSONEncoder().encode(list), let text = String(data: data, encoding: .utf8) {
-				platform.settings.set(Self.projectsKeyPrefix + key, text)
+			if let key = desktopKey {
+				saveProjects(key)
 				if let data = try? JSONEncoder().encode(spaces), let text = String(data: data, encoding: .utf8) {
 					platform.settings.set(Self.spacesKeyPrefix + key, text)
 				}
@@ -705,6 +705,40 @@ public final class AppModel {
 			// The list is fetched again as soon as the link is back.
 			if !(error is LinkOfflineError), !Self.isLinkFailure(error) { reportError(error) }
 		}
+	}
+
+	/// The desktop declares `projectCreate` and the link is up: the only time New Project is offered.
+	public var canCreateProjects: Bool { link.isUsable && link.desktop?.projectCreate == true }
+
+	/// Makes a project called `name` in the desktop's workspace directory, filed under `spaceId`.
+	/// It is in `projects` once this returns, so a session can start in it at once.
+	public func createProject(_ name: String, spaceId: String = RemoteSpace.mainId) async -> ProjectCreation {
+		guard canCreateProjects, let manager, let key = desktopKey else { return .failed }
+		var payload: [String: JSONValue] = ["name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines))]
+		if spaceId != RemoteSpace.mainId { payload["spaceId"] = .string(spaceId) }
+		do {
+			let result = try await manager.request(.projectCreate, payload: .object(payload))
+			switch result?["status"]?.stringValue {
+			case "created":
+				guard desktopKey == key, let project = RemoteAPI.readProjectSummary(result?["project"]) else { return .failed }
+				if !projects.contains(where: { $0.cwd == project.cwd }) { projects.append(project) }
+				saveProjects(key)
+				return .created(project)
+			case "exists": return .exists
+			case "invalid_name": return .invalidName
+			default: return .failed
+			}
+		} catch {
+			log.error("project.create failed: \(String(describing: type(of: error)), privacy: .public)")
+			// The answer may be all that was lost.
+			Task { await refreshProjects() }
+			return .failed
+		}
+	}
+
+	private func saveProjects(_ desktopKey: String) {
+		guard let data = try? JSONEncoder().encode(projects), let text = String(data: data, encoding: .utf8) else { return }
+		platform.settings.set(Self.projectsKeyPrefix + desktopKey, text)
 	}
 
 	private func loadProjects(_ desktopKey: String) -> [RemoteProjectSummary] {
