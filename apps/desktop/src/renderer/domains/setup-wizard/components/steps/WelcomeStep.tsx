@@ -4,12 +4,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StepHeading } from "../StepHeading";
 
-const HIGHLIGHTS = [
-	{ icon: "icon-[solar--chat-round-line-linear]", key: "chat" as const },
-	{ icon: "icon-[solar--magic-stick-3-linear]", key: "skills" as const },
-	{ icon: "icon-[solar--widget-2-linear]", key: "automation" as const },
-] as const;
-
 /** 请用户去 GitHub 点 Star。应用查不到有没有真的点，打开后只道谢，不写「已点」。 */
 function StarInvite(): JSX.Element {
 	const { t } = useTranslation("common");
@@ -51,19 +45,6 @@ export function WelcomeStep(): JSX.Element {
 				<img src="./icon.png" alt="" width={64} height={64} draggable={false} className="mb-6 size-16" />
 				<StepHeading title={t("setupWizard.welcome.title")} subtitle={t("setupWizard.welcome.subtitle")} />
 			</div>
-			<ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-8 gap-y-6">
-				{HIGHLIGHTS.map((item) => (
-					<li key={item.key}>
-						<span aria-hidden className={`${item.icon} block size-5 text-primary`} />
-						<div className="mt-3 text-[13px] font-medium text-foreground">
-							{t(`setupWizard.welcome.highlights.${item.key}.title`)}
-						</div>
-						<p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-							{t(`setupWizard.welcome.highlights.${item.key}.desc`)}
-						</p>
-					</li>
-				))}
-			</ul>
 			<StarInvite />
 		</div>
 	);

@@ -1124,21 +1124,7 @@
 		},
 		"welcome": {
 			"title": "欢迎使用 Vetta",
-			"subtitle": "你的桌面 AI 编程助手已就绪，从一次对话开始吧",
-			"highlights": {
-				"chat": {
-					"title": "智能对话",
-					"desc": "在项目上下文中提问、改代码、跑命令"
-				},
-				"skills": {
-					"title": "技能与连接器",
-					"desc": "扩展能力市场，连接常用工具与服务"
-				},
-				"automation": {
-					"title": "自动化",
-					"desc": "定时任务与批量作业，把重复工作交给 Vetta"
-				}
-			}
+			"subtitle": "你的桌面 AI 编程助手已就绪，从一次对话开始吧"
 		}
 	},
 	"commandMenu": {
