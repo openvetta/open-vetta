@@ -2,6 +2,7 @@
 import { ConversationTagEditorSplashView } from "@vetta-org/theme-ui/project";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { CONVERSATION_TAG_PRESET_COLORS } from "../../../../shared/conversation-tags";
 
@@ -93,6 +94,44 @@ describe("ConversationTagEditorSplashView", () => {
 
 		expect(props.onCreate).toHaveBeenCalledWith({ name: "待办", color: CONVERSATION_TAG_PRESET_COLORS[0] });
 		expect(props.onClose).not.toHaveBeenCalled();
+	});
+
+	it("closes on an Esc pressed the moment the panel appears", async () => {
+		// 不走 act：act 会顺带执行完所有副作用，看不出「面板已出现、监听还没挂上」的空隙。
+		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+		let closed = false;
+		const container = document.body.appendChild(document.createElement("div"));
+		const root = createRoot(container);
+		const pressed = new Promise<void>((resolve) => {
+			const observer = new MutationObserver(() => {
+				if (!document.querySelector('[role="dialog"]')) return;
+				observer.disconnect();
+				window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+				resolve();
+			});
+			observer.observe(document.body, { childList: true, subtree: true });
+		});
+		root.render(
+			<ConversationTagEditorSplashView
+				open
+				mode="manage"
+				tags={[]}
+				presetColors={CONVERSATION_TAG_PRESET_COLORS}
+				labels={LABELS}
+				onCreate={() => {}}
+				onRename={() => {}}
+				onRecolor={() => {}}
+				onRemove={() => {}}
+				onClose={() => {
+					closed = true;
+				}}
+			/>,
+		);
+		await pressed;
+		expect(closed).toBe(true);
+		root.unmount();
+		container.remove();
+		vi.unstubAllGlobals();
 	});
 
 	it("steps back one level at a time on Esc: rename, then new tag, then the panel", async () => {

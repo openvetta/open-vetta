@@ -1,5 +1,5 @@
 import { cn } from "@vetta-org/ui/utils";
-import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SplashPanel } from "../overlays/SplashPanel";
 import { SplashFooter, SplashInputHeader, SplashNotice, SplashStep, SplashTitleHeader } from "../overlays/SplashParts";
 
@@ -186,7 +186,8 @@ function TagEditorSteps({
 
 	const escapeRef = useRef<() => void>(onClose);
 	escapeRef.current = creating ? leaveCreate : onClose;
-	useEffect(() => {
+	// 用 layout effect 与面板同时挂上：useEffect 会晚于面板出现，机器忙时这段空隙里按的 Esc 会丢。
+	useLayoutEffect(() => {
 		const listener = (event: KeyboardEvent): void => {
 			if (event.key !== "Escape" || event.isComposing) return;
 			event.preventDefault();
