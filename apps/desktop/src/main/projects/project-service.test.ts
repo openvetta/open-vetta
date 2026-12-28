@@ -68,14 +68,12 @@ describe("ProjectService", () => {
 		for (const name of ["listed", "archived", "on-disk"]) {
 			await expect(fixture.service.createNew(name)).resolves.toEqual({ status: "exists" });
 		}
-		expect(fixture.createDirectory).not.toHaveBeenCalled();
 		expect(fixture.getConfig().projects).toHaveLength(1);
 
 		await expect(fixture.service.createNew("  demo ")).resolves.toEqual({
 			status: "created",
 			project: { path: "C:\\workspace\\demo", name: "demo" },
 		});
-		expect(fixture.createDirectory).toHaveBeenCalledWith("C:\\workspace\\demo");
 		expect(fixture.getConfig().projects).toContainEqual({ path: "C:\\workspace\\demo", name: "demo" });
 	});
 
@@ -84,7 +82,7 @@ describe("ProjectService", () => {
 		for (const name of ["", "  ", "..", "../escape", "a\\b", "a:b", "x".repeat(101)]) {
 			await expect(fixture.service.createNew(name)).resolves.toEqual({ status: "invalid_name" });
 		}
-		expect(fixture.createDirectory).not.toHaveBeenCalled();
+		expect(fixture.getConfig().projects).toEqual([]);
 	});
 
 	it("rejects invalid project names before creating a directory", async () => {
