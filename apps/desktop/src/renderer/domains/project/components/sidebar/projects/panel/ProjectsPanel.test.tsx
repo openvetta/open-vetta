@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { INITIAL_SPACES, spacesAtom } from "@shared/store/spaces";
+import { SessionViewMenuButton } from "../../SessionViewMenuButton";
 import { SpaceSwitcher } from "../../SpaceSwitcher";
 import {
 	archivedSessionPathsAtom,
@@ -100,7 +101,7 @@ function renderPanel(withSpaces = false, extraSpaces = false, extraSpaceCount = 
 	return {
 		...render(
 			<I18nextProvider i18n={i18n}>
-				<Provider store={store}>{withSpaces && <SpaceSwitcher />}<ProjectsPanel onOpenSession={vi.fn()} /></Provider>
+				<Provider store={store}>{withSpaces && <SpaceSwitcher />}<ProjectsPanel onOpenSession={vi.fn()} /><SessionViewMenuButton /></Provider>
 			</I18nextProvider>,
 		),
 		store,
@@ -386,8 +387,8 @@ it("flips a session row between running and waiting without reselecting it", asy
 });
 
 describe("ProjectsPanel session view settings", () => {
-	function chooseViewOption(trigger: HTMLElement, group: string, option: string): void {
-		fireEvent.click(trigger);
+	function chooseViewOption(group: string, option: string): void {
+		fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), { key: "Enter" });
 		fireEvent.click(screen.getByRole("menuitem", { name: group }));
 		fireEvent.click(screen.getByRole("menuitem", { name: option }));
 	}
@@ -396,12 +397,12 @@ describe("ProjectsPanel session view settings", () => {
 		return screen.getAllByRole("button", { name: /^(Alpha|Beta)$/ }).map((row) => row.textContent ?? "");
 	}
 
-	it("flattens every project's chats into one Chat list and switches back from the chat menu", async () => {
+	it("flattens every project's chats into one Chat list and switches back from the same menu", async () => {
 		renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
 		expect(screen.getByRole("button", { name: "Projects" })).toBeDefined();
 
-		chooseViewOption(screen.getByRole("button", { name: "View options" }), "Group by", "Flat list");
+		chooseViewOption("Group by", "Flat list");
 
 		expect(screen.queryByRole("button", { name: "Projects" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "My batch project", expanded: false })).toBeNull();
@@ -412,10 +413,16 @@ describe("ProjectsPanel session view settings", () => {
 		);
 		expect(screen.getByRole("button", { name: "Existing conversation" }).textContent).toBe("Existing conversation");
 
-		// 项目区收起后，视图设置改由「对话」区的更多菜单提供。
-		// 标题行的「更多」在 DOM 上先于各会话行的「更多」。
+		// 「对话」区的更多菜单不再重复提供分组与排序；标题行的「更多」在 DOM 上先于各会话行的「更多」。
 		const [sectionMore] = screen.getAllByRole("button", { name: "More" });
-		chooseViewOption(sectionMore as HTMLElement, "Group by", "Project");
+		fireEvent.click(sectionMore as HTMLElement);
+		const sectionMenu = await screen.findByRole("menu");
+		expect(within(sectionMenu).queryByRole("menuitem", { name: "Group by" })).toBeNull();
+		fireEvent.keyDown(sectionMenu, { key: "Escape" });
+		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+		// 项目区收起后，漏斗仍在，可以切回按项目分组。
+		chooseViewOption("Group by", "Project");
 		expect(await screen.findByRole("button", { name: "Projects" })).toBeDefined();
 		expect(screen.queryByRole("button", { name: /Loaded project session/ })).toBeNull();
 	});
@@ -425,7 +432,7 @@ describe("ProjectsPanel session view settings", () => {
 		await screen.findByRole("button", { name: "Existing conversation" });
 		const trigger = screen.getByRole("button", { name: "View options" });
 
-		fireEvent.click(trigger);
+		fireEvent.keyDown(trigger, { key: "Enter" });
 		expect(trigger.getAttribute("aria-expanded")).toBe("true");
 		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Group by" }), { key: "Escape" });
 
@@ -466,7 +473,7 @@ describe("ProjectsPanel session view settings", () => {
 		act(() => store.set(runningSessionPathsAtom, new Set([`${DEFAULT_CWD}/b.jsonl`])));
 		await waitFor(() => expect(rowTitles()).toEqual(["Beta", "Alpha"]));
 
-		chooseViewOption(screen.getByRole("button", { name: "View options" }), "Sort by", "Created");
+		chooseViewOption("Sort by", "Created");
 		act(() => store.set(runningSessionPathsAtom, new Set([`${DEFAULT_CWD}/a.jsonl`])));
 		await waitFor(() => expect(rowTitles()).toEqual(["Beta", "Alpha"]));
 		expect(JSON.parse(localStorage.getItem(VIEW_STORAGE_KEY) as string)).toMatchObject({ sort: "created" });

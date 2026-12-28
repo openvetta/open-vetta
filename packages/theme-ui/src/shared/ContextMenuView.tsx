@@ -108,6 +108,11 @@ function renderNodes(nodes: readonly ContextMenuNode[]): JSX.Element[] {
 	});
 }
 
+/** 把节点树渲染成菜单项，供自带触发按钮的 `DropdownMenuContent` 复用同一套节点。 */
+export function ContextMenuNodes({ nodes }: { nodes: readonly ContextMenuNode[] }): JSX.Element {
+	return <>{renderNodes(nodes)}</>;
+}
+
 /**
  * 以 `{x,y}` 处一个 0×0 的虚拟锚点驱动 radix 菜单，
  * 从而保留调用方现有的「全局单例菜单 + 坐标」模型（见 sessionContextMenuAtom）。

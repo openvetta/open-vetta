@@ -18,7 +18,6 @@ import { DefaultConversationSection } from "./DefaultConversationSection";
 import { ProjectGroupsSection } from "./ProjectGroupsSection";
 import { ProjectsPanelEmptyState } from "./ProjectsPanelEmptyState";
 import { ProjectsPanelMenus } from "./ProjectsPanelMenus";
-import { SessionViewMenuButton } from "./SessionViewMenuButton";
 import type { ProjectsPanelProps } from "./types";
 import { useProjectsPanelModel } from "./useProjectsPanelModel";
 
@@ -100,7 +99,7 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 			archivedSection={archivedSection}
 			defaultSection={defaultSection}
 			emptyState={<ProjectsPanelEmptyState onNewConversation={newConversation} />}
-			menus={<ProjectsPanelMenus conversationMenuOwnsViewSettings={!showProjectsRegion} model={model} />}
+			menus={<ProjectsPanelMenus model={model} />}
 			onScrollRef={setScrollEl}
 			scrollElement={scrollEl}
 			projectsSection={
@@ -114,7 +113,6 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 								onOpenChange={setProjectsOpen}
 							/>
 							<div className="ml-auto flex shrink-0 items-center">
-								<SessionViewMenuButton />
 								<AddProjectMenu className="shrink-0" reveal={hasUserProjects ? "hover" : "always"} />
 							</div>
 						</div>

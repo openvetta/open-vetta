@@ -13,8 +13,8 @@ const SORTS = [
 	{ value: "created", labelKey: "sidebar.view.sortCreated" },
 ] as const satisfies readonly { value: SidebarSessionSort; labelKey: string }[];
 
-/** 侧栏会话的「分组方式 / 排序方式」两组菜单，供项目区与对话区的更多菜单复用。 */
-export function useSidebarSessionViewMenu(onClose: () => void): ContextMenuNode[] {
+/** 侧栏会话的「分组方式 / 排序方式」两组菜单，由侧边栏底部的漏斗按钮打开。 */
+export function useSidebarSessionViewMenu(): ContextMenuNode[] {
 	const { t } = useTranslation("project");
 	const [view, setView] = useAtom(sidebarSessionViewAtom);
 	return [
@@ -29,10 +29,7 @@ export function useSidebarSessionViewMenu(onClose: () => void): ContextMenuNode[
 					id: `grouping-${value}`,
 					label: t(labelKey),
 					checked: view.grouping === value,
-					onSelect: () => {
-						setView({ grouping: value });
-						onClose();
-					},
+					onSelect: () => setView({ grouping: value }),
 				}),
 			),
 		},
@@ -47,10 +44,7 @@ export function useSidebarSessionViewMenu(onClose: () => void): ContextMenuNode[
 					id: `sort-${value}`,
 					label: t(labelKey),
 					checked: view.sort === value,
-					onSelect: () => {
-						setView({ sort: value });
-						onClose();
-					},
+					onSelect: () => setView({ sort: value }),
 				}),
 			),
 		},

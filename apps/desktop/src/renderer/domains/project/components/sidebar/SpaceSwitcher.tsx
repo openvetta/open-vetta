@@ -82,7 +82,7 @@ export function SpaceSwitcher(): JSX.Element {
 		return label ? `${name} · ${label}` : name;
 	}
 	return (
-		<div ref={row} className="flex min-w-0 flex-1 items-center">
+		<div ref={row} className="flex min-w-0 flex-1 items-center justify-center">
 			<ButtonGroup size="sm" variant="ghost" aria-label={t("spaces.settingsTitle")}>
 				<ButtonGroupItem
 					active={state.selected === MAIN_SPACE}
