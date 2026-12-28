@@ -21,7 +21,7 @@ export function SessionViewMenuButton(): JSX.Element {
 						icon={<span aria-hidden="true" className="icon-[solar--filter-linear] size-3.5 shrink-0" />}
 					/>
 				</DropdownMenuTrigger>
-				<DropdownMenuContent side="top" align="end" className="w-max min-w-[170px]">
+				<DropdownMenuContent side="right" align="end" className="w-max min-w-[170px]">
 					<ContextMenuNodes nodes={items} />
 				</DropdownMenuContent>
 			</DropdownMenu>
