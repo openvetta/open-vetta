@@ -19,7 +19,7 @@ import { cn } from "./utils";
 
 export type ButtonGroupShape = "pill" | "square";
 export type ButtonGroupVariant = "glass" | "flat" | "ghost";
-/** `md` 默认：按钮高 28px、纯图标格宽 32px；`sm`：高 24px、格宽 28px，图标建议用 14px。 */
+/** `md` 默认：按钮高 28px、纯图标格宽 32px；`sm`：高 24px、纯图标格是 24px 正圆，图标建议用 14px。 */
 export type ButtonGroupSize = "md" | "sm";
 
 const ShapeContext = React.createContext<ButtonGroupShape>("pill");
@@ -141,7 +141,7 @@ const ButtonGroupItem = React.forwardRef<HTMLButtonElement, ButtonGroupItemProps
 				"data-[active]:bg-foreground/[0.1] data-[active]:text-foreground",
 				"[&_svg]:pointer-events-none [&_svg]:shrink-0",
 				small ? "[&_svg:not([class*='size-'])]:size-3.5" : "[&_svg:not([class*='size-'])]:size-4",
-				hasLabel ? (small ? "px-2.5" : "px-3") : small ? "w-7" : "w-8",
+				hasLabel ? (small ? "px-2.5" : "px-3") : small ? "w-6" : "w-8",
 				// 相邻两项之间的细分隔线；画在后一项的左缘，不占布局宽度。
 					// 伪元素必须对每一项都是绝对定位（第一项直接隐藏）：下面 active 的 before:opacity-0 会让任何项生成 ::before，
 					// 若它留在文档流里，第一项 active 时就成了 flex 子项，和 gap 一起把图标推偏半个 gap。

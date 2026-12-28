@@ -22,7 +22,7 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
 }));
 
-/** 按钮组量到的宽度；每格 28px，按钮组自身左右各 2px 内边距。 */
+/** 按钮组量到的宽度；每格 24px、间距 4px，按钮组自身左右各 2px 内边距，合计每格 28px。 */
 let availableWidth = 180;
 
 beforeEach(() => {
@@ -136,11 +136,11 @@ describe("SpaceSwitcher 新建工作空间", () => {
 	});
 
 	it("按 28px 一格计算能摆几个：刚好放得下时不收进更多", () => {
-		// 主空间 + 2 个空间 + 新建 = 4 格，4 × 28 + 4 = 116。
-		const { group } = renderSwitcher(2, 116);
+		// 主空间 + 2 个空间 + 新建 = 4 格，4 × 28 = 112。
+		const { group } = renderSwitcher(2, 112);
 		expect(groupLabels(group)).toEqual(["Main workspace", "Space 1", "Space 2", "New workspace"]);
 		cleanup();
-		expect(groupLabels(renderSwitcher(2, 115).group)).toEqual(["Main workspace", "Space 1", "More workspaces"]);
+		expect(groupLabels(renderSwitcher(2, 111).group)).toEqual(["Main workspace", "Space 1", "More workspaces"]);
 	});
 
 	it("加号自带的是不带外圈的加号图标", () => {

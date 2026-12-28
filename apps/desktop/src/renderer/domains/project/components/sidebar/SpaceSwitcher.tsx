@@ -47,8 +47,8 @@ export function SpaceSwitcher(): JSX.Element {
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		if (!row.current || typeof ResizeObserver === "undefined") return;
-		// Each small group item is 28px wide and the group adds 2px of padding on each side.
-		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor((entry.contentRect.width - 4) / 28))));
+		// n items take 24n + 4(n - 1) for the gaps + 4 for the group padding = 28n.
+		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor(entry.contentRect.width / 28))));
 		observer.observe(row.current);
 		return () => observer.disconnect();
 	}, []);
@@ -83,7 +83,7 @@ export function SpaceSwitcher(): JSX.Element {
 	}
 	return (
 		<div ref={row} className="flex min-w-0 flex-1 items-center justify-center">
-			<ButtonGroup size="sm" variant="ghost" aria-label={t("spaces.settingsTitle")}>
+			<ButtonGroup size="sm" variant="ghost" className="gap-1" aria-label={t("spaces.settingsTitle")}>
 				<ButtonGroupItem
 					active={state.selected === MAIN_SPACE}
 					aria-pressed={state.selected === MAIN_SPACE}
