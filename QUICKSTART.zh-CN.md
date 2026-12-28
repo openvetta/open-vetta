@@ -57,6 +57,7 @@ bun run dev
 |---|---|---|
 | `bun run dev` | `~/.vetta-dev` | 默认沙箱 |
 | `bun run dev:home` | `~/.vetta` | 希望开发构建读写真实用户数据 |
+| `bun run dev:home --pure` | `~/.vetta` | 同上，但不开插件热更新；不改插件时可省约 2GB 内存 |
 
 仓库**根目录**的 `bun run dev` 只监视核心库，不会启动应用。
 
