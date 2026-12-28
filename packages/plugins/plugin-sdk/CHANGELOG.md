@@ -4,6 +4,20 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.29] — 2026-12-28
+
+- 新增 `ctx.projects` 与 `ctx.spaces`，需要 Plugin API `^2.23.0` 与新权限 `projects.read`：列出侧边栏里的项目和工作空间、订阅变化，并用 `projects.resolve(cwd)` 查出某个目录（含 worktree 会话）属于哪个项目。此前公开接口只能拿到当前会话的目录，插件做不了项目选择，也没法按项目或工作空间组织数据。只读，不包含读文件与跑命令的权限。两者的区别见手册 `projects-and-spaces.md`。
+- `ctx.ui.openWorkspaceView(viewId, { params })`，需要 Plugin API `^2.23.0`：打开自己的整页视图时带上字符串参数，组件从 `props.params` 收到。此前只能打开到首页，从卡片或通知跳到某一项要靠模块变量传递，后退也回不去。参数写在地址里，视图已打开时只更新属性、不重新挂载。
+- `ctx.ui.notify` 返回 `{ update, close }`，需要 Plugin API `^2.23.0`：长任务可以原地更新进度，此前每次都叠一条新提示，旧的也收不掉。旧宿主返回 `undefined`。
+- `ctx.network.request` 新增 `redirect: "manual"`、`maxBytes`、`overflow` 与 `encoding`，响应新增 `url` 与 `truncated`，需要 Plugin API `^2.23.0`：可以看到完整跳转链、限制抓取大小，并正确读取 GBK 等非 UTF-8 网页。缺省行为不变；旧宿主忽略这些选项。
+- `ctx.fs` 新增 `pickDirectory`、`pickFile`、`listGrants`、`releaseGrant` 与 `onDidChangeGrants`，需要 Plugin API `^2.23.0`：让用户在系统选择框里选项目之外的位置，选中即授权给这个插件，重启后仍有效，用户可在插件详情页撤销。此前只能让用户手填路径，而且 `ctx.fs` 仍会拒绝访问。授权不与其他插件共用。
+- `ctx.storage` 新增 `onDidChange`，需要 `storage.read` 与 Plugin API `^2.23.0`：本插件的私有文件提交后收到 revision 与变化的路径，不必轮询。
+- 清单 `providers.cli[]` 新增 `optional`，`ctx.cliProviders` 新增 `install`，状态新增 `version` 与 `"missing"`，需要 Plugin API `^2.23.0`：可选 CLI 只探测不自动安装，缺了也不影响插件的 Agent 能力，由用户在插件界面里点击安装。此前任意一个 CLI 没装好，整个插件的 Agent 能力都不会启用。
+- 新增 `ctx.schedule` 与权限 `schedule.register`，需要 Plugin API `^2.23.0`：由宿主按间隔或 cron 在后台运行插件任务，带进度、取消、重试与超时，重启后记得上次运行时间，错过的只补一次；用户可在插件详情页逐个关闭。应用完全退出后不运行。
+- `ctx.ui.notify` 新增 `system` 与 `openView`，以及权限 `notifications.system`，需要 Plugin API `^2.23.0`：Vetta 不在前台时可以发系统通知，点击直接打开插件的指定视图。受用户的通知开关控制，每个插件 10 分钟最多 5 条。
+- 新增 `ctx.abilities.list` 与权限 `abilities.read`，需要 Plugin API `^2.23.0`：查询市场、内置与本机的技能、MCP、插件和套装，匹配与排序和能力页的搜索一致，并说明命中了哪个字段。
+- 新增 `ctx.connections`、清单 `providers.oauth` 与权限 `connections.manage`，需要 Plugin API `^2.23.0`：宿主负责浏览器授权（授权码 + PKCE）、加密保存与自动续期，插件只取短期 access token。client ID 由插件或用户提供；用户可在插件详情页断开账号。此前只能让用户手动复制 token。
+
 ## [0.3.28] — 2026-12-25
 
 - 清单 `themes[]` 新增可选的 `pairing`，需要 Plugin API `^2.22.0`：主题可以指定和自己一起用的新会话页背景、聊天背景与装饰件，用户选中主题时一起换上。此前三者必须由用户分别挑选，成套设计的主题装好后只换了颜色。用户之后仍可单独改，也可以一键恢复；换到别的主题时，没改过的项回到原来的选择。只能引用本插件声明的 id，写错会在校验时报错。旧宿主会拒绝未知字段，用到它的插件必须写 `^2.22.0`。

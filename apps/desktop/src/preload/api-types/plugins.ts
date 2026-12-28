@@ -105,6 +105,7 @@ import type {
 	PluginMediaProviderSubmitRequest,
 	PluginMediaSubmitRequest,
 	PluginMediaTransferResponse,
+	PluginOAuthProviderManifest,
 	PluginPermission,
 	PluginPutBlobFromFileInput,
 	PluginServiceArtifactPayload,
@@ -221,6 +222,7 @@ export interface InstalledPlugin {
 	agent?: PluginAgentManifest;
 	/** Host-managed executable dependencies declared by this plugin. */
 	cliProviders?: PluginCliProviderManifest[];
+	oauthProviders?: PluginOAuthProviderManifest[];
 	/** Host-managed local services declared by this plugin. */
 	serviceProviders?: PluginServiceProviderManifest[];
 	styleUrls: string[];
@@ -915,6 +917,7 @@ export interface DesktopPluginsApi {
 	applySetup(id: string, input: PluginSetupInput): Promise<InstalledPlugin>;
 	getCliProviderStatus(pluginId: string, providerId: string): Promise<PluginCliProviderStatus>;
 	retryCliProvider(pluginId: string, providerId: string): Promise<void>;
+	installCliProvider(pluginId: string, providerId: string): Promise<void>;
 	runCliProvider(
 		pluginId: string,
 		providerId: string,

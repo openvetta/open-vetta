@@ -31,6 +31,14 @@ describe("plugin CLI provider manifest", () => {
 		]);
 	});
 
+	it("accepts an optional provider and rejects a non-boolean marker", () => {
+		const provider = { id: "lighthouse", command: "lighthouse", install: { command: "npm" } };
+		const parse = (optional: unknown) =>
+			parsePluginManifest({ ...baseManifest, providers: { cli: [{ ...provider, optional }] } });
+		expect(parse(true).providers?.cli?.[0]?.optional).toBe(true);
+		expect(() => parse("yes")).toThrow("providers");
+	});
+
 	it("rejects duplicate provider ids and shell command strings", () => {
 		const provider = { id: "lark-cli", command: "lark-cli", install: { command: "npx" } };
 		expect(() =>

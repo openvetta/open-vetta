@@ -1,3 +1,4 @@
+import type { PluginAbilitiesApi } from "./abilities.js";
 import type { PluginAgentApi } from "./agent.js";
 import type { PluginAiApi } from "./ai.js";
 import type { PluginAppActionsApi } from "./app-actions.js";
@@ -6,6 +7,7 @@ import type { PluginBrowserApi } from "./browser.js";
 import type { PluginCaptureApi } from "./capture.js";
 import type { PluginCommandApi } from "./command.js";
 import type { PluginCliProviderApi } from "./cli-provider.js";
+import type { PluginConnectionsApi } from "./connections.js";
 import type { PluginConversationApi } from "./conversation.js";
 import type { Disposable } from "./disposable.js";
 import type { PluginFileExplorerApi } from "./file-explorer.js";
@@ -19,6 +21,8 @@ import type { PluginModelsApi } from "./models.js";
 import type { PluginNetworkApi } from "./network.js";
 import type { PluginOfficialApi } from "./official.js";
 import type { PluginPermission } from "./permissions.js";
+import type { PluginProjectsApi, PluginSpacesApi } from "./projects.js";
+import type { PluginScheduleApi } from "./schedule.js";
 import type { PluginSecretsApi } from "./secrets.js";
 import type { PluginServiceApi } from "./service-provider.js";
 import type { PluginStorageApi } from "./storage.js";
@@ -49,6 +53,16 @@ export interface PluginContext {
 	permissions: PluginPermissionApi;
 	ui: PluginUiApi;
 	fileExplorer: PluginFileExplorerApi;
+	/** The user's projects (`projects.read`, Plugin API `^2.23.0`). */
+	projects: PluginProjectsApi;
+	/** The user's spaces, which group projects (`projects.read`, Plugin API `^2.23.0`). */
+	spaces: PluginSpacesApi;
+	/** Installed and available abilities (`abilities.read`, Plugin API `^2.23.0`). */
+	abilities: PluginAbilitiesApi;
+	/** OAuth accounts of this plugin (`connections.manage`, Plugin API `^2.23.0`). */
+	connections: PluginConnectionsApi;
+	/** Background tasks on the host clock (`schedule.register`, Plugin API `^2.23.0`). */
+	schedule: PluginScheduleApi;
 	conversation: PluginConversationApi;
 	agent: PluginAgentApi;
 	appActions: PluginAppActionsApi;

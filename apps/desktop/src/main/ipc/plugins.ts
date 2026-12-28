@@ -1,6 +1,7 @@
 import type { PluginActionService } from "../plugins/plugin-action-service.js";
 import { registerPluginContributionIpc } from "./plugin-contributions.js";
 import { registerPluginExecutionIpc } from "./plugin-execution.js";
+import { registerPluginHostIpc } from "./plugin-host.js";
 import { registerPluginManagementIpc } from "./plugin-management.js";
 import { type RemotePluginViewsIpcDependencies, registerRemotePluginViewsIpc } from "./remote-plugin-views.js";
 
@@ -11,6 +12,7 @@ export function registerPluginsIpc(
 	const unregister = [
 		registerPluginManagementIpc(pluginActionService),
 		registerPluginExecutionIpc(),
+		registerPluginHostIpc(),
 		registerPluginContributionIpc(pluginActionService),
 		registerRemotePluginViewsIpc(remotePluginViews),
 	];

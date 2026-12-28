@@ -9964,6 +9964,16 @@
           "pageId": {
             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
             "type": "string"
+          },
+          "params": {
+            "maxProperties": 32,
+            "type": "object",
+            "patternProperties": {
+              "^(.*)$": {
+                "maxLength": 2048,
+                "type": "string"
+              }
+            }
           }
         }
       },

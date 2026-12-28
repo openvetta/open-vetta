@@ -54,6 +54,11 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
 | `ui.file-explorer.context-menu` | `ctx.fileExplorer.registerContextMenuAction()` | [file-explorer](./file-explorer.md#右键菜单) |
 | `ui.file-explorer.toolbar` | `ctx.fileExplorer.registerToolbarAction()` | [file-explorer](./file-explorer.md#工具栏动作) |
 | `workspace.read` | 文件列表查询、定位、刷新与事件 | [file-explorer](./file-explorer.md#工作区选择与定位) |
+| `projects.read` | `ctx.projects.*` / `ctx.spaces.*`（只知道项目在哪，不含读文件、跑命令） | [projects-and-spaces](./projects-and-spaces.md) |
+| `abilities.read` | `ctx.abilities.list` | [abilities-catalog](./abilities-catalog.md) |
+| `connections.manage` | `ctx.connections.*` | [connections](./connections.md) |
+| `schedule.register` | `ctx.schedule.register` | [background-tasks](./background-tasks.md) |
+| `notifications.system` | `ctx.ui.notify({ system: true })` | [ui-slots](./ui-slots.md#系统通知) |
 | `agent.session.read` | `ctx.conversation.on()` / `getMessages()` + 对话 hook | [conversation-and-agent](./conversation-and-agent.md#对话读状态) |
 | `agent.session.metrics` | `ctx.conversation.getGenerationMetrics()` / `onGenerationMetrics()` + `useGenerationMetrics`（只读速度与用量，看不到对话内容；已有 `agent.session.read` 则无需再声明） | [conversation-and-agent](./conversation-and-agent.md#生成指标) |
 | `agent.session.write` | `sendPrompt` / `insertText` / `abort` | [conversation-and-agent](./conversation-and-agent.md#对话驾驶) |
@@ -72,7 +77,7 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
 | `agent.continuation.register` | `registerContinuationProvider` | [conversation-and-agent](./conversation-and-agent.md#注册-agent-自动续跑策略) |
 | `app.actions.register` | `ctx.appActions.register()`（注册声明） | [app-actions](./app-actions.md) |
 | `app.actionHandler.execute` | Action handler 被本地 Action RPC 调用时执行 | 同上 |
-| `fs.read` | `readDir` / `readFile` / `stat` / `listFilesRecursive` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
+| `fs.read` | `readDir` / `readFile` / `stat` / `listFilesRecursive` / `pickDirectory` / `pickFile` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
 | `fs.write` | `writeFile` / `rename` / `delete` / `move` / `createDirectory` | 同上 |
 | `network.fetch` | `ctx.network.request` | [conversation-and-agent](./conversation-and-agent.md#网络-api) |
 | `browser.read` | 创建/查询/关闭 session，导航、快照、文本与截图 | [browser](./browser.md) |

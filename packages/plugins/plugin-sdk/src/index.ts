@@ -15,6 +15,7 @@ export type {
 	PluginAgentManifest,
 	PluginBrowserManifest,
 	PluginCliProviderManifest,
+	PluginOAuthProviderManifest,
 	PluginServiceArtifact,
 	PluginServicePlatform,
 	PluginServiceProviderManifest,
@@ -37,6 +38,15 @@ export type {
 	PluginThemeShadowToken,
 	PluginThemeTokens,
 } from "./manifest.js";
+
+// Projects and spaces
+export type {
+	PluginProject,
+	PluginProjectListOptions,
+	PluginProjectsApi,
+	PluginSpace,
+	PluginSpacesApi,
+} from "./projects.js";
 
 // File explorer
 export type {
@@ -81,6 +91,7 @@ export type {
 	PluginNavBadge,
 	PluginNavBadgeTone,
 	PluginWorkspaceViewProps,
+	PluginOpenWorkspaceViewOptions,
 	PluginWorkspaceViewContribution,
 	PluginWorkspaceViewHeader,
 	PluginSidebarState,
@@ -124,6 +135,7 @@ export type {
 	PluginToolCallSlotProps,
 	PluginToolCallSlotContribution,
 	PluginTurnCardContribution,
+	PluginNotification,
 	PluginNotifyOptions,
 	PluginUiApi,
 } from "./ui.js";
@@ -284,6 +296,10 @@ export type {
 	PluginFsStatResult,
 	PluginFsReadResult,
 	PluginFsApi,
+	PluginFsGrant,
+	PluginFsGrantAccess,
+	PluginFsPickDirectoryOptions,
+	PluginFsPickFileOptions,
 } from "./fs.js";
 export type {
 	PluginCommandRunOptions,
@@ -427,6 +443,7 @@ export type {
 	PluginStorageApi,
 	PluginStorageChange,
 	PluginStorageCommitOptions,
+	PluginStorageChangeEvent,
 	PluginStorageCommitResult,
 	PluginStorageEncoding,
 	PluginStorageSnapshot,
@@ -503,3 +520,21 @@ export {
 // Host-rendered model picker (same component as the chat input bar)
 export type { PluginModelPickerProps, PluginModelPickerReasoning } from "./model-picker.js";
 export { ModelPicker } from "./model-picker.js";
+export type {
+	PluginScheduleApi,
+	PluginScheduleHandle,
+	PluginScheduleInterval,
+	PluginScheduleProgress,
+	PluginScheduleRunContext,
+	PluginScheduleStatus,
+	PluginScheduleTask,
+} from "./schedule.js";
+export type {
+	PluginAbilitiesApi,
+	PluginAbilityInfo,
+	PluginAbilityQuery,
+	PluginAbilityResult,
+	PluginAbilitySearchField,
+	PluginAbilityType,
+} from "./abilities.js";
+export type { PluginConnectionClient, PluginConnectionStatus, PluginConnectionsApi } from "./connections.js";

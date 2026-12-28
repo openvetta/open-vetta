@@ -25,11 +25,17 @@ The `ctx` passed to `activate(ctx)` is the single outlet for every capability. O
 | Preview, capture, and copy images | `ctx.ui.previewImage`, `previewFile`, `captureRegion`, `copyImage` | see [UI helpers](/plugins/ui-and-hooks/) | The previewer dispatches by extension; local paths need `fs.read` |
 | Follow the sidebar layout | `useSidebarState`, `ctx.ui.getSidebarState` / `onSidebarStateChanged` | none | Layout only, no user data |
 | Read and write files | `ctx.fs.*` | `fs.read` / `fs.write` | `stat` large files before deciding how to read them; `listFilesRecursive` returns at most 10,000 files and can filter by name |
+| Let the user pick a folder or file | `ctx.fs.pickDirectory` / `pickFile` | `fs.read` (plus `fs.write` to write) | `^2.23.0`; access is granted to this plugin only and can be revoked, so check `available` |
 | Get an application icon | `ctx.command.appIcon` | `agent.command.run` | macOS only; no `commands` entry needed |
 | Call external networks | `ctx.network.request` | `network.fetch` | Declare the smallest `network.allowedHosts` |
 | Browser automation | `ctx.browser.*` | `browser.open` / `read` / `interact` and others | Use logical profiles; no cookies, tokens, or arbitrary JS execution |
 | Store private plugin data | `ctx.storage.*` | `storage.read` / `storage.write` | Isolated by plugin id; use one `commit()` for multi-file consistency instead of consecutive `writeFile()` calls |
+| React to storage changes | `ctx.storage.onDidChange` | `storage.read` | `^2.23.0`; reports the changed paths, read the content again yourself |
 | Store secrets | `ctx.secrets.*` | `secrets.read` / `secrets.write` | The host's encrypted credential store; never put keys in ordinary storage |
+| Connect third-party accounts (OAuth) | `ctx.connections.*` with manifest `providers.oauth` | `connections.manage` | `^2.23.0`; the plugin or the user supplies the client id; ask for the token before each request |
+| Read projects and spaces | `ctx.projects.*`, `ctx.spaces.*` | `projects.read` | `^2.23.0`; read-only and without file access; use `projects.resolve(cwd)` to find the owner |
+| Run background schedules | `ctx.schedule.register` | `schedule.register` | `^2.23.0`; at most every 5 minutes, and not while Vetta is quit |
+| Query the abilities catalog | `ctx.abilities.list` | `abilities.read` | `^2.23.0`; same results as search on the Abilities page |
 | Use configured models | `ctx.ai.listModels`, `complete`, `stream`, `chat` | `ai.models.list` / `ai.complete` | Uses the user's credentials; never persist a key yourself |
 | Maintain your own model providers | `ctx.models.replaceOwnedProviders`, `listOwnedProviders` | `models.manage` | Writes are atomic snapshots, so omitting deletes; read back and reconcile first, and note the returned apiKey is masked |
 | Route a user-configured provider through your service | `ctx.models.listGatewayProviders`, `setProviderGateway` | `models.gateway` | Requests pass through the plugin's own local service while the host still injects the key; the user confirms the first time, and calls go direct while the service is not ready |

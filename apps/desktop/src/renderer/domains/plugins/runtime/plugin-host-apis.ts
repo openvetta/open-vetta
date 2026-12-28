@@ -33,7 +33,7 @@ import {
 import { createPluginPermissionApi as createPermissionApi } from "./plugin-permissions";
 import { logPluginRuntimeError } from "./plugin-runtime-log";
 import { subscribePluginSecretsChanged } from "./plugin-secrets-subscription";
-import { createPluginStorageApi } from "./plugin-storage-api";
+import { createPluginStorageApi, type PluginStorageBridge } from "./plugin-storage-api";
 
 /** 读生成指标只需要 `agent.session.metrics`；能读整个会话（`agent.session.read`）的插件自然也能读指标。 */
 function requireGenerationMetricsPermission(permissions: ReturnType<typeof createPermissionApi>): void {
@@ -116,7 +116,11 @@ export function createConversationApi(plugin: InstalledPlugin, disposers: Array<
 	};
 }
 
-export function createFsApi(plugin: InstalledPlugin, capabilitySessionId: string): PluginFsApi {
+export function createFsApi(
+	plugin: InstalledPlugin,
+	capabilitySessionId: string,
+	disposers: Array<() => void>,
+): PluginFsApi {
 	const permissions = createPermissionApi(plugin);
 	const filesystem = window.vetta.plugins.internalCapabilities.filesystem;
 	return {
@@ -163,6 +167,32 @@ export function createFsApi(plugin: InstalledPlugin, capabilitySessionId: string
 		saveAs: (defaultFileName, content, encoding, options) => {
 			permissions.require("fs.write");
 			return window.vetta.dialog.saveData(defaultFileName, content, encoding, options);
+		},
+		pickDirectory: async (options) => {
+			permissions.require("fs.read");
+			if (options?.access === "write") permissions.require("fs.write");
+			return window.vetta.pluginHost.pickDirectory(capabilitySessionId, options);
+		},
+		pickFile: async (options) => {
+			permissions.require("fs.read");
+			if (options?.access === "write") permissions.require("fs.write");
+			return window.vetta.pluginHost.pickFile(capabilitySessionId, options);
+		},
+		listGrants: async () => {
+			permissions.require("fs.read");
+			return window.vetta.pluginHost.listFileGrants(capabilitySessionId);
+		},
+		releaseGrant: async (grantId) => {
+			permissions.require("fs.read");
+			await window.vetta.pluginHost.releaseFileGrant(capabilitySessionId, grantId);
+		},
+		onDidChangeGrants: (listener) => {
+			permissions.require("fs.read");
+			const dispose = window.vetta.pluginHost.onFileGrantsChanged((event) => {
+				if (event.pluginId === plugin.id) listener();
+			});
+			disposers.push(dispose);
+			return { dispose };
 		},
 		watchDirectory: (dirPath, listener) => {
 			permissions.require("fs.read");
@@ -520,10 +550,20 @@ function toJsonValue(value: unknown): unknown {
 	return JSON.parse(JSON.stringify(value));
 }
 
-export function createStorageApi(plugin: InstalledPlugin, capabilitySessionId: string) {
+export function createStorageApi(plugin: InstalledPlugin, capabilitySessionId: string, disposers: Array<() => void>) {
 	const requireRead = (): void => createPermissionApi(plugin).require("storage.read");
 	const requireWrite = (): void => createPermissionApi(plugin).require("storage.write");
-	return createPluginStorageApi(capabilitySessionId, window.vetta.plugins, requireRead, requireWrite);
+	const bridge: PluginStorageBridge = {
+		...window.vetta.plugins,
+		onStorageChanged: (listener) => {
+			const dispose = window.vetta.pluginHost.onStorageChanged(({ pluginId, revision, changedPaths }) => {
+				if (pluginId === plugin.id) listener({ revision, changedPaths });
+			});
+			disposers.push(dispose);
+			return dispose;
+		},
+	};
+	return createPluginStorageApi(capabilitySessionId, bridge, requireRead, requireWrite);
 }
 
 export function createI18nApi(plugin: InstalledPlugin): PluginI18nApi {

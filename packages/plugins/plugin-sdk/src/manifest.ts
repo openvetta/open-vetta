@@ -5,6 +5,7 @@ import {
 	PluginCommandNameSchema,
 	PluginCommandNamesSchema,
 	PluginCliProviderManifestSchema,
+	PluginOAuthProviderManifestSchema,
 	PluginServiceProviderManifestSchema,
 	PluginIdSchema,
 	PluginManifestSchema,
@@ -16,6 +17,7 @@ import {
 	type PluginAgentManifest,
 	type PluginBrowserManifest,
 	type PluginCliProviderManifest,
+	type PluginOAuthProviderManifest,
 	type PluginServiceProviderManifest,
 	type PluginServiceRuntimeKind,
 	type PluginManifest,
@@ -37,6 +39,7 @@ export {
 	PluginCommandNameSchema,
 	PluginCommandNamesSchema,
 	PluginCliProviderManifestSchema,
+	PluginOAuthProviderManifestSchema,
 	PluginServiceArtifactSchema,
 	PluginServicePlatformSchema,
 	PluginServiceProviderManifestSchema,
@@ -74,6 +77,7 @@ export type {
 	PluginAgentManifest,
 	PluginBrowserManifest,
 	PluginCliProviderManifest,
+	PluginOAuthProviderManifest,
 	PluginServiceArtifact,
 	PluginServicePlatform,
 	PluginServiceProviderManifest,
@@ -364,6 +368,7 @@ function normalizeCliProviders(providers: PluginCliProviderManifest[] | undefine
 		return {
 			id: provider.id,
 			command: provider.command,
+			...(provider.optional ? { optional: true } : {}),
 			probe: provider.probe
 				? { args: provider.probe.args ? [...provider.probe.args] : undefined, timeoutMs: provider.probe.timeoutMs }
 				: undefined,
@@ -373,6 +378,26 @@ function normalizeCliProviders(providers: PluginCliProviderManifest[] | undefine
 				timeoutMs: provider.install.timeoutMs,
 			},
 		};
+	});
+}
+
+function normalizeOAuthProviders(
+	providers: PluginOAuthProviderManifest[] | undefined,
+): PluginOAuthProviderManifest[] | undefined {
+	if (!providers || providers.length === 0) return undefined;
+	const ids = new Set<string>();
+	return providers.map((provider) => {
+		if (ids.has(provider.id)) throw new Error(`Duplicate OAuth provider id: ${provider.id}`);
+		ids.add(provider.id);
+		for (const url of [
+			provider.authorizationUrl,
+			provider.tokenUrl,
+			provider.revocationUrl,
+			provider.userInfoUrl,
+		]) {
+			if (url !== undefined && !URL.canParse(url)) throw new Error(`Invalid OAuth provider URL: ${url}`);
+		}
+		return structuredClone(provider);
 	});
 }
 
@@ -600,6 +625,7 @@ export function parsePluginManifest(raw: unknown): PluginManifest {
 			? {
 					cli: normalizeCliProviders(raw.providers.cli),
 					services: normalizedServices,
+					oauth: normalizeOAuthProviders(raw.providers.oauth),
 				}
 			: undefined,
 		styles: normalizeStringArray(raw.styles).map((style) => validatePluginRelativePath(style, "styles")),

@@ -26,6 +26,8 @@ export const PLUGIN_CAPABILITY_PERMISSIONS = {
 export interface PluginCapabilityAdapterOptions {
 	readonly isOfficialPlugin: (pluginId: string) => boolean;
 	readonly resolvePermissions: (pluginId: string) => readonly string[];
+	/** 用户在系统选择框里授给这个插件的位置；省略表示宿主没有这项能力。 */
+	readonly resolveFileGrantRoots?: (pluginId: string, access: "read" | "write") => readonly string[];
 	readonly resolveBrowserAllowedHosts?: (pluginId: string) => readonly string[];
 	readonly onSessionClosed?: (pluginId: string) => void;
 	readonly onSessionLifecycle?: (event: PluginCapabilitySessionLifecycleEvent) => void;
@@ -70,6 +72,7 @@ export interface PluginCapabilitySessionAccess {
 	client(sessionId: string, requirement: PluginCapabilityRequirement): CapabilityAccessHandle["client"];
 	session(sessionId: string, requirement: PluginCapabilityRequirement): PluginCapabilitySession;
 	browserAllowedHosts(pluginId: string): readonly string[];
+	fileGrantRoots(sessionId: string, access: "read" | "write"): readonly string[];
 	claimBrowserSession(sessionId: string, browserSessionId: string): void;
 	assertBrowserSessionOwned(sessionId: string, browserSessionId: string): void;
 	releaseBrowserSession(sessionId: string, browserSessionId: string): void;

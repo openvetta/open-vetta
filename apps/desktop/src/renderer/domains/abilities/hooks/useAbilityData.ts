@@ -21,7 +21,7 @@ import type { MarketAbility } from "@shared/lib/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getOpenMarketplaceLoadState, shouldReportAbilityLoadFailure } from "../lib/ability-load-policy";
-import { isReadonlyLocalSkillSource } from "../lib/local-skill-source-policy";
+import { type LocalAbilities, loadLocalAbilities } from "../lib/load-local-abilities";
 import { mergeAbilityCatalogs } from "../lib/merge-ability-catalogs";
 import { useOpenMarketplaceData } from "./useOpenMarketplaceData";
 
@@ -68,35 +68,15 @@ export function useAbilityData(): AbilityData {
 	const [localFailed, setLocalFailed] = useState(false);
 	const loadGenerationRef = useRef(0);
 
-	const loadLocalState = useCallback(async () => {
-		return Promise.all([
-			window.vetta.abilities.getLedger(),
-			window.vetta.abilities.listLocalPresentations(),
-			window.vetta.skills.getMarketManifest(),
-			window.vetta.skills.list(),
-			// 能力市场不按工作模式过滤：另一模式下已装的插件仍要出现在「我的」。
-			window.vetta.plugins.listAll(),
-			window.vetta.abilities.getOpenMcpSetupStatus(),
-		]);
-	}, []);
-
-	const applyLocalState = useCallback((value: Awaited<ReturnType<typeof loadLocalState>>) => {
-		const [nextLedger, presentations, manifest, skills, installedPlugins, setupStatus] = value;
+	const applyLocalState = useCallback((value: LocalAbilities) => {
 		setLocalFailed(false);
-		setLedger(nextLedger);
-		setLocalPresentations(presentations);
-		setSkillManifest(manifest);
-		// 插件技能一般只在插件详情里出现；带蜂巢标记的要进「蜂巢技能」栏，一并留下。
-		setLocalSkills(
-			skills.filter(
-				(skill) => isReadonlyLocalSkillSource(skill.source) || (skill.source === "plugin" && skill.swarm),
-			),
-		);
-		setSwarmSkillColors(
-			Object.fromEntries(skills.flatMap((skill) => (skill.swarm ? [[skill.name, skill.swarm.color]] : []))),
-		);
-		setPlugins(installedPlugins);
-		setMcpSetupStatus(setupStatus);
+		setLedger(value.ledger);
+		setLocalPresentations(value.localPresentations);
+		setSkillManifest(value.skillManifest);
+		setLocalSkills(value.localSkills);
+		setSwarmSkillColors(value.swarmSkillColors);
+		setPlugins(value.plugins);
+		setMcpSetupStatus(value.mcpSetupStatus);
 	}, []);
 
 	const load = useCallback(
@@ -104,7 +84,7 @@ export function useAbilityData(): AbilityData {
 			const generation = ++loadGenerationRef.current;
 			setRefreshing(true);
 
-			const local = loadLocalState();
+			const local = loadLocalAbilities();
 			const openResultPromise = loadOpen(forceOpenMarketplaceRefresh);
 
 			// 本地态先落地并结束列表转圈；市场两条在后台合并。
@@ -128,7 +108,7 @@ export function useAbilityData(): AbilityData {
 				setRefreshing(false);
 			});
 		},
-		[applyLocalState, loadLocalState, loadOpen],
+		[applyLocalState, loadOpen],
 	);
 
 	const refresh = useCallback(() => load(true), [load]);
@@ -136,7 +116,7 @@ export function useAbilityData(): AbilityData {
 		const generation = ++loadGenerationRef.current;
 		setRefreshing(true);
 		try {
-			const local = await loadLocalState();
+			const local = await loadLocalAbilities();
 			if (generation !== loadGenerationRef.current) return;
 			applyLocalState(local);
 			setLoading(false);
@@ -148,7 +128,7 @@ export function useAbilityData(): AbilityData {
 		} finally {
 			if (generation === loadGenerationRef.current) setRefreshing(false);
 		}
-	}, [applyLocalState, loadLocalState]);
+	}, [applyLocalState]);
 	// 内置 skill 的展示文案由主进程按当前语言给出（`skills:builtin.*`），切语言要重新取数。
 	const { i18n: i18nInstance } = useTranslation();
 	const language = i18nInstance.language;

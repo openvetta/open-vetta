@@ -5,6 +5,7 @@ import type {
 	PluginServiceArtifactPayload,
 	PluginServiceRequest,
 } from "../../preload/api-types/plugins.js";
+import { PLUGIN_HOST_EVENTS } from "../../shared/plugin-host-ipc.js";
 import { PLUGIN_EXECUTION_CHANNELS } from "../../shared/plugin-ipc.js";
 import { getDesktopCapabilityHost } from "../capabilities/capability-host.js";
 import { getAppIconDataUrl } from "../plugins/app-icon.js";
@@ -29,6 +30,7 @@ import {
 	setPluginSecret,
 } from "../plugins/plugin-catalog.js";
 import { pluginCliProviderService } from "../plugins/plugin-cli-provider-service.js";
+import { broadcastPluginHostEvent } from "../plugins/plugin-host-events.js";
 import { pluginServiceProviderService } from "../plugins/plugin-service-provider-service.js";
 import { asPluginId, asRequiredString } from "./plugin-input-parsers.js";
 
@@ -98,6 +100,9 @@ export function registerPluginExecutionIpc(): () => void {
 	);
 	ipcMain.handle(PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_RETRY, (_event, pluginId: unknown, providerId: unknown) =>
 		pluginCliProviderService.retry(asPluginId(pluginId), asPluginId(providerId)),
+	);
+	ipcMain.handle(PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_INSTALL, (_event, pluginId: unknown, providerId: unknown) =>
+		pluginCliProviderService.install(asPluginId(pluginId), asPluginId(providerId)),
 	);
 	ipcMain.handle(
 		PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_RUN,
@@ -252,7 +257,7 @@ export function registerPluginExecutionIpc(): () => void {
 	);
 	ipcMain.handle(
 		PLUGIN_EXECUTION_CHANNELS.STORAGE_COMMIT,
-		(_event, sessionId: unknown, changes: unknown, expectedRevision: unknown) => {
+		async (_event, sessionId: unknown, changes: unknown, expectedRevision: unknown) => {
 			if (
 				(expectedRevision !== undefined && typeof expectedRevision !== "string") ||
 				!Array.isArray(changes) ||
@@ -274,7 +279,8 @@ export function registerPluginExecutionIpc(): () => void {
 			) {
 				throw new Error("Invalid plugin storage commit changes");
 			}
-			return capabilityAdapter.commitStorage(
+			const pluginId = capabilityAdapter.pluginIdForSession(asPluginId(sessionId));
+			const committed = await capabilityAdapter.commitStorage(
 				asPluginId(sessionId),
 				changes as (
 					| { type: "write"; path: string; data: string; encoding: "utf8" | "base64" }
@@ -282,6 +288,10 @@ export function registerPluginExecutionIpc(): () => void {
 				)[],
 				expectedRevision as string | undefined,
 			);
+			if (committed.changedPaths.length > 0) {
+				broadcastPluginHostEvent(PLUGIN_HOST_EVENTS.STORAGE_CHANGED, { pluginId, ...committed });
+			}
+			return committed;
 		},
 	);
 	ipcMain.handle(PLUGIN_EXECUTION_CHANNELS.STORAGE_PUT_BLOB, (_event, sessionId: unknown, input: unknown) =>

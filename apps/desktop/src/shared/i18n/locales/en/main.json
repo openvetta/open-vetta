@@ -132,6 +132,16 @@
 		"saveFile": "Save File",
 		"exportHtml": "Export Conversation as HTML"
 	},
+	"pluginFileGrant": {
+		"directory": {
+			"read": "Choose a folder {{plugin}} can read",
+			"write": "Choose a folder {{plugin}} can read and change"
+		},
+		"file": {
+			"read": "Choose a file {{plugin}} can read",
+			"write": "Choose a file {{plugin}} can read and change"
+		}
+	},
 	"previewConsent": {
 		"folderMessage": "Allow previewing files in this folder?",
 		"fileMessage": "Allow previewing this file?",

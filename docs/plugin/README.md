@@ -28,6 +28,10 @@
 | [permissions.md](./permissions.md) | 权限完整清单、门控点、声明/授权流程 |
 | [ai.md](./ai.md) | 调用用户已配置的文本模型，模型列表、完成请求与凭据边界 |
 | [browser.md](./browser.md) | 宿主管理的浏览器 session、持久 profile、多账号隔离、域名范围与类型化动作 |
+| [projects-and-spaces.md](./projects-and-spaces.md) | **项目与工作空间**：两者的区别、列出与订阅、目录属于哪个项目、按项目保存数据 |
+| [background-tasks.md](./background-tasks.md) | **后台任务与定时运行**：间隔与 cron、错过补跑、进度、取消与重试、什么时候不会运行 |
+| [abilities-catalog.md](./abilities-catalog.md) | **查询能力目录**：市场、内置与本机能力，搜索规则与排序 |
+| [connections.md](./connections.md) | **连接第三方账号**：声明 OAuth 服务、授权、自动续期、用户自带 client ID |
 | [file-explorer.md](./file-explorer.md) | 文件列表右键菜单、工具栏、装饰、定位、刷新与事件 |
 | [ui-slots.md](./ui-slots.md) | **notify 全局 Toast** / 文件预览（**含大文件 getUrl 规范**）/ 全局浮层 / **工作区视图（整页）** / 活动 Tab / 输入栏动作 / **新会话上下文区** / **Turn 卡** / **Tool-call 槽** |
 | [message-cards.md](./message-cards.md) | 消息卡片：`details.cards`、`registerCardRenderer`、`pendingFor`、跨轮去重 |
@@ -59,13 +63,16 @@
 
 | 能力 | 入口 | 权限 | 文档 |
 | --- | --- | --- | --- |
-| **全局 Toast / 错误通知** | `ctx.ui.notify` | 无 | [ui-slots](./ui-slots.md#全局通知-notify) |
+| **全局 Toast / 错误通知** | `ctx.ui.notify` | 无；系统通知需 `notifications.system` | [ui-slots](./ui-slots.md#全局通知-notify) |
 | **持久化诊断日志** | `logger`（`@vetta-org/plugin-sdk/logger`） | 无 | [logging](./logging.md) |
 | 全局浮层 UI | `ctx.ui.registerGlobalSlot` | `ui.slot.global` | [ui-slots](./ui-slots.md#全局浮层-registerglobalslot) |
 | **工作区视图**（整页 + 侧边栏入口） | `ctx.ui.registerWorkspaceView` | `ui.slot.workspace-view` | [ui-slots](./ui-slots.md#工作区视图-registerworkspaceview) |
 | **配色主题**（在外观设置里挑选） | 清单 `themes` | 无 | [themes](./themes.md) |
 | **背景图、纹理与装饰件**（新会话页、对话页） | 清单 `backgrounds` / `ornaments` | 无 | [themes](./themes.md#背景与纹理backgrounds) |
 | 文件预览 | `ctx.ui.registerFilePreview` | `ui.slot.file-preview` | [ui-slots](./ui-slots.md#文件预览-registerfilepreview) |
+| **项目与工作空间**（列出、订阅、反查归属） | `ctx.projects` / `ctx.spaces` | `projects.read` | [projects-and-spaces](./projects-and-spaces.md) |
+| 查询能力目录（与能力页搜索一致） | `ctx.abilities.list` | `abilities.read` | [abilities-catalog](./abilities-catalog.md) |
+| 连接第三方账号（OAuth） | 清单 `providers.oauth` + `ctx.connections.*` | `connections.manage` | [connections](./connections.md) |
 | 文件列表扩展 | `ctx.fileExplorer.*` | `ui.file-explorer.*` / `workspace.read` | [file-explorer](./file-explorer.md) |
 | 活动面板 Tab | `ctx.ui.registerActivityTab` / `openActivityTab` | `ui.slot.activity-tab` | [ui-slots](./ui-slots.md#活动面板-tab-registeractivitytab) |
 | 会话底部面板 | `ctx.ui.registerBottomPanel` | `ui.slot.bottom-panel` | [ui-slots](./ui-slots.md#会话底部面板-registerbottompanel) |
@@ -84,8 +91,11 @@
 | 注册 App Action | `ctx.appActions.register` | `app.actions.register` + `app.actionHandler.execute` | [app-actions](./app-actions.md) |
 | 跑宿主命令 | `ctx.command.run` + 清单 `commands` | `agent.command.run` | [conversation-and-agent](./conversation-and-agent.md#命令执行-command) |
 | 长驻进程（dev server 等） | `ctx.command.spawn` + 清单 `commands` | `agent.command.spawn` | [conversation-and-agent](./conversation-and-agent.md#长驻进程-commandspawn) |
+| 声明并安装插件依赖的 CLI | 清单 `providers.cli` + `ctx.cliProviders.*` | 由清单声明 | [conversation-and-agent](./conversation-and-agent.md#插件依赖的-cli) |
+| 定时与后台任务（进度、取消、重试、错过补跑） | `ctx.schedule.register` | `schedule.register` | [background-tasks](./background-tasks.md) |
 | 离屏窗口截图（真实渲染管线） | `ctx.capture.offscreen` | `capture.offscreen` | [conversation-and-agent](./conversation-and-agent.md#离屏截图-captureoffscreen) |
 | 读写文件 | `ctx.fs.*` | `fs.read` / `fs.write` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
+| 让用户选目录或文件（只授权给本插件） | `ctx.fs.pickDirectory` / `pickFile` | `fs.read` / `fs.write` | [conversation-and-agent](./conversation-and-agent.md#让用户选择目录或文件) |
 | 宿主代理网络请求 | `ctx.network.request` | `network.fetch` | [conversation-and-agent](./conversation-and-agent.md#网络-api) |
 | 宿主管理的浏览器自动化 | `ctx.browser.*` | `browser.*` | [browser](./browser.md) |
 | 插件私有持久化 | `ctx.storage.*` | `storage.read` / `storage.write` | [conversation-and-agent](./conversation-and-agent.md#插件私有存储-api) |

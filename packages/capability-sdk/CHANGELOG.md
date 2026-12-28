@@ -2,6 +2,12 @@
 
 All notable changes to `@vetta-org/capability-sdk` are documented in this file.
 
+## [0.2.5] — 2026-12-28
+
+### Added
+
+- Navigation domain: `HostedRouteRef.params` carries up to 32 string parameters to a hosted page, so a plugin can open its view on a specific item instead of the start page. Additive on version 1.
+
 ## [0.2.4] — 2026-12-25
 
 ### Added

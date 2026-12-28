@@ -575,6 +575,40 @@ interface PluginCommandSpawnHandle {
 
 示例：`packages/plugins/presets/vetta-ui-design`（设计引擎 vite dev server 与 `npm install`）。
 
+## 插件依赖的 CLI
+
+插件要用第三方命令行工具时，在清单里声明怎么探测、怎么安装，由宿主执行：
+
+```json
+{
+  "pluginApiVersion": "^2.23.0",
+  "providers": {
+    "cli": [
+      {
+        "id": "lighthouse",
+        "command": "lighthouse",
+        "optional": true,
+        "probe": { "args": ["--version"] },
+        "install": { "command": "npm", "args": ["install", "-g", "lighthouse"] }
+      }
+    ]
+  }
+}
+```
+
+```ts
+const status = await ctx.cliProviders.getStatus("lighthouse"); // { phase, version?, message?, recentOutput }
+if (status.phase === "missing") await ctx.cliProviders.install("lighthouse"); // 放在用户点击「安装」之后
+const result = await ctx.cliProviders.run("lighthouse", [url, "--output=json"], { timeoutMs: 180_000 });
+```
+
+- **不写 `optional`**：启用插件时探测，没有就自动安装；装好之前，**整个插件的 Agent 能力（工具、技能、Hook）都不启用**。只给离了它就没法工作的 CLI 用。
+- **`optional: true`**（Plugin API `^2.23.0`）：只探测，没有时状态为 `"missing"`，不自动安装，也不影响其他能力。适合只有部分功能用到的工具。
+- `install()` 会改动用户的电脑，只在用户点击后调用。进度用 `onStatusChanged` 看，`recentOutput` 是安装日志的末尾；失败时 `phase` 为 `"failed"`，再次调用即重试。
+- `retry()` 重新探测，适合用户自己在终端装完之后。
+- `version` 从探测输出里取，输出不含版本号时没有这个字段。
+- 没就绪时 `run` / `spawn` 会抛错，先检查 `phase === "ready"`。命令和参数不经过 shell。
+
 ## 离屏截图 capture.offscreen
 
 `ctx.capture.offscreen` 让宿主用**主进程隐藏窗口**加载并截取一个 http(s) 页面（权限 `capture.offscreen`）。与 html-to-image 等 DOM 克隆方案不同，它走真实 Chromium 渲染管线，产出与页面在屏显示逐像素一致的位图（无克隆重排的断行/亚像素偏差），且完全不占插件所在渲染进程的主线程。旧宿主上 `ctx.capture` 为 `undefined`，使用前判空。
@@ -640,6 +674,24 @@ const manifests = await ctx.fs.listFilesRecursive(cwd, {
 
 两个字段都只接受单个文件名或目录名（不能带 `/`，也不能是 `.` / `..`），每个最多 64 项。`options` 从 Plugin API `2.8.0` 起可用；更旧的宿主会忽略它并返回全部文件，所以要兼容旧宿主的插件应当自己再按文件名筛一遍。
 
+### 让用户选择目录或文件
+
+`ctx.fs` 平时只能访问已添加的项目。要用项目之外的位置，请用户在系统选择框里选，需要 Plugin API `^2.23.0`：
+
+```ts
+const grant = await ctx.fs.pickDirectory({ access: "read" }); // 取消时为 null
+if (!grant) return;
+const robots = await ctx.fs.readFile(`${grant.path}/robots.txt`);
+await ctx.storage.writeFile("binding.json", JSON.stringify({ grantId: grant.grantId }), "utf8");
+```
+
+- **选中即授权，只授给你这个插件**，重启后仍然有效，不必每次都让用户选。用户可以在插件详情页撤销，卸载时清除。
+- `access: "write"` 包含读，另外需要 `fs.write`。缺省只读；只读授权不能写、改名或删除。
+- `grantId` 不变：再次选择同一位置返回同一个。保存它，不要只存路径。
+- `pickFile({ filters: [{ name: "CSV", extensions: ["csv"] }] })` 只授权那一个文件。
+- 用之前先确认还在：`listGrants()` 返回当前有效的授权，`available: false` 表示目录被移走或磁盘没接上；`onDidChangeGrants` 在增加、归还或被用户撤销时触发。不再需要时用 `releaseGrant(grantId)` 归还。
+- 只支持本机位置。用户要选的是 Vetta 里已有的项目时，用 [`ctx.projects`](./projects-and-spaces.md)，不需要再选一次。
+
 同一份 `fs` API 也通过工具 handler 的 `host.fs` 暴露给 agent 工具 handler。
 
 ## 网络 API
@@ -658,6 +710,29 @@ const response = await ctx.network.request<{ data: unknown[] }>({
 ```
 
 `body.type` 也可取 `"multipart"`，通过 `fields` 和 base64 `files` 组装表单。API 返回 `{ ok, status, statusText, headers, body }`，非 2xx 不自动抛错；JSON 错误响应若不是合法 JSON，会以文本返回。响应按流读取，超过上限会立即中止。
+
+### 抓取网页
+
+`GET` 默认跟随最多 5 次重定向，每一跳都重新检查 `allowedHosts`。下面几项需要 Plugin API `^2.23.0`：
+
+```ts
+const page = await ctx.network.request<string>({
+  url,
+  responseType: "text",
+  encoding: "auto",      // 按 BOM、Content-Type、<meta charset> 识别；缺省始终按 UTF-8
+  maxBytes: 2_000_000,   // 自己的上限，最大仍是 32 MiB
+  overflow: "truncate",  // 超出时截断并置 truncated: true；缺省报错
+});
+page.url;                // 跟随重定向之后的最终地址
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `redirect: "manual"` | 不跟随，直接返回 3xx；`headers.location` 是下一跳的绝对地址。逐跳请求就能得到完整跳转链 |
+| `maxBytes` / `overflow` | JSON 响应不能截断，截断后必然解析失败 |
+| `encoding` | `"auto"`，或 `"gbk"`、`"shift_jis"` 等编码名；只对 `responseType: "text"` 有效。非法字节替换成 `�`，不报错 |
+
+要原始字节就用 `responseType: "base64"`。选项写错会报错，不发请求。旧宿主会忽略这些选项（全部跟随、按 UTF-8 解码），依赖它们的插件必须写 `^2.23.0`。
 
 ## 插件私有存储 API
 
@@ -688,7 +763,7 @@ const bytes = await ctx.storage.readBlob(blob.id);
 const ref = await ctx.storage.getBlobRef(blob.id);
 ```
 
-- `storage.read` 门控 `list`、`readFile`、`readSnapshot`、`readBlob`、`getBlobRef`。
+- `storage.read` 门控 `list`、`readFile`、`readSnapshot`、`readBlob`、`getBlobRef`、`onDidChange`。
 - `storage.write` 门控 `writeFile`、`commit`、`putBlob`、`putBlobFromFile`。
 - `readFile/writeFile/readSnapshot` 必须显式传 `"utf8"` 或 `"base64"`；空文件是合法数据，缺失文件才返回 `null`。
 - `commit` 支持 write/remove，并可传 `{ expectedRevision }` 做乐观并发控制；revision 不匹配时抛
@@ -696,6 +771,9 @@ const ref = await ctx.storage.getBlobRef(blob.id);
 - 多文件提交先写不可变对象与 manifest，最后原子切换 `.storage/HEAD`；切换前中断不会发布半成品。
 - `readSnapshot` 先固定 HEAD，再读取该 revision 的所有文件，因此不会混读新旧批次。
 - blob 按声明的 MIME 类型通过宿主媒体 URL 提供，不限定为图片。
+- `onDidChange(({ revision, changedPaths }) => …)` 在本插件的文件提交后触发，需要 Plugin API `^2.23.0`。自己这一侧的提交也会触发，用 `revision` 判断是不是刚写的那次；blob 不触发。
+
+同一个窗口里，插件的工具处理函数、整页视图和活动面板共用同一份模块，直接用内存里的 store 同步最快；`onDidChange` 用来跟上另一个窗口的改动，或者让各处统一以存储为准。
 
 图片生成、供应商协议、编辑谱系等属于插件业务，应由插件基于 `ctx.network`、`ctx.storage` 与 `ctx.agent.registerTool` 组合实现。宿主只保留两类通用 UI 能力：
 

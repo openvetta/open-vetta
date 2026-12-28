@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { Dirent } from "node:fs";
 import { cp, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -80,6 +81,11 @@ const RECURSIVE_IGNORED_DIRS = new Set([
 ]);
 const MAX_RECURSIVE_FILES = 10000;
 const allowedRoots = new Set<string>();
+/**
+ * 只对当前这一次调用有效的额外授权根：用户授给某个插件的目录与文件（ADR-0199）。
+ * {@link allowedRoots} 由所有调用方共用，放进去就等于授权给了每个插件。
+ */
+const callGrantRoots = new AsyncLocalStorage<readonly string[]>();
 /** 用户在系统对话框里同意预览的位置。只放宽预览读取，列目录、写入、删除仍只认 {@link allowedRoots}。 */
 const previewRoots = new Set<string>();
 
@@ -98,7 +104,7 @@ function isPathWithin(root: string, targetPath: string): boolean {
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
-function isWithinRoots(roots: ReadonlySet<string>, targetPath: string): boolean {
+function isWithinRoots(roots: Iterable<string>, targetPath: string): boolean {
 	for (const root of roots) {
 		if (isPathWithin(root, targetPath)) return true;
 	}
@@ -106,12 +112,21 @@ function isWithinRoots(roots: ReadonlySet<string>, targetPath: string): boolean 
 }
 
 function isWithinAllowedRoots(targetPath: string): boolean {
-	return isWithinRoots(allowedRoots, targetPath);
+	return isWithinRoots(allowedRoots, targetPath) || isWithinRoots(callGrantRoots.getStore() ?? [], targetPath);
+}
+
+/** 在 `operation` 期间（含其中的异步步骤）额外放行这些位置，符号链接照常检查。 */
+export function withFilesystemGrants<T>(roots: readonly string[], operation: () => T): T {
+	return roots.length === 0 ? operation() : callGrantRoots.run(roots, operation);
+}
+
+function effectiveRoots(): readonly string[] {
+	return [...allowedRoots, ...(callGrantRoots.getStore() ?? [])];
 }
 
 function isAllowedRoot(targetPath: string): boolean {
 	const normalizedTarget = normalizePathForComparison(targetPath);
-	for (const root of allowedRoots) {
+	for (const root of effectiveRoots()) {
 		if (normalizePathForComparison(root) === normalizedTarget) return true;
 	}
 	return false;
@@ -152,7 +167,7 @@ export async function assertFilesystemRealPathWithinProject(targetPath: string):
 	}
 
 	const canonicalTarget = await realpath(existingPath);
-	for (const root of allowedRoots) {
+	for (const root of effectiveRoots()) {
 		try {
 			if (isPathWithin(await realpath(root), canonicalTarget)) return;
 		} catch {

@@ -132,6 +132,16 @@
 		"saveFile": "保存文件",
 		"exportHtml": "导出会话 HTML"
 	},
+	"pluginFileGrant": {
+		"directory": {
+			"read": "选择「{{plugin}}」可以读取的文件夹",
+			"write": "选择「{{plugin}}」可以读取和修改的文件夹"
+		},
+		"file": {
+			"read": "选择「{{plugin}}」可以读取的文件",
+			"write": "选择「{{plugin}}」可以读取和修改的文件"
+		}
+	},
 	"previewConsent": {
 		"folderMessage": "允许预览这个文件夹里的文件？",
 		"fileMessage": "允许预览这个文件？",

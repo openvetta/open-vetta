@@ -8,6 +8,10 @@ export function normalizePluginNetworkRequest(request: PluginNetworkRequest): Pl
 		...(request.headers === undefined ? {} : { headers: request.headers }),
 		...(request.body === undefined ? {} : { body: request.body }),
 		...(request.responseType === undefined ? {} : { responseType: request.responseType }),
+		...(request.redirect === undefined ? {} : { redirect: request.redirect }),
+		...(request.maxBytes === undefined ? {} : { maxBytes: request.maxBytes }),
+		...(request.overflow === undefined ? {} : { overflow: request.overflow }),
+		...(request.encoding === undefined ? {} : { encoding: request.encoding }),
 		...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
 	};
 }
