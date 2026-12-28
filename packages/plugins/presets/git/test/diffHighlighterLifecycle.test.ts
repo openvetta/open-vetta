@@ -11,6 +11,7 @@ describe("DiffHighlighterLifecycle", () => {
 		let disposals = 0;
 		const lifecycle = new DiffHighlighterLifecycle({
 			idleDisposeMs: 1_000,
+			preload: () => {},
 			dispose: () => {
 				disposals += 1;
 			},
@@ -34,6 +35,7 @@ describe("DiffHighlighterLifecycle", () => {
 		let disposals = 0;
 		const lifecycle = new DiffHighlighterLifecycle({
 			idleDisposeMs: 1_000,
+			preload: () => {},
 			dispose: () => {
 				disposals += 1;
 			},
