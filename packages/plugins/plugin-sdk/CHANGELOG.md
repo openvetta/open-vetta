@@ -4,7 +4,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
-- `ctx.ui.registerToolCallSlot` 新增可选的 `foldable`，需要 Plugin API `^2.24.0`：工具调用留在折叠的工作过程里，用户展开那一行才看到插件的视图，适合过程记录而不是交付物。这类工具不会多出 `md_intro` 参数，codemode 脚本仍可调用；手机端按普通工具行显示。缺省行为不变，旧宿主忽略这个选项。
+- `ctx.ui.registerToolCallSlot` 新增可选的 `foldable`，需要 Plugin API `^2.24.0`：工具调用留在折叠的工作过程里，插件的视图就是其中那一行，没有再展开的一层，适合过程记录而不是交付物。这类工具不会多出 `md_intro` 参数，codemode 脚本仍可调用；手机端按普通工具行显示。缺省行为不变，旧宿主忽略这个选项。
 
 ## [0.3.29] — 2026-12-28
 

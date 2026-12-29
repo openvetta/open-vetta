@@ -471,7 +471,7 @@ export interface RegisteredToolCallSlot {
 	slotId: string;
 	toolName: string;
 	component: PluginToolCallSlotContribution["component"];
-	/** 留在折叠的过程里，展开那一行才显示。 */
+	/** 作为一行留在折叠的过程里，不独立显示。 */
 	foldable?: boolean;
 }
 

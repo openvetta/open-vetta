@@ -12,6 +12,7 @@ import { ErrorBlockView } from "../blocks/ErrorBlock";
 import { TextBlockView } from "../blocks/TextBlock";
 import { ConciseThinkingBlockView } from "../blocks/ThinkingBlock";
 import { EmbeddedToolCallBlockView, ToolCallBlockView } from "../blocks/ToolCallBlock";
+import { useToolCallPluginSlot } from "../../hooks/useToolCallBlockCapabilities";
 import { toolLabel } from "../blocks/tool-views/shared/parse-tool";
 import { useExpansion } from "./expansionStore";
 import type { GroupBlock, WorkGroupSegment, WorkSegment } from "./progressGroupModel";
@@ -169,6 +170,7 @@ function WorkStep({
 	exportMode: boolean;
 	thinkingLive: boolean;
 }): JSX.Element {
+	const pluginRow = useToolCallPluginSlot(block.type === "tool_call" ? block.toolName : "");
 	if (block.type === "thinking") {
 		return (
 			<ContentRenderer block={block} exportMode={exportMode}>
@@ -187,6 +189,16 @@ function WorkStep({
 		return (
 			<ContentRenderer block={block} exportMode={exportMode}>
 				<EmbeddedToolCallBlockView block={block} exportMode={exportMode} aliased />
+			</ContentRenderer>
+		);
+	}
+	// A plugin view kept inside the process is the row itself, so there is nothing to expand.
+	if (pluginRow) {
+		return (
+			<ContentRenderer block={block} exportMode={exportMode}>
+				<ProgressGroup.RowFrame>
+					<EmbeddedToolCallBlockView block={block} exportMode={exportMode} aliased />
+				</ProgressGroup.RowFrame>
 			</ContentRenderer>
 		);
 	}
