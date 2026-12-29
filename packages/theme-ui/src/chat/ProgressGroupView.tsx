@@ -1,3 +1,4 @@
+import { GlassButton } from "@vetta-org/ui/glass-button";
 import { Slot } from "radix-ui";
 import {
 	createContext,
@@ -121,8 +122,13 @@ function isStuck(trigger: HTMLElement): boolean {
  */
 export function ProgressGroupStickyHeader({ children }: { readonly children: ReactNode }): JSX.Element {
 	const { exportMode, hasRows, open } = useProgressGroupContext("ProgressGroup.StickyHeader");
+	const sticky = open && hasRows && !exportMode;
 	return (
-		<div data-progress-group-sticky={open && hasRows && !exportMode ? "on" : "off"}>{children}</div>
+		<div data-progress-group-sticky={sticky ? "on" : "off"}>
+			{children}
+			{/* 只借玻璃按钮的外观垫在标题后面，吸住时才显示；点击和焦点都归标题本身。 */}
+			{sticky ? <GlassButton aria-hidden blur={false} tabIndex={-1} data-progress-group-surface="" /> : null}
+		</div>
 	);
 }
 
@@ -181,6 +187,7 @@ export const ProgressGroupTitle = forwardRef<HTMLSpanElement, ProgressGroupTextP
 		return (
 			<Comp
 				ref={forwardedRef}
+				data-progress-group-title={done ? "done" : "live"}
 				className={`min-w-0 truncate ${done ? PLAIN_ROW_TITLE : "text-[13px] tool-call-shimmer-text"}${className ? ` ${className}` : ""}`}
 				{...props}
 			>
@@ -195,6 +202,7 @@ export function ProgressGroupChevron(): JSX.Element | null {
 	if (!hasRows) return null;
 	return (
 		<span
+			data-progress-group-chevron=""
 			className={`icon-[solar--alt-arrow-right-linear] h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
 		/>
 	);

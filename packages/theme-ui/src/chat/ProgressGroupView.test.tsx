@@ -135,8 +135,13 @@ describe("吸顶的标题行", () => {
 	it("只在展开时吸顶", () => {
 		group(false, () => {});
 		expect(header()?.dataset.progressGroupSticky).toBe("off");
+		expect(header()?.querySelector("[data-progress-group-surface]")).toBeNull();
 		group(true, () => {});
 		expect(header()?.dataset.progressGroupSticky).toBe("on");
+		// 玻璃胶囊只是外观：不能多出一个可聚焦、可朗读的按钮。
+		const surface = header()?.querySelector<HTMLButtonElement>("[data-progress-group-surface]");
+		expect(surface?.getAttribute("aria-hidden")).toBe("true");
+		expect(surface?.tabIndex).toBe(-1);
 	});
 
 	it.each([
