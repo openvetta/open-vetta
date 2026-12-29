@@ -54,6 +54,9 @@ const ExportMockupDialog = lazySurface(async () => ({
 	default: (await import("./mockup/ExportMockupDialog")).ExportMockupDialog,
 }));
 const VetdPreview = lazySurface(async () => ({ default: (await import("./preview/VetdPreview")).VetdPreview }));
+const CreatedDesignCard = lazySurface(async () => ({
+	default: (await import("./tool-call/CreatedDesignCard")).CreatedDesignCard,
+}));
 const ScreenshotCard = lazySurface(async () => ({ default: (await import("./cards/ScreenshotCard")).ScreenshotCard }));
 
 const CATALOG_REFRESH_DELAY_MS = 1_500;
@@ -215,6 +218,7 @@ export default definePlugin({
 		ctx.ui.registerGlobalSlot({ id: "export-mockup-dialog", component: ExportMockupDialog });
 		// 做过设计、画布又不在眼前时，消息列表底部给一个「打开画布」入口（切入会话不再自动展开）。
 		ctx.ui.registerTurnCard({ id: "open-canvas", component: OpenCanvasTurnCard, scope_use: ["project", "conversation"] });
+		ctx.ui.registerToolCallSlot({ id: "created-design", toolName: "vetd_create", component: CreatedDesignCard });
 		ctx.ui.registerCardRenderer({
 			type: SCREENSHOT_CARD_TYPE,
 			component: ScreenshotCard,
