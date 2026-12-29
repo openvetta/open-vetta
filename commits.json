@@ -3,6 +3,186 @@
   "byNo": {
     "1": [
       {
+        "hash": "d0b9208646cbd7784ea2605c63ef1470a9f51138",
+        "date": "2026-12-29",
+        "subject": "chore(release): 合并 dev 发布 v0.6.76"
+      },
+      {
+        "hash": "0f1c5ddbd3d93ab4d820208c43d027bb17691537",
+        "date": "2026-12-29",
+        "subject": "docs(release): 定稿 v0.6.76 的双语发布说明"
+      },
+      {
+        "hash": "9fd6438b1ac864227f6c07c1793f44c6814a8056",
+        "date": "2026-12-29",
+        "subject": "test(ui): 吸顶标题与设计风格确认框的测试改为断言可观察结果"
+      },
+      {
+        "hash": "d1089773b8420a9a4e1a83c104c2adde22221fc8",
+        "date": "2026-12-29",
+        "subject": "docs(readme): 首屏界面图换成深色主题的新会话页截图"
+      },
+      {
+        "hash": "70fcaa414c13a135799c7dde19b038c02df7f1aa",
+        "date": "2026-12-29",
+        "subject": "style(new-session): 冬季 Vivi 摘掉圣诞帽，预览画出积雪"
+      },
+      {
+        "hash": "c6174780897dafc6334214784d37ee5cf47e2a50",
+        "date": "2026-12-29",
+        "subject": "docs(readme): 顶图换成雪地针织 V 的新社交卡片"
+      },
+      {
+        "hash": "e5593dfa0f5d333d8754d23b4a9562feae7c6464",
+        "date": "2026-12-29",
+        "subject": "style(ui): 压在文字上的浮动按钮描边改细，底色与玻璃按钮对齐"
+      },
+      {
+        "hash": "cb88dfd99f215e33d39f7aef143529f0ac2e30a0",
+        "date": "2026-12-29",
+        "subject": "Merge branch 'dev' of https://github.com/openvetta/open-vetta into dev"
+      },
+      {
+        "hash": "5299d2f7007bd9fedb0e9c11a6cca90631212f07",
+        "date": "2026-12-29",
+        "subject": "style(chat): 滚动到底部按钮换成与吸顶标题一致的玻璃按钮"
+      },
+      {
+        "hash": "c1ecb2e42959eeb6846fc4b42923e079f292f701",
+        "date": "2026-12-29",
+        "subject": "style(chat): 吸顶的工作过程标题换成玻璃按钮外观"
+      },
+      {
+        "hash": "a429b63a9277785a1925433408fdec5469d2fa9b",
+        "date": "2026-12-29",
+        "subject": "feat(chat): 展开的工作过程标题吸顶，展开收起时画面不再跳走"
+      },
+      {
+        "hash": "fb0ec767d9d1b85f951d85a203b6df58601a0761",
+        "date": "2026-12-29",
+        "subject": "fix(sidebar): 拖拽窗口边角时底部按钮背后的文字不再突然变亮、滑动"
+      },
+      {
+        "hash": "61633c4e76c0c795e60a2c1c404ce045fd5e8f0c",
+        "date": "2026-12-29",
+        "subject": "feat(ui-design): 新建设计改成一行，点击直接打开画布"
+      },
+      {
+        "hash": "f23a17bf25307d8aeef7db8b7bbbcc423c430db5",
+        "date": "2026-12-29",
+        "subject": "refactor(plugin-sdk): 可折叠的工具视图直接作为过程里的一行"
+      },
+      {
+        "hash": "0e9504a4c5b0d9bb2c2a589eeb263a477edcb261",
+        "date": "2026-12-29",
+        "subject": "fix(ui-design): 设计卡片收进工作过程，窄面板下不再重叠"
+      },
+      {
+        "hash": "e60f1d1abb87f600d44f1d4149aca24dd03281f8",
+        "date": "2026-12-29",
+        "subject": "feat(plugin-sdk): 插件的工具视图可以收在折叠的工作过程里"
+      },
+      {
+        "hash": "e736e6808b05775d088b4553a1165fd8b0296079",
+        "date": "2026-12-29",
+        "subject": "style(chat): Codemode 行与其他步骤左对齐"
+      },
+      {
+        "hash": "a3870c1fa1f0b41a28399ee05d9d37ab08a625f3",
+        "date": "2026-12-29",
+        "subject": "Merge pull request #235 from openvetta/fix/docs-bing-seo-metadata"
+      },
+      {
+        "hash": "8e01f84a42a740b021ceb5bbc7d8d3f03eb51f92",
+        "date": "2026-12-29",
+        "subject": "feat(ui-design): 新建设计在对话里显示成设计卡片"
+      },
+      {
+        "hash": "b08c676848f529beaf2864b2425def08eec45fe1",
+        "date": "2026-12-29",
+        "subject": "style(chat): 编辑差异换成与命令卡片一致的样式"
+      },
+      {
+        "hash": "275fbe130c51de60564aa4d5e889ee3fd923d9a5",
+        "date": "2026-12-29",
+        "subject": "fix(models): 中文界面的 max 思考档位改叫「最高」"
+      },
+      {
+        "hash": "2dabda9261ff463fa3a022d14c60285f15458a19",
+        "date": "2026-12-29",
+        "subject": "style(chat): 命令卡片换成更清爽的样式"
+      },
+      {
+        "hash": "4419de58989dc8da85029f2d6abceb31ae63f3f1",
+        "date": "2026-12-29",
+        "subject": "fix(ci): PR 的受影响测试只看 PR 自己的改动"
+      },
+      {
+        "hash": "362df23768d8d3de34160632640577ace714789c",
+        "date": "2026-12-29",
+        "subject": "fix(chat): 命令卡片的执行状态跟随界面语言"
+      },
+      {
+        "hash": "0226062f1e8f0ca2ae40a570a9e33489c1c453b5",
+        "date": "2026-12-29",
+        "subject": "fix(docs-site): 每个文档页使用自己的搜索描述，不再拼接同一段介绍"
+      },
+      {
+        "hash": "ab8094d3f39368436c066b57fc476cf3fae04aa7",
+        "date": "2026-12-29",
+        "subject": "refactor(docs-site): .md 原文接口只保留 noindex，去掉 canonical 头"
+      },
+      {
+        "hash": "3a1b2c2b9a771a06a040143d8761c0d94873483b",
+        "date": "2026-12-29",
+        "subject": "fix(quality): 改动源码只被本次改到的测试覆盖时，不再误报缺少测试"
+      },
+      {
+        "hash": "fb63ffb1fd8493ac5adde17aa66603dd973300f5",
+        "date": "2026-12-29",
+        "subject": "style(sidebar): 「回到顶部」「去底部」统一成浮在列表两端的小按钮"
+      },
+      {
+        "hash": "2d995b5ea27df22329c8d810c45788d81ae74b9f",
+        "date": "2026-12-29",
+        "subject": "fix(sidebar): 底部玻璃按钮上的字不再和后面的会话标题叠在一起"
+      },
+      {
+        "hash": "fde07a90cd8ab47f96fa91fec3db69b2aa786932",
+        "date": "2026-12-29",
+        "subject": "feat(ui-design): 直接说出设计资源里的风格名就能用上那套风格"
+      },
+      {
+        "hash": "c7f9d1d568087ba412241917c9844f0ff39565f9",
+        "date": "2026-12-29",
+        "subject": "style(sidebar): macOS 上会话列表从底部玻璃按钮后面滚过"
+      },
+      {
+        "hash": "34fd20b6148f652a9a142892232a33483da963ea",
+        "date": "2026-12-29",
+        "subject": "chore(vetta-ui-design): 版本升到 0.8.5"
+      },
+      {
+        "hash": "368b5de5f67269bb1886a9373bbb60774b99e075",
+        "date": "2026-12-29",
+        "subject": "fix(ui-design): 设计风格舞台的二次确认框按钮点不动"
+      },
+      {
+        "hash": "a363ced6f30b70a51283cbc250042b15f5afe2eb",
+        "date": "2026-12-29",
+        "subject": "fix(agent): 模型反复用错误参数调用工具时停下来，不再无限循环"
+      },
+      {
+        "hash": "31cd84ecc219c0702a4658a599e34298f2954fe4",
+        "date": "2026-12-28",
+        "subject": "chore(release): 桌面端版本推进到 0.6.76"
+      },
+      {
+        "hash": "282c36320cba993f27426df3245ef17f172a8edd",
+        "date": "2026-12-28",
+        "subject": "docs(release): v0.6.75 标记为已发布"
+      },
+      {
         "hash": "4a2fe023cbbd7f1b5ca2c7f266ddcbf5b4eb9415",
         "date": "2026-12-28",
         "subject": "chore(release): 合并 dev 发布 v0.6.75"
@@ -321,186 +501,6 @@
         "hash": "e002c7ea87bb1c039ed78257f26037759cef9f47",
         "date": "2026-12-28",
         "subject": "style(ui): 浅色模式下加深玻璃按钮的底色"
-      },
-      {
-        "hash": "c171a33c02e82526b02f37b888b090c7f26d74ee",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 工作空间胶囊的箭头与文字同色"
-      },
-      {
-        "hash": "f4f562b16ce1bc9d05862838c2a3a086a4ceac8b",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 工作空间菜单收窄，对勾放左侧，快捷键改为纯文字"
-      },
-      {
-        "hash": "76d1ca82d5b6e6f5940d6e6afba48fd5dfe8b92a",
-        "date": "2026-12-28",
-        "subject": "docs(docs-site): 英文文档补上侧边栏的分组、过滤与工作空间切换"
-      },
-      {
-        "hash": "e28d15767590a058bd4c10a4facb35ce417eb0b0",
-        "date": "2026-12-28",
-        "subject": "feat(spaces): 工作空间不再需要图标，新建只填名称"
-      },
-      {
-        "hash": "00da9874e63120672e1d0c29b708f361a8ced20d",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 工作空间胶囊的箭头换成高亮色的上下双箭头"
-      },
-      {
-        "hash": "cf609eb3bd81e245b6399a2ba1f90a568991ae82",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 侧边栏底部的工作空间切换改为居中胶囊"
-      },
-      {
-        "hash": "54393248d44d2d8c097cec156ef5ad548ca984f8",
-        "date": "2026-12-28",
-        "subject": "feat(ui): 新增通用的玻璃按钮 GlassButton"
-      },
-      {
-        "hash": "4498da7a701598c618d42b24e5df50d833d97880",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 设置与筛选按钮换回 Solar 图标"
-      },
-      {
-        "hash": "0e0314254c8d90e640d36ee5d008e2eae0b177d4",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 筛选菜单新增「过滤」，可选择显示哪些项目和对话"
-      },
-      {
-        "hash": "c6dae6e81e672c574b30ee9a4b34877d411aaee2",
-        "date": "2026-12-28",
-        "subject": "fix(ui): 居中面板刚弹出就关闭时，不再留下挡住点击的透明遮罩"
-      },
-      {
-        "hash": "023b9bc5a4424b818e66e000fc6c880c8dd221f3",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 侧边栏底部按钮恢复到缩小前的大小"
-      },
-      {
-        "hash": "dcaca41a58d10632d1d0018e2029d77c93cbc2c6",
-        "date": "2026-12-28",
-        "subject": "fix(sidebar): 标签管理面板刚弹出时按 Esc 也能关闭"
-      },
-      {
-        "hash": "e03b70a943add39a38ca8e888529e4921bcc6b2f",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 侧边栏底部的设置与筛选按钮换成 Famicons 图标"
-      },
-      {
-        "hash": "3b765267321c479c49319b565ec55ed4d91bd682",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 两行会话的项目图标与名称靠近一点"
-      },
-      {
-        "hash": "fa4b6a2ae234d8041bb68f852c6ec35c1459fcee",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 两行会话的项目图标与项目行一致，远程项目单独区分"
-      },
-      {
-        "hash": "598f71bb54793b080c490007df7565ba903fd55d",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 按状态分组的会话改为两行，下方显示所属项目，右上角显示状态"
-      },
-      {
-        "hash": "577d0dd96b7905174ab3ddfa2916d304d4daca49",
-        "date": "2026-12-28",
-        "subject": "docs(theme-ui): 记录侧边栏分段与标签面板的接口变动"
-      },
-      {
-        "hash": "2e45705f66c86d348286771a4e5b9a6fe7b59b58",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 按状态分组新增「需要你」，等你回答或审批的会话排在最前"
-      },
-      {
-        "hash": "b9f680fa3ce8e42d34abd827648aa4b95d06954a",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 标签管理改用居中面板，漏斗的标签菜单里可直接打开"
-      },
-      {
-        "hash": "b825c96240ef0798c975e49ea20f20fe5dbadc7a",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 「更多」换成通用玻璃菜单，并支持键盘排序"
-      },
-      {
-        "hash": "d427bff06accb925360a0e3f5aaa5f652354fd8c",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 分段标题调淡一档，层级介于会话与数量之间"
-      },
-      {
-        "hash": "7303e46dfe6b7a6d2a018ccc21f31e8dd397f8c2",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 折叠的分段在标题旁显示数量，箭头只在悬停时出现"
-      },
-      {
-        "hash": "01d7a9e78ba7cbd271a7cc8b151ea5e4c658e287",
-        "date": "2026-12-28",
-        "subject": "fix(sidebar): 导航项往下拖时不再多越过一项"
-      },
-      {
-        "hash": "acb247eec6caf201b9a7fbdc0198894acd2c0a37",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 项目会话也能打标签，标签筛选统一到漏斗，按状态分组更简洁"
-      },
-      {
-        "hash": "ab5d6355e2b3e93915e17d4bda3e6bbe47614354",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 漏斗菜单可控制各分段的显示与顺序，Claw 独立成段"
-      },
-      {
-        "hash": "2fe2aaea6ef6f03fa811a3bb2f237ee676b8d95a",
-        "date": "2026-12-28",
-        "subject": "fix(sidebar): 重新展开「空闲」时退回默认的 5 条"
-      },
-      {
-        "hash": "cf76abaff0ed3564ded06aa1ce2177bf15f5e419",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 状态分段的会话数量移到标题文字右侧"
-      },
-      {
-        "hash": "e239633afcb3b861de3d6a9c922634ec32330e7d",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 会话列表可按状态分成进行中、未读、空闲"
-      },
-      {
-        "hash": "cc7d7510afc213dae26f389c08296af6c49ce950",
-        "date": "2026-12-28",
-        "subject": "fix(chat): 项目外的文件链接右键可在访达中显示"
-      },
-      {
-        "hash": "ca6828a11b67ae732c49d7adee6e9c6e970e2bfa",
-        "date": "2026-12-28",
-        "subject": "fix(sidebar): 过滤菜单改从漏斗按钮右侧弹出"
-      },
-      {
-        "hash": "b4a9bf6665b91ba253839445121598bac8bc943c",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 未选中的工作空间图标调淡"
-      },
-      {
-        "hash": "629c722d66fc654948e3aac809200331b189d7d0",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 侧边栏设置按钮换成齿轮图标"
-      },
-      {
-        "hash": "735e2d3efb6c72de5a50505261f27124c2a2253e",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 侧边栏底部按钮的悬停与点击区域改为正圆"
-      },
-      {
-        "hash": "a4f93066720bff23c2108513d6cf46b4c45b592b",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 侧边栏底部改为左设置、中工作空间、右漏斗，分组与排序移到漏斗里"
-      },
-      {
-        "hash": "a1e2b4421993e8dfa41bd3554dbf663085ce5a88",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 侧边栏底部的工作空间与设置按钮缩小一档并去掉玻璃底"
-      },
-      {
-        "hash": "cd8bf7af47863a0eeaf844fcd2728b4b94a54613",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): 引导页改版，去线留白、不再卡顿，并邀请去 GitHub 点 Star"
       }
     ],
     "2": [
@@ -1520,6 +1520,11 @@
       }
     ],
     "15": [
+      {
+        "hash": "835559aa619354171f7bc729d0346cf8eebce275",
+        "date": "2026-12-28",
+        "subject": "fix(docs-site): noindex raw .md endpoints and enrich short titles/descriptions for Bing SEO"
+      },
       {
         "hash": "4ae7c74efac3c030400f5320a137072b6d09fa4b",
         "date": "2026-12-28",
