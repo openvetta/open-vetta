@@ -427,14 +427,11 @@
 	"backgroundTasksBadge": {
 		"runningTasksTooltip": "{{count}} 个后台任务运行中"
 	},
-	"bashHeader": {
-		"statusCancelled": "已取消：{{short}}",
-		"statusError": "命令失败：{{short}}",
-		"statusPending": "正在执行：{{short}}",
-		"statusSuccess": "执行命令：{{short}}"
-	},
 	"bashTerminalCard": {
 		"executing": "正在执行…",
+		"executed": "已执行命令",
+		"failed": "命令失败",
+		"cancelled": "已取消",
 		"backgroundRunning": "后台任务 {{id}} 运行中…",
 		"backgroundCompleted": "后台任务 {{id}} 已完成",
 		"backgroundKilled": "后台任务 {{id}} 已终止",

@@ -428,14 +428,11 @@
 	"backgroundTasksBadge": {
 		"runningTasksTooltip": "{{count}} background tasks running"
 	},
-	"bashHeader": {
-		"statusCancelled": "Cancelled: {{short}}",
-		"statusError": "Command failed: {{short}}",
-		"statusPending": "Running: {{short}}",
-		"statusSuccess": "Ran command: {{short}}"
-	},
 	"bashTerminalCard": {
 		"executing": "Running…",
+		"executed": "Ran command",
+		"failed": "Command failed",
+		"cancelled": "Cancelled",
 		"backgroundRunning": "Background task {{id}} is running…",
 		"backgroundCompleted": "Background task {{id}} completed",
 		"backgroundKilled": "Background task {{id}} was stopped",

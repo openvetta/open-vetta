@@ -2,7 +2,6 @@ import { toolPhaseText } from "@shared/conversation/tool-phase";
 import { BashTerminal } from "@vetta-org/theme-ui/chat/BashTerminalCard";
 import { useTranslation } from "react-i18next";
 import { formatPhases, formatStartedAt, formatDurationPrecise } from "./shared/format";
-import { bashHeaderLabel } from "./shared/parse-tool";
 import { CopyIconButton } from "./shared/CopyIconButton";
 
 /** Local shapes — avoid @shared/store so inventory is not dataHeavy. */
@@ -17,6 +16,13 @@ interface BgTask {
 	tail?: string;
 	exitCode?: number;
 }
+
+const STATUS_LABEL_KEYS = {
+	pending: "bashTerminalCard.executing",
+	success: "bashTerminalCard.executed",
+	error: "bashTerminalCard.failed",
+	cancelled: "bashTerminalCard.cancelled",
+} as const;
 
 function backgroundTaskLabelKey(status: string) {
 	if (status === "completed") return "bashTerminalCard.backgroundCompleted" as const;
@@ -84,7 +90,6 @@ export function BashTerminalCard({
 			status={status}
 			isError={isError}
 			startedAt={startedAt}
-			durationMs={durationMs}
 			startedAtLabel={startedAt !== undefined ? formatStartedAt(startedAt) : undefined}
 			durationLabel={durationMs !== undefined ? formatDurationPrecise(durationMs) : undefined}
 			phasesLabel={
@@ -92,17 +97,16 @@ export function BashTerminalCard({
 					? formatPhases(phases, durationMs, (label) => toolPhaseText(label, t))
 					: undefined
 			}
-			headerLabel={bashHeaderLabel(status, command)}
+			headerLabel={t(STATUS_LABEL_KEYS[isError ? "error" : status])}
 			labels={{
 				metaDescription: t("bashTerminalCard.metaDescription"),
-				executing: t("bashTerminalCard.executing"),
-				meta: "meta",
 			}}
 		>
 			<BashTerminal.Card>
 				<BashTerminal.Header>
-					<BashTerminal.StatusDot />
+					<BashTerminal.StatusIcon />
 					<BashTerminal.HeaderLabel />
+					<BashTerminal.Meta />
 					<BashTerminal.CopyAction>
 						<CopyIconButton getText={() => command} label={t("bashTerminalCard.copyCommand")} />
 					</BashTerminal.CopyAction>
@@ -110,8 +114,6 @@ export function BashTerminalCard({
 				<BashTerminal.Command />
 				<BashTerminal.Result />
 				{!pending && backgroundTask ? <BackgroundTaskTail task={backgroundTask} /> : null}
-				<BashTerminal.PendingStatus />
-				<BashTerminal.Meta />
 			</BashTerminal.Card>
 		</BashTerminal.Root>
 	);
