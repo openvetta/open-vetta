@@ -15,7 +15,6 @@ import {
 	queryAbilityCatalog,
 } from "../lib/ability-catalog-query";
 import { localizeMarketAbility } from "../lib/ability-presentation";
-import { listAbilityUpdates } from "../lib/ability-updates";
 import { assembleAbilityItems } from "../lib/assemble-ability-items";
 import type { LocalAbilityState } from "../lib/build-ability-items";
 import { groupAbilities, groupPersonalAbilities } from "../lib/group-abilities";
@@ -29,6 +28,7 @@ import {
 	EMPTY_ABILITY_FILTER,
 } from "../types";
 import { useAbilityActions } from "./useAbilityActions";
+import { useAbilityBatchUpdate } from "./useAbilityBatchUpdate";
 import { useAbilityData } from "./useAbilityData";
 
 const ABILITY_PAGE_SIZE = 60;
@@ -125,7 +125,8 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 
 	// 能力页的目录最新：更新完一项，侧边栏的角标马上跟着减。市场目录到齐前不写，免得先闪成 0。
 	const setUpdateCount = useSetAtom(abilityUpdateCountAtom);
-	const updateCount = useMemo(() => listAbilityUpdates(baseItems).length, [baseItems]);
+	const batchUpdate = useAbilityBatchUpdate(baseItems, actions);
+	const updateCount = batchUpdate.availableCount;
 	const catalogReady = !data.loading && data.marketplaceCatalog.snapshots.length > 0;
 	useEffect(() => {
 		if (catalogReady) setUpdateCount(updateCount);
@@ -239,6 +240,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		refresh: data.refresh,
 		refreshLocalInstallState: data.refreshLocalInstallState,
 		install: actions.install,
+		batchUpdate,
 		installBundleMembers: actions.installBundleMembers,
 		uninstall: actions.uninstall,
 		toggle: actions.toggle,
@@ -269,7 +271,10 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 			void mcp.onRevokeOAuth(item.serverName);
 		},
 		setPluginPermission: actions.setPluginPermission,
-		applyPluginSetup: actions.applyPluginSetup,
+		applyPluginSetup: async (item, next) => {
+			await actions.applyPluginSetup(item, next);
+			batchUpdate.markSetupApplied(item.id);
+		},
 		setPluginCommand: actions.setPluginCommand,
 		reloadPlugin: actions.reloadPlugin,
 		uninstallBundleMembers: actions.uninstallMembers,
