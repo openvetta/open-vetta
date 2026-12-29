@@ -2,7 +2,7 @@ import { TabBar } from "@shared/components/ui/tab-bar";
 import type { ActivityTabKey } from "@shared/lib/project-profile";
 import type { FloatingActivityTabPlacement } from "@shared/store/atoms";
 import { FloatingActivityTabView } from "@vetta-org/theme-ui/activity/FloatingActivityTabView";
-import { type ComponentType, type JSX, memo, Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { type ComponentType, type JSX, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ActivityTabActivationContextProvider } from "../../registry/activation-context";
 import type { ResolvedActivityTab } from "../../registry/types";
@@ -51,12 +51,19 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 	}, [actions.onFloatingTabFocus, contentHost, floatingKey]);
 
 	const Content = tab.definition.component;
-	const active = floating !== null || isActiveDocked;
-	const contentPortal = createPortal(
-		<ActivityTabActivationContextProvider value={active}>
+	// 标签、角标变化只该重画 tab 栏，不该带着已挂载的内容整棵重渲。
+	const content = useMemo(
+		() => (
 			<Suspense fallback={null}>
 				<Content />
 			</Suspense>
+		),
+		[Content],
+	);
+	const active = floating !== null || isActiveDocked;
+	const contentPortal = createPortal(
+		<ActivityTabActivationContextProvider value={active}>
+			{content}
 		</ActivityTabActivationContextProvider>,
 		contentHost,
 		`activity-tab-content:${tab.id}`,

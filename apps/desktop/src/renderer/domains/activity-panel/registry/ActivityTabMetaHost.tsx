@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import type { ActivityTabDefinition, ActivityTabId, ActivityTabMeta } from "./types";
 
 type MetaById = ReadonlyMap<ActivityTabId, ActivityTabMeta | null>;
@@ -21,10 +21,27 @@ interface MetaFoldProps {
  */
 function MetaFoldStep({ definitions, index, metas, render }: MetaFoldProps): JSX.Element {
 	const definition = definitions[index]!;
-	const meta = definition.useMeta();
-	const next = new Map(metas);
-	next.set(definition.id, meta);
+	const meta = useStableMeta(definition.useMeta());
+	// 引用只随内容变化：tab 栏的解析结果和各 tab 的内容都以它为依据，每次换新会让整个面板陪着重渲。
+	const next = useMemo(() => new Map(metas).set(definition.id, meta), [definition.id, meta, metas]);
 	return <MetaFold definitions={definitions} index={index + 1} metas={next} render={render} />;
+}
+
+/** `useMeta` 每次渲染都返回新对象；字段都没变时沿用上一个。 */
+function useStableMeta(meta: ActivityTabMeta | null): ActivityTabMeta | null {
+	const previous = useRef(meta);
+	const stable = sameMeta(previous.current, meta) ? previous.current : meta;
+	useEffect(() => {
+		previous.current = stable;
+	}, [stable]);
+	return stable;
+}
+
+function sameMeta(left: ActivityTabMeta | null, right: ActivityTabMeta | null): boolean {
+	if (left === right) return true;
+	if (!left || !right) return false;
+	const keys = Object.keys({ ...left, ...right }) as (keyof ActivityTabMeta)[];
+	return keys.every((key) => Object.is(left[key], right[key]));
 }
 
 function MetaFold(props: MetaFoldProps): JSX.Element {
