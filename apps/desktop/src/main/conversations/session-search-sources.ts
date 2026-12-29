@@ -7,7 +7,7 @@ import {
 	DEFAULT_IM_CONVERSATION_CWD,
 	readDesktopConfig,
 } from "../config/desktop-config-store.js";
-import { isConversationCwd, resolveSessionDirForCwd } from "./session-paths.js";
+import { isConversationCwd, resolveSessionDirForCwd, resolveSessionListCwd } from "./session-paths.js";
 import type { SessionSearchSource } from "./session-search-service.js";
 
 export async function listDesktopSessionSearchSources(): Promise<SessionSearchSource[]> {
@@ -74,30 +74,38 @@ function isWithin(child: string, parent: string): boolean {
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
+/** 只要列出来的一个会话：`cwd` 取自会话头，读不出来（文件已删除或损坏）时为 undefined。 */
+export interface WatchedSessionLocation {
+	readonly path: string;
+	readonly cwd: string | undefined;
+}
+
 /**
- * 只列「进行中 / 最近打开」这几个会话时，不该把所有项目的会话目录都解析一遍——列目录会完整读取
- * 并解析其中每个会话文件，项目一多就是数秒。用会话头里的 cwd（唯一可靠的归属来源，见
- * session.ts 的 LIST_RUNNING_CWDS）把来源收窄到真正包含这些会话的那几个。
+ * 只列「进行中 / 最近打开」这几个会话时，不列任何目录——列目录会完整读取并解析其中每个会话文件，
+ * 冷启动后第一次打开启动器就要占满一个核好几秒。用会话头里的 cwd（唯一可靠的归属来源，见
+ * session.ts 的 LIST_RUNNING_CWDS）找到每个会话所属的来源，只读这几个文件。
  *
- * `cwds` 里出现 undefined（头读不出来）时无法判断归属，原样返回全部来源，宁慢勿漏。
+ * 会话头都读不出来的，列目录同样列不出来，直接略过。
  * 批量任务的会话列表本来就随来源内联、不读目录，始终保留。
  */
 export function narrowSessionSearchSources(
 	sources: readonly SessionSearchSource[],
-	cwds: readonly (string | undefined)[],
+	watched: readonly WatchedSessionLocation[],
 ): SessionSearchSource[] {
-	if (cwds.some((cwd) => cwd === undefined)) return [...sources];
-	const known = cwds.filter((cwd): cwd is string => cwd !== undefined);
-	return sources.filter((source) => {
+	const owns = (source: SessionSearchSource, cwd: string): boolean => {
 		switch (source.kind) {
-			case "batch":
-				return true;
 			case "conversation":
-				return known.some((cwd) => isConversationCwd(cwd));
+				return isConversationCwd(cwd);
 			case "claw":
-				return known.some((cwd) => isWithin(cwd, DEFAULT_IM_CONVERSATION_CWD));
+				return isWithin(cwd, DEFAULT_IM_CONVERSATION_CWD);
 			default:
-				return known.some((cwd) => resolve(cwd) === resolve(source.cwd));
+				// worktree 里运行的会话归它的项目。
+				return resolve(resolveSessionListCwd(cwd)) === resolve(source.cwd);
 		}
+	};
+	return sources.flatMap((source) => {
+		if (source.kind === "batch") return [source];
+		const sessionPaths = watched.flatMap(({ path, cwd }) => (cwd !== undefined && owns(source, cwd) ? [path] : []));
+		return sessionPaths.length > 0 ? [{ ...source, sessionPaths }] : [];
 	});
 }

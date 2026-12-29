@@ -62,13 +62,27 @@ describe("narrowSessionSearchSources", () => {
 		{ cwd: "C:/batch", kind: "batch" as const, name: "Batch", sessions: [] },
 	];
 
-	it("keeps only the sources that own the watched sessions, plus inline batch sources", () => {
-		const narrowed = narrowSessionSearchSources(sources, ["C:/project", "C:/conversation/chat-1"]);
-		expect(narrowed.map((source) => source.cwd)).toEqual(["C:/conversation", "C:/project", "C:/batch"]);
-		expect(narrowSessionSearchSources(sources, ["C:/im"]).map((source) => source.cwd)).toEqual(["C:/im", "C:/batch"]);
+	it("assigns each watched session to the source that owns it, plus inline batch sources", () => {
+		const narrowed = narrowSessionSearchSources(sources, [
+			{ path: "p1", cwd: "C:/project" },
+			{ path: "c1", cwd: "C:/conversation/chat-1" },
+			{ path: "p2", cwd: "C:/project" },
+		]);
+		expect(narrowed.map(({ cwd, sessionPaths }) => [cwd, sessionPaths])).toEqual([
+			["C:/conversation", ["c1"]],
+			["C:/project", ["p1", "p2"]],
+			["C:/batch", undefined],
+		]);
 	});
 
-	it("falls back to every source when a session header could not be read", () => {
-		expect(narrowSessionSearchSources(sources, ["C:/project", undefined])).toHaveLength(sources.length);
+	it("skips a session whose header cannot be read instead of listing every directory", () => {
+		const narrowed = narrowSessionSearchSources(sources, [
+			{ path: "deleted", cwd: undefined },
+			{ path: "im", cwd: "C:/im" },
+		]);
+		expect(narrowed.map(({ cwd, sessionPaths }) => [cwd, sessionPaths])).toEqual([
+			["C:/im", ["im"]],
+			["C:/batch", undefined],
+		]);
 	});
 });

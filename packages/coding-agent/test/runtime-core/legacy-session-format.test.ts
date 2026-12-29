@@ -44,6 +44,8 @@ describe("Legacy session format boundary", () => {
 			modifiedAt: 300,
 			createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
 		});
+		expect(await catalog.describeSession(sessionPath)).toEqual(sessions[0]);
+		expect(await catalog.describeSession(join(directory, "native.conversation.jsonl"))).toBeUndefined();
 
 		await catalog.renameSession(sessionPath, "  renamed session  ");
 		expect((await catalog.listSessions("C:\\workspace", directory))[0]?.name).toBe("renamed session");

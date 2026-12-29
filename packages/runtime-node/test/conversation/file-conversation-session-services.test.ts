@@ -91,6 +91,24 @@ describe("Greenfield runtime session services", () => {
 		expect(session?.modifiedAt).toBe(touchedAt.getTime());
 	});
 
+	it("describes one session exactly as the listing does, and nothing for other files", async () => {
+		const rootDir = await createTemporaryRoot();
+		const cwd = join(rootDir, "workspace");
+		const repository = new FileConversationRepository({ rootDir });
+		await repository.create({ sessionId: "one", createdAt: 10 });
+		await repository.append("one", 0, [started("one", 100), userMessage("one", "only question", 110)]);
+		const sessionPath = repository.resolveConversationPath("one");
+		await repository.close();
+
+		const catalog = new FileConversationRuntimeSessionCatalog();
+		const [listed] = await catalog.listSessions(cwd, rootDir);
+		expect(listed).toMatchObject({ firstMessage: "only question", cwd });
+		expect(await catalog.describeSession(sessionPath, cwd)).toEqual(listed);
+		expect(await catalog.describeSession(join(rootDir, "missing.conversation.jsonl"), cwd)).toBeUndefined();
+		await writeFile(join(rootDir, "notes.txt"), "not a session");
+		expect(await catalog.describeSession(join(rootDir, "notes.txt"), cwd)).toBeUndefined();
+	});
+
 	it("reuses a parsed session summary until the file changes, then re-reads it", async () => {
 		const rootDir = await createTemporaryRoot();
 		const cwd = join(rootDir, "workspace");
