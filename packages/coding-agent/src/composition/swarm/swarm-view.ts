@@ -25,7 +25,7 @@ const NO_WAITS: SwarmBrowserProfileWaits = new Map();
 
 const NO_EARLIER: readonly CodingAgentEarlierSwarm[] = [];
 
-/** How an earlier swarm is listed: its id and when it ran. */
+/** How an earlier swarm is listed: when it ran, what for and how far it got. */
 export function summarizeEarlierSwarm(state: SwarmState): CodingAgentEarlierSwarm | null {
 	const swarm = state.swarm;
 	if (!swarm) return null;
@@ -33,6 +33,9 @@ export function summarizeEarlierSwarm(state: SwarmState): CodingAgentEarlierSwar
 		swarmId: swarm.id,
 		startedAt: swarm.startedAt,
 		endedAt: swarm.phase.kind === "ended" ? swarm.phase.at : swarm.startedAt,
+		goal: swarm.goal,
+		tasks: swarm.tasks,
+		workerCount: state.members.size,
 	};
 }
 

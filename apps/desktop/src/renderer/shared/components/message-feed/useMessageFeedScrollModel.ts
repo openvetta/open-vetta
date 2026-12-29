@@ -1,3 +1,4 @@
+import { RESIZING_ATTRIBUTE, RESIZING_PINNED } from "@vetta-org/theme-ui/layout";
 import { attachScrollbarPresence } from "@vetta-org/theme-ui/shared/scrollbar-presence";
 import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -671,20 +672,21 @@ export function useMessageFeedScrollModel<T>({
 		if (Math.abs(target - element.scrollTop) > 0.5) element.scrollTop = target;
 	}, []);
 
+	const isResizing = useCallback(() => {
+		if (isWindowResizing()) return true;
+		const resizing =
+			typeof document === "undefined" ? null : document.documentElement.getAttribute(RESIZING_ATTRIBUTE);
+		// 拖面板时消息流的宽度是锁住的，高度变化只来自新内容或停顿后的重排，照常跟随。
+		if (resizing === RESIZING_PINNED) return false;
+		return layoutResizingRef.current || resizing !== null;
+	}, []);
+
 	const scheduleSnapToBottom = useCallback(() => {
-		if (layoutResizingRef.current || !shouldFollowBottomRef.current || snapAnimationFrameRef.current !== null) {
+		if (isResizing() || !shouldFollowBottomRef.current || snapAnimationFrameRef.current !== null) {
 			return;
 		}
 		snapAnimationFrameRef.current = requestAnimationFrame(snapToBottom);
-	}, [snapToBottom]);
-
-	const isResizing = useCallback(
-		() =>
-			layoutResizingRef.current ||
-			isWindowResizing() ||
-			(typeof document !== "undefined" && document.documentElement.hasAttribute("data-resizing")),
-		[],
-	);
+	}, [isResizing, snapToBottom]);
 
 	/** 内容高度刚变、还没绘制：立刻按新高度补偿正文之后的部分，否则标签会错位一帧再回来。 */
 	const holdTail = useCallback(() => {

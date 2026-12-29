@@ -1,6 +1,9 @@
 import type { ConversationUserMessageViewModel } from "@shared/conversation";
 import { activeSessionAtom, isCompactingAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
+import { useSwarmView } from "@shared/store/swarm-atoms";
+import { SwarmRecordLine } from "@domains/swarm/components/SwarmRecordLine";
+import { endedSwarmRecords, placeSwarmRecords, type SwarmRecordSummary } from "@domains/swarm/swarm-records";
 import { type ReactNode, useMemo } from "react";
 import { AnnotationMessageMarker } from "../components/annotations/AnnotationMenus";
 import { AnnotationScope } from "../components/annotations/AnnotationScope";
@@ -109,6 +112,48 @@ function ForkOriginRow({ message, children }: ConversationRowDecoratorProps) {
 		<>
 			{children}
 			{message.id === anchor?.anchorId ? <ForkOriginBanner sourceMessage={anchor.sourceMessage} /> : null}
+		</>
+	);
+}
+
+const SWARM_RECORDS = "swarm-records";
+
+interface SwarmRecordRows {
+	readonly runtimeId: string;
+	readonly byMessage: ReadonlyMap<string, readonly SwarmRecordSummary[]>;
+}
+
+/** One line per ended swarm, under the turn that finished it, so it scrolls away with the conversation. */
+export function SwarmRecordsExtension() {
+	const feed = useConversationFeed("SwarmRecordsExtension");
+	const items = useAtomValue(feed.items);
+	const runtimeId = feed.capabilities.subagentRuntimeId;
+	const view = useSwarmView(runtimeId);
+	const records = useMemo(() => endedSwarmRecords(view), [view]);
+	// Streaming replaces the items on every delta; the rows re-render only when a line moves.
+	const placement = JSON.stringify([...placeSwarmRecords(items, records)]);
+	const value = useMemo<SwarmRecordRows | undefined>(() => {
+		const anchors = new Map<string, string>(JSON.parse(placement));
+		if (!runtimeId || anchors.size === 0) return undefined;
+		const byMessage = new Map<string, SwarmRecordSummary[]>();
+		for (const record of records) {
+			const messageId = anchors.get(record.swarmId);
+			if (messageId) byMessage.set(messageId, [...(byMessage.get(messageId) ?? []), record]);
+		}
+		return { runtimeId, byMessage };
+	}, [placement, records, runtimeId]);
+	useConversationExtension(useMemo(() => ({ id: SWARM_RECORDS, decorateRow: SwarmRecordRow, value }), [value]));
+	return null;
+}
+
+function SwarmRecordRow({ message, children }: ConversationRowDecoratorProps) {
+	const rows = useConversationExtensionValue<SwarmRecordRows>(SWARM_RECORDS);
+	return (
+		<>
+			{children}
+			{rows?.byMessage.get(message.id)?.map((record) => (
+				<SwarmRecordLine key={record.swarmId} runtimeId={rows.runtimeId} record={record} />
+			))}
 		</>
 	);
 }

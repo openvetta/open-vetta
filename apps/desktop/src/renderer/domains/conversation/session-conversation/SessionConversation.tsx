@@ -9,6 +9,7 @@ import {
 	SessionAnnotations,
 	SessionSelectionMenu,
 	SessionWaitingFooter,
+	SwarmRecordsExtension,
 } from "./session-extensions";
 import { SessionAgentMessage } from "./SessionAgentMessage";
 import { SessionUserMessage } from "./SessionUserMessage";
@@ -62,6 +63,7 @@ export function SessionConversation({
 			</SessionAnnotations>
 			<SubagentCardsExtension />
 			<ForkOriginExtension />
+			<SwarmRecordsExtension />
 			<AgentAnnotationMarkers />
 			<MessageNoteMarkers />
 		</Conversation.Root>

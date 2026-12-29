@@ -5,7 +5,7 @@ import {
 	replaceInputSegments,
 } from "@domains/conversation/components/input-bar/editor/inputEditorHandle";
 import { inputSegmentsAtom } from "@shared/store/chat-atoms";
-import { useSwarmSession } from "@shared/store/swarm-atoms";
+import { useSwarmView } from "@shared/store/swarm-atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import { useStore } from "jotai";
 import { useCallback, useMemo } from "react";
@@ -29,7 +29,7 @@ export interface SwarmComposer {
 export function useSwarmComposer(sessionId: string | null | undefined): SwarmComposer {
 	const { t } = useTranslation("swarm");
 	const store = useStore();
-	const view = useSwarmSession(sessionId ?? null).view;
+	const view = useSwarmView(sessionId);
 	const actions = useSwarmActions(sessionId ?? null);
 	const atItems = useMemo(() => swarmMentionItems(view), [view]);
 

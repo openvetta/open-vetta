@@ -34,6 +34,23 @@ export function useSwarmSession(sessionId: string | null | undefined): SwarmSess
 	return useAtomValue(sessionId ? swarmSessionAtom(sessionId) : noSessionAtom);
 }
 
+const swarmViewAtoms = new Map<string, Atom<CodingAgentSwarmView | null>>();
+const noViewAtom: Atom<CodingAgentSwarmView | null> = atom(() => null);
+
+/** Only the swarm's view, without its board: a new post does not re-render what reads this. */
+export function swarmViewAtom(sessionId: string): Atom<CodingAgentSwarmView | null> {
+	let viewAtom = swarmViewAtoms.get(sessionId);
+	if (!viewAtom) {
+		viewAtom = atom((get) => get(swarmSessionAtom(sessionId)).view);
+		swarmViewAtoms.set(sessionId, viewAtom);
+	}
+	return viewAtom;
+}
+
+export function useSwarmView(sessionId: string | null | undefined): CodingAgentSwarmView | null {
+	return useAtomValue(sessionId ? swarmViewAtom(sessionId) : noViewAtom);
+}
+
 /** Workers can be messaged and stopped: there is a swarm and it has not ended. An ended one is only for review. */
 export const isSwarmLive = (view: CodingAgentSwarmView | null): view is CodingAgentSwarmView =>
 	view !== null && view.phase.kind !== "ended";

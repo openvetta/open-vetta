@@ -7,13 +7,15 @@ import { activityPanelOpenAtom, filePreviewAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { SWARM_COORDINATOR_ID, SwarmPanelView } from "@vetta-org/theme-ui/swarm";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSwarmActions } from "../swarm-actions";
 import {
 	swarmPanelModeAtom,
 	useEarlierSwarm,
+	usePickedSwarm,
 	useSwarmSessionId,
 	useSwarmViewModel,
+	useWhileLive,
 } from "../swarm-hooks";
 import { useSwarmLabels } from "../swarm-labels";
 import { useOpenSwarmWorker } from "../swarm-worker-target";
@@ -32,12 +34,11 @@ const PANEL_SURFACE = "[&_.swarm-surface]:[--swarm-surface:var(--panel)]";
  */
 export function SwarmTabPanel(): JSX.Element | null {
 	const sessionId = useSwarmSessionId(useActivityRuntimeIds());
-	const latest = useSwarmSession(sessionId);
-	const [pickedId, setPickedId] = useState<string | null>(null);
-	const latestId = latest.view?.swarmId;
-	// A new swarm, or another session, brings the reader back to the newest one.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the ids are the triggers, not values read here.
-	useEffect(() => setPickedId(null), [sessionId, latestId]);
+	const tabActive = useActivityTabActivation();
+	const panelOpen = useAtomValue(activityPanelOpenAtom);
+	// Behind another tab or a closed panel there is nothing to see: catch up when shown again.
+	const latest = useWhileLive(useSwarmSession(sessionId), tabActive && panelOpen);
+	const [pickedId, setPickedId] = usePickedSwarm(sessionId, latest.view?.swarmId);
 	const earlier = useEarlierSwarm(sessionId, pickedId);
 	const state = pickedId ? earlier : latest;
 	const model = useSwarmViewModel(state ?? latest);
@@ -45,8 +46,6 @@ export function SwarmTabPanel(): JSX.Element | null {
 	const [mode, setMode] = useAtom(swarmPanelModeAtom);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const actions = useSwarmActions(sessionId);
-	const tabActive = useActivityTabActivation();
-	const panelOpen = useAtomValue(activityPanelOpenAtom);
 	const windowActive = useWindowActive();
 
 	const openWorker = useOpenSwarmWorker(state?.view);
@@ -71,8 +70,14 @@ export function SwarmTabPanel(): JSX.Element | null {
 		[cwd, setFilePreview],
 	);
 
-	if (!latest.view || !model) return null;
 	const shown = state?.view;
+	const members = shown?.members;
+	const colorIndexes = useMemo(
+		() => new Map(members?.map((member) => [member.name, member.colorIndex])),
+		[members],
+	);
+
+	if (!latest.view || !model) return null;
 	const readOnly = pickedId !== null || latest.view.phase.kind === "ended";
 	const ending = shown?.phase.kind === "ending";
 	return (
@@ -97,7 +102,7 @@ export function SwarmTabPanel(): JSX.Element | null {
 							shown.landings.length > 0 ? (
 								<SwarmLandingLog
 									landings={shown.landings}
-									colorIndexes={new Map(shown.members.map((member) => [member.name, member.colorIndex]))}
+									colorIndexes={colorIndexes}
 									onOpenFile={openFile}
 									readOnly={readOnly}
 									busy={actions.busy}

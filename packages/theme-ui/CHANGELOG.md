@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 拖动侧边栏或活动面板更跟手：左右方向的 `ResizeHandle` 会锁住标了 `data-resize-pin="start"` 或 `"reading"` 的内容，停顿 120ms 或松手时再按真实宽度重排；期间 `<html data-resizing>` 的值为 `pinned`。消息列表与 `BottomPanelFrame` 已自带标记，没有标记的页面仍实时重排。`./layout` 新增导出 `RESIZING_ATTRIBUTE`、`RESIZING_PINNED`。
 - 侧边栏底部栏可以浮在列表上方，列表从玻璃按钮后面滚过：`DefaultSidebar` 新增可选的 `bottomBarOverlay`，`ProjectsPanelView` 与 `QuickScrollOverlay` 新增可选的 `bottomInset`。`ScrollFade` 也新增 `bottomInset`：内容在浮层后面保持很淡，浮层上的字不受干扰。默认布局不变。
 - `QuickScrollOverlay` 的「回到顶部」「去底部」由占一行高度的箭头条改为浮在列表两端的小按钮，鼠标移入列表时出现，不再推动列表；没有玻璃效果时带一圈细边。`ProjectsPanelView` 的列表顶部也会渐隐。属性不变。
 - 命令卡片 `BashTerminal` 改版：大圆角、无外框，头部是终端图标、状态与用时，复制按钮常驻。`StatusDot` 更名为 `StatusIcon`；移除 `PendingStatus`，执行中由头部文字表示；`Meta` 改为放在 `Header` 里的一段用时，详情在悬停提示。`Root` 移除 `durationMs`，`labels` 移除 `executing`、`meta`。

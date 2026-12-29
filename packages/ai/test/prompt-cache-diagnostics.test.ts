@@ -21,6 +21,56 @@ describe("prompt cache diagnostics", () => {
 		expect(nextRequestHash).not.toBe(firstRequestHash);
 	});
 
+	it("gives the same hashes whether or not the history was fingerprinted before", () => {
+		const shared = context();
+		createPromptCacheDiagnostics(shared);
+		shared.messages.push({ role: "user", content: "later", timestamp: 5 });
+
+		expect(createPromptCacheDiagnostics(shared)).toEqual(createPromptCacheDiagnostics(structuredClone(shared)));
+	});
+
+	it("notices a message whose text was edited in place", () => {
+		const shared = context();
+		const before = createPromptCacheDiagnostics(shared);
+		const first = shared.messages[0];
+		if (first?.role !== "user") throw new Error("Missing user fixture");
+		first.content = `${String(first.content)} edited`;
+
+		const after = createPromptCacheDiagnostics(shared);
+		expect(after.historyPrefixHash).not.toBe(before.historyPrefixHash);
+		expect(after).toEqual(createPromptCacheDiagnostics(structuredClone(shared)));
+	});
+
+	it("notices an earlier message being dropped", () => {
+		const shared = context();
+		createPromptCacheDiagnostics(shared);
+		const shortened = { ...shared, messages: shared.messages.slice(1) };
+
+		expect(createPromptCacheDiagnostics(shortened)).toEqual(createPromptCacheDiagnostics(structuredClone(shortened)));
+	});
+
+	it("reads history once: later calls only visit new messages", () => {
+		const shared = context();
+		let reads = 0;
+		const toolCall = { type: "toolCall" as const, id: "t", name: "read", arguments: {} };
+		Object.defineProperty(toolCall, "arguments", {
+			enumerable: true,
+			get: () => {
+				reads += 1;
+				return { path: "a" };
+			},
+		});
+		const assistant = shared.messages.find((message) => message.role === "assistant") as AssistantMessage;
+		assistant.content = [toolCall];
+		createPromptCacheDiagnostics(shared);
+		const once = reads;
+		shared.messages.push({ role: "user", content: "later", timestamp: 5 });
+		createPromptCacheDiagnostics(shared);
+
+		expect(once).toBeGreaterThan(0);
+		expect(reads).toBe(once);
+	});
+
 	it("isolates stable system, volatile system, tools, and history changes", () => {
 		const base = context();
 		const original = createPromptCacheDiagnostics(base);

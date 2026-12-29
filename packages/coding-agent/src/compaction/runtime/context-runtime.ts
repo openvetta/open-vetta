@@ -74,6 +74,13 @@ export class DefaultCodingAgentContextRuntime
 	private readonly contextSummary: CodingAgentContextSummaryStrategy;
 	private readonly commitLifecycle: CodingAgentCompactionCommitLifecycle;
 	private autoCompactionEnabledOverride: boolean | undefined;
+	private eligibility:
+		| {
+				readonly document: ConversationDocument;
+				readonly keepRecentTokens: number;
+				readonly value: ContextCompactionEligibility;
+		  }
+		| undefined;
 
 	constructor(private readonly options: CodingAgentContextRuntimeOptions) {
 		this.resolveSettings = options.resolveSettings ?? (() => DEFAULT_COMPACTION_SETTINGS);
@@ -255,7 +262,20 @@ export class DefaultCodingAgentContextRuntime
 		return this.readSettings().enabled;
 	}
 
+	/** 每个会话事件都会问一次；文档没变时直接沿用上次的答案。 */
 	readCompactionEligibility(document: ConversationDocument): ContextCompactionEligibility {
+		const settings = this.readSettings();
+		const known = this.eligibility;
+		if (known?.document === document && known.keepRecentTokens === settings.keepRecentTokens) return known.value;
+		const value = this.computeCompactionEligibility(document, settings);
+		this.eligibility = { document, keepRecentTokens: settings.keepRecentTokens, value };
+		return value;
+	}
+
+	private computeCompactionEligibility(
+		document: ConversationDocument,
+		settings: CompactionSettings,
+	): ContextCompactionEligibility {
 		const entries = toCompactionSessionEntries(document);
 		if (!entries.some((entry) => entry.type === "message" || entry.type === "custom_message")) {
 			return { status: "ineligible", reason: "no_history" };
@@ -263,7 +283,7 @@ export class DefaultCodingAgentContextRuntime
 		if (entries.at(-1)?.type === "compaction") {
 			return { status: "ineligible", reason: "already_compacted" };
 		}
-		return prepareCompaction(entries, this.readSettings())
+		return prepareCompaction(entries, settings)
 			? { status: "eligible" }
 			: { status: "ineligible", reason: "insufficient_history" };
 	}

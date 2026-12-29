@@ -674,12 +674,14 @@ textarea:disabled,
 
 /* 会话页沉浸式顶栏的实心底：非 mac 的消息流没有渐隐（见 message-feed-fade.css），滚上来的消息会与标题、
    按钮叠在一起，所以垫一条不透明底色把它们挡住。高度与内容行让出的 pt-11 一致，不压住活动面板。
-   macOS 靠渐隐处理，不画这一条。 */
+   macOS 平时靠渐隐处理，不画这一条；拖动面板或窗口期间渐隐临时关掉，换成这条实心底。 */
 [data-chat-titlebar-fill] {
 	display: none;
 }
 
-:root:not([data-platform="mac"]) [data-header-overlay="true"] [data-chat-titlebar-fill] {
+:root:not([data-platform="mac"]) [data-header-overlay="true"] [data-chat-titlebar-fill],
+:root[data-resizing] [data-header-overlay="true"] [data-chat-titlebar-fill],
+:root[data-window-resizing] [data-header-overlay="true"] [data-chat-titlebar-fill] {
 	display: block;
 	position: absolute;
 	inset: 0 0 auto;
@@ -691,9 +693,10 @@ textarea:disabled,
 
 /* 拖动侧边栏 / 活动面板 / 底部面板时（ResizeHandle 在 <html> 上挂 data-resizing），宽度逐帧变化，
    带蒙版的大图层每帧都要整张重新光栅化：Windows 虚拟机 2.7x 缩放下实测会话页消息流渐隐把拖动拖到 13fps、
-   新会话页涂鸦底纹拖到 7fps，去掉后都回到 60fps。所以非 mac 在拖动期间临时关掉这些层，松手即恢复；
-   macOS 上涂鸦背景已锁定静态画布、面板拖拽零 React 提交，保留全部渐隐与纹理观感。 */
-:root:not([data-platform="mac"])[data-resizing] .message-feed-fade {
+   新会话页涂鸦底纹拖到 7fps，去掉后都回到 60fps。所以拖动期间临时关掉消息流的渐隐，松手即恢复，
+   顶栏那一段换成实心底（见上面的 data-chat-titlebar-fill）；其余几层只在非 mac 上关。
+   macOS 保留涂鸦底纹，但让它独立成层：和上面变宽的内容同层时，每帧都会连带重画。 */
+:root[data-resizing] .message-feed-fade {
 	mask-image: none;
 	-webkit-mask-image: none;
 }
@@ -706,6 +709,10 @@ textarea:disabled,
 
 :root:not([data-platform="mac"])[data-resizing] [data-chat-doodle] {
 	visibility: hidden;
+}
+
+:root[data-platform="mac"][data-resizing] [data-chat-doodle] {
+	will-change: transform;
 }
 
 /* 拖拽 OS 窗口外框缩放期间（window-resize.ts 在 <html> 上挂 data-window-resizing），

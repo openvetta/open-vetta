@@ -1,10 +1,11 @@
 import type { ActivityTabKey } from "@shared/lib/project-profile";
+import { shareStructure } from "@shared/lib/share-structure";
 import { activityPanelOpenAtom, activityPanelTabByProjectAtom } from "@shared/store/atoms";
-import { isSwarmLive, type SwarmSessionState, swarmSessionAtom, useSwarmSession } from "@shared/store/swarm-atoms";
+import { isSwarmLive, type SwarmSessionState, swarmViewAtom } from "@shared/store/swarm-atoms";
 import type { SwarmPanelMode, SwarmViewModel } from "@vetta-org/theme-ui/swarm";
-import { atom, useAtomValue, useSetAtom } from "jotai";
+import { atom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toSwarmViewModel } from "./swarm-view-model-mapping";
 
@@ -24,7 +25,7 @@ export function useSwarmSessionId(sessionIds: readonly string[]): string | null 
 	const sessionAtom = useMemo(() => {
 		const ids = key ? key.split("\u0000") : [];
 		return atom((get) => {
-			const views = ids.map((id) => ({ id, view: get(swarmSessionAtom(id)).view }));
+			const views = ids.map((id) => ({ id, view: get(swarmViewAtom(id)) }));
 			return (views.find(({ view }) => isSwarmLive(view)) ?? views.find(({ view }) => view !== null))?.id ?? null;
 		});
 	}, [key]);
@@ -38,11 +39,20 @@ export interface SwarmTabState {
 
 /** What the tab shows about the swarm of these sessions; null when none of them has run one. */
 export function useSwarmTabState(sessionIds: readonly string[]): SwarmTabState | null {
-	const view = useSwarmSession(useSwarmSessionId(sessionIds)).view;
-	if (!view) return null;
-	if (!isSwarmLive(view)) return { busy: 0 };
-	const busy = view.members.filter((member) => member.state.kind === "working" || member.state.kind === "waiting");
-	return { busy: busy.length };
+	const sessionId = useSwarmSessionId(sessionIds);
+	// The whole activity panel re-renders with this hook, so it follows the count alone, not the view.
+	const busyAtom = useMemo(
+		() =>
+			atom((get) => {
+				const view = sessionId ? get(swarmViewAtom(sessionId)) : null;
+				if (!view) return null;
+				if (!isSwarmLive(view)) return 0;
+				return view.members.filter(({ state }) => state.kind === "working" || state.kind === "waiting").length;
+			}),
+		[sessionId],
+	);
+	const busy = useAtomValue(busyAtom);
+	return useMemo(() => (busy === null ? null : { busy }), [busy]);
 }
 
 /**
@@ -85,9 +95,66 @@ export function useSwarmViewModel(state: SwarmSessionState): SwarmViewModel | nu
 	const { t } = useTranslation("swarm");
 	const waiting = state.view?.members.some((member) => member.state.kind === "waiting") ?? false;
 	const now = useMinuteClock(waiting);
-	return useMemo(
-		() => toSwarmViewModel(state, { now, browserProfile: (profileId) => t("browserProfile", { profileId }) }),
+	const previous = useRef<SwarmViewModel | null>(null);
+	const model = useMemo(
+		() =>
+			shareStructure(
+				previous.current,
+				toSwarmViewModel(state, { now, browserProfile: (profileId) => t("browserProfile", { profileId }) }),
+			),
 		[now, state, t],
+	);
+	useEffect(() => {
+		previous.current = model;
+	}, [model]);
+	return model;
+}
+
+/** The newest value while `live`; the last one seen live otherwise, so hidden views have nothing to redraw. */
+export function useWhileLive<Value>(value: Value, live: boolean): Value {
+	const kept = useRef(value);
+	useEffect(() => {
+		if (live) kept.current = value;
+	}, [live, value]);
+	return live ? value : kept.current;
+}
+
+interface PickedSwarm {
+	readonly sessionId: string;
+	/** The newest swarm when the pick was made: a newer one brings the reader back to the newest. */
+	readonly latestId: string;
+	readonly swarmId: string;
+}
+
+export const pickedSwarmAtom = atom<PickedSwarm | null>(null);
+
+/** Which earlier swarm the panel shows, null for the newest; picked in the panel or from the conversation. */
+export function usePickedSwarm(
+	sessionId: string | null,
+	latestId: string | undefined,
+): readonly [string | null, (swarmId: string | null) => void] {
+	const picked = useAtomValue(pickedSwarmAtom);
+	const setPicked = useSetAtom(pickedSwarmAtom);
+	const pick = useCallback(
+		(swarmId: string | null) =>
+			setPicked(sessionId && latestId && swarmId && swarmId !== latestId ? { sessionId, latestId, swarmId } : null),
+		[latestId, sessionId, setPicked],
+	);
+	const current = picked && picked.sessionId === sessionId && picked.latestId === latestId ? picked.swarmId : null;
+	return [current, pick];
+}
+
+/** Opens the panel's swarm tab on one swarm of this session, the newest or an earlier one. */
+export function useOpenSwarmRecord(sessionId: string, cwd: string | null | undefined): (swarmId: string) => void {
+	const store = useStore();
+	const openPanel = useOpenSwarmPanel(cwd);
+	return useCallback(
+		(swarmId) => {
+			const latestId = store.get(swarmViewAtom(sessionId))?.swarmId;
+			store.set(pickedSwarmAtom, latestId && latestId !== swarmId ? { sessionId, latestId, swarmId } : null);
+			openPanel();
+		},
+		[openPanel, sessionId, store],
 	);
 }
 

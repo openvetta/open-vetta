@@ -54,6 +54,9 @@ export interface CodingAgentEarlierSwarm {
 	readonly swarmId: string;
 	readonly startedAt: number;
 	readonly endedAt: number;
+	readonly goal: string | null;
+	readonly tasks: readonly SwarmTask[];
+	readonly workerCount: number;
 }
 
 export interface CodingAgentSwarmView {

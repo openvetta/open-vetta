@@ -82,6 +82,18 @@ export function swarmLandingVerdict(landing: {
 }
 
 export function swarmPostView(post: Post): SwarmPostView | null {
+	let view = postViews.get(post);
+	if (view === undefined) {
+		view = toPostView(post);
+		postViews.set(post, view);
+	}
+	return view;
+}
+
+/** A post never changes once written, and the board is mapped again on every step of every worker. */
+const postViews = new WeakMap<Post, SwarmPostView | null>();
+
+function toPostView(post: Post): SwarmPostView | null {
 	switch (post.source) {
 		case "model":
 			return {

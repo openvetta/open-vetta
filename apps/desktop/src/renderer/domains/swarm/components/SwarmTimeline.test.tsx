@@ -106,7 +106,7 @@ describe("swarm in the conversation timeline", () => {
 		expect(screen.getByText(/card\.excludesExternal/)).toBeTruthy();
 	});
 
-	it("stays after the swarm has ended, also once the user has moved on", () => {
+	it("stays while the swarm runs and leaves the end of the conversation once it has ended", () => {
 		render(<SwarmTurnCard runtimeId="runtime-1" />);
 		expect(card()).toBeNull();
 		showSwarm(VIEW);
@@ -117,9 +117,7 @@ describe("swarm in the conversation timeline", () => {
 			phase: { kind: "ended", at: 4_000 },
 			members: VIEW.members.map((member) => ({ ...member, state: { kind: "retired" }, unlandedFileCount: 0 })),
 		} as CodingAgentSwarmView);
-		expect(screen.getByText(/summary\.ended/)).toBeTruthy();
-		userSaid(5_000);
-		expect(card()).not.toBeNull();
+		expect(card()).toBeNull();
 	});
 
 	it("shows no reply cards once the swarm has ended", () => {

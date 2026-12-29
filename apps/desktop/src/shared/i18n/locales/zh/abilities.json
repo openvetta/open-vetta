@@ -184,7 +184,6 @@
 			"stepProgress": "{{current}} / {{total}}",
 			"stepPrevious": "上一步",
 			"stepNext": "下一步",
-			"replayScene": "演示对话",
 			"previewImage": "查看大图",
 			"closePreview": "关闭"
 		}

@@ -1,5 +1,5 @@
 import { activeSessionAtom } from "@shared/store/atoms";
-import { useSwarmSession } from "@shared/store/swarm-atoms";
+import { useSwarmView } from "@shared/store/swarm-atoms";
 import { SwarmEndStageView, SwarmRestartStageView } from "@vetta-org/theme-ui/swarm";
 import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import { useAtom, useAtomValue } from "jotai";
@@ -40,7 +40,7 @@ export function SwarmStages(): JSX.Element | null {
 	const { t } = useTranslation("swarm");
 	const session = useAtomValue(activeSessionAtom);
 	const sessionId = session?.runtimeId ?? null;
-	const view = useSwarmSession(sessionId).view;
+	const view = useSwarmView(sessionId);
 	const [endRequest, setEndRequest] = useAtom(swarmEndRequestAtom);
 	const [dismissed, setDismissed] = useState<string | null>(null);
 	const actions = useSwarmActions(sessionId);

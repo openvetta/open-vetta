@@ -147,7 +147,7 @@ describe("toRemoteSwarmDetail", () => {
 						status: "discarded",
 					},
 				] as never,
-				earlierSwarms: [{ swarmId: "s0", startedAt: 1, endedAt: 2 }],
+				earlierSwarms: [{ swarmId: "s0", startedAt: 1, endedAt: 2, goal: null, tasks: [], workerCount: 1 }],
 			},
 		);
 		const remote = toRemoteSwarmDetail(view);
