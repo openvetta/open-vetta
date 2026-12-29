@@ -7,6 +7,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 - 侧边栏底部栏可以浮在列表上方，列表从玻璃按钮后面滚过：`DefaultSidebar` 新增可选的 `bottomBarOverlay`，`ProjectsPanelView` 与 `QuickScrollOverlay` 新增可选的 `bottomInset`。`ScrollFade` 也新增 `bottomInset`：内容在浮层后面保持很淡，浮层上的字不受干扰。默认布局不变。
 - `QuickScrollOverlay` 的「回到顶部」「去底部」由占一行高度的箭头条改为浮在列表两端的小按钮，鼠标移入列表时出现，不再推动列表；没有玻璃效果时带一圈细边。`ProjectsPanelView` 的列表顶部也会渐隐。属性不变。
 - 命令卡片 `BashTerminal` 改版：大圆角、无外框，头部是终端图标、状态与用时，复制按钮常驻。`StatusDot` 更名为 `StatusIcon`；移除 `PendingStatus`，执行中由头部文字表示；`Meta` 改为放在 `Header` 里的一段用时，详情在悬停提示。`Root` 移除 `durationMs`，`labels` 移除 `executing`、`meta`。
+- 编辑视图 `DiffPreviewView`、`AnchorEditsFallbackView`、`EditTextFallbackView` 换成与命令卡片相同的外观，新增必填的 `title` 与可选的 `titleHint`。`DiffPreviewView` 移除 `netLabel`，新增可选的 `action`；后两者移除 `textPreviewLabels`，`AnchorEditsFallbackView` 新增必填的 `emptyLabel`。
 
 ## [0.8.0] — 2026-12-28
 

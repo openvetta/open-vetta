@@ -93,7 +93,7 @@ const DIFF_MARKER_CLASS: Record<DiffLineView["kind"], string> = {
 	meta: "text-muted-foreground/35",
 };
 
-function FileDiff({ before, after, netLabel }: { before: string; after: string; netLabel: (net: number) => string }): JSX.Element {
+function FileDiff({ before, after }: { before: string; after: string }): JSX.Element {
 	const lines = diffSkillLines(before, after);
 	const added = lines.filter((line) => line.kind === "added").length;
 	const removed = lines.filter((line) => line.kind === "removed").length;
@@ -108,7 +108,7 @@ function FileDiff({ before, after, netLabel }: { before: string; after: string; 
 			markerClass: DIFF_MARKER_CLASS[line.kind],
 		};
 	});
-	return <DiffPreviewView lines={views} statsAdded={added} statsRemoved={removed} netLabel={netLabel(added - removed)} />;
+	return <DiffPreviewView lines={views} statsAdded={added} statsRemoved={removed} title="SKILL.md" />;
 }
 
 function LoadingOrFailure({ state }: { state: Loaded<unknown> }): JSX.Element | null {
@@ -162,11 +162,7 @@ function SwarmSkillWriteApprovalContent({
 					{preview.value.before === null ? (
 						<FilePreview content={preview.value.after} />
 					) : (
-						<FileDiff
-							before={preview.value.before}
-							after={preview.value.after}
-							netLabel={(net) => t("manageApproval.swarmSkills.netChange", { net: net > 0 ? `+${net}` : `${net}` })}
-						/>
+						<FileDiff before={preview.value.before} after={preview.value.after} />
 					)}
 				</>
 			) : (

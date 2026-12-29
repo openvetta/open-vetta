@@ -95,7 +95,7 @@ describe("蜂巢技能写入审批", () => {
 		render(<Presenters />);
 
 		await screen.findByText("New body.");
-		const rows = [...document.body.querySelectorAll(".font-mono > div")].map((row) => row.textContent);
+		const rows = [...document.body.querySelectorAll("[data-diff-line]")].map((row) => row.textContent);
 		expect(rows).toEqual([" ---", " name: relay", " ---", " ", "-Old body.", "+New body."]);
 	});
 

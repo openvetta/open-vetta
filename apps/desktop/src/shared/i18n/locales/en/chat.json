@@ -614,7 +614,7 @@
 			"replaceRange": "Replace range",
 			"unknownTarget": "No target"
 		},
-		"netChangeLabel": "Net {{net}}",
+		"copyDiff": "Copy diff",
 		"newTextEmpty": "Empty replacement text",
 		"oldTextEmpty": "Empty match text"
 	},

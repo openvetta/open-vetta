@@ -613,7 +613,7 @@
 			"replaceRange": "替换区间",
 			"unknownTarget": "未指定位置"
 		},
-		"netChangeLabel": "净 {{net}}",
+		"copyDiff": "复制差异",
 		"newTextEmpty": "空替换文本",
 		"oldTextEmpty": "空匹配文本"
 	},
