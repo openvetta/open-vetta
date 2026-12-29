@@ -10,6 +10,8 @@ import {
 
 /** Default fade height (px) at the bottom edge when more content is below. */
 const DEFAULT_FADE_SIZE = 28;
+/** With `bottomInset`, how far (px) above the overlay the content starts to dim. */
+const INSET_LEAD = 32;
 
 export interface ScrollFadeProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
 	children: ReactNode;
@@ -17,6 +19,11 @@ export interface ScrollFadeProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 	onScrollRef?: (el: HTMLDivElement | null) => void;
 	/** Fade height in px. Default 28. */
 	fadeSize?: number;
+	/**
+	 * Height (px) of an overlay (e.g. glass buttons) covering the bottom edge. Content dims before reaching it and
+	 * stays faint behind it, so labels on the overlay remain readable. Replaces `fadeSize` at the bottom. Vertical only.
+	 */
+	bottomInset?: number;
 	/** Which edges fade while there is more content beyond them. Default `"bottom"`. */
 	edges?: "bottom" | "both";
 	/** Scroll direction. `"x"` fades the right edge, and the left one with `edges="both"`. Default `"y"`. */
@@ -33,6 +40,7 @@ export function ScrollFade({
 	children,
 	className,
 	fadeSize = DEFAULT_FADE_SIZE,
+	bottomInset = 0,
 	edges = "bottom",
 	axis = "y",
 	opaqueRight = 0,
@@ -108,10 +116,15 @@ export function ScrollFade({
 	}, [el, axis]);
 
 	const fadeTop = edges === "both" && canScrollBack;
+	// 不能只靠浮层自己的背景模糊：半透明窗口里模糊的结果同样半透明，盖不住底下清晰的文字，所以由内容自己淡下去。
+	const endFade =
+		axis === "y" && bottomInset > 0
+			? `black calc(100% - ${bottomInset + INSET_LEAD}px), rgb(0 0 0 / 0.22) calc(100% - ${bottomInset - 6}px), rgb(0 0 0 / 0.1) calc(100% - 6px), transparent 100%`
+			: `black calc(100% - ${fadeSize}px), transparent 100%`;
 	const fade =
 		canScrollMore || fadeTop
 			? `linear-gradient(to ${axis === "x" ? "right" : "bottom"}, ${fadeTop ? `transparent 0%, black ${fadeSize}px` : "black 0%"}, ${
-					canScrollMore ? `black calc(100% - ${fadeSize}px), transparent 100%` : "black 100%"
+					canScrollMore ? endFade : "black 100%"
 				})`
 			: undefined;
 

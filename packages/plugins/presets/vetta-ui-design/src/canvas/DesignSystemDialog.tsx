@@ -1,5 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TemplateGalleryStage } from "../cards/TemplateGalleryStage";
 import {
 	applyDesignSystem,
@@ -11,10 +11,9 @@ import {
 } from "../design-systems/apply";
 import { designSystemById } from "../design-systems/index";
 import { getPluginCtx, notify } from "../plugin-context";
-import { PluginPortal } from "../plugin-portal";
 import { Button } from "@vetta-org/ui";
 import type { DesignSession } from "../vetd/design-session";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { StageConfirmDialog } from "./StageConfirmDialog";
 
 interface DesignSystemDialogProps {
 	session: DesignSession;
@@ -27,18 +26,6 @@ type PendingAction =
 	| { kind: "restyle"; systemId: string; frameCount: number }
 	| { kind: "overwrite"; systemId: string }
 	| { kind: "restore" };
-
-/**
- * 二次确认框套一层 portal：宫格 Dialog 是 body 上的 fixed 层，画布内 absolute 的
- * ConfirmDialog 会被它整个盖住。z 比宫格高一档。
- */
-function ConfirmLayer({ children }: { children: ReactNode }) {
-	return (
-		<PluginPortal>
-			<div className="fixed inset-0 z-[1010]">{children}</div>
-		</PluginPortal>
-	);
-}
 
 /**
  * 画布工具栏的「设计资源」入口：直接复用会话里那张选择卡的模板 Dialog（宫格 +
@@ -150,7 +137,6 @@ export function DesignSystemDialog({ session, open, onClose }: DesignSystemDialo
 			<TemplateGalleryStage
 				appliedId={appliedId}
 				busy={busy}
-				escDisabled={pending !== null}
 				headerActions={
 					backupAvailable ? (
 						<Button
@@ -169,41 +155,35 @@ export function DesignSystemDialog({ session, open, onClose }: DesignSystemDialo
 			/>
 
 			{pending?.kind === "restyle" && pendingSystem ? (
-				<ConfirmLayer>
-					<ConfirmDialog
-						title={t("ds.confirm.restyle.title", { name: pendingSystem.name })}
-						description={t("ds.confirm.restyle.desc", { count: pending.frameCount })}
-						confirmLabel={t("ds.confirm.apply")}
-						cancelLabel={t("ds.confirm.cancel")}
-						onConfirm={() => doApply(pendingSystem.id)}
-						onCancel={() => setPending(null)}
-					/>
-				</ConfirmLayer>
+				<StageConfirmDialog
+					title={t("ds.confirm.restyle.title", { name: pendingSystem.name })}
+					description={t("ds.confirm.restyle.desc", { count: pending.frameCount })}
+					confirmLabel={t("ds.confirm.apply")}
+					cancelLabel={t("ds.confirm.cancel")}
+					onConfirm={() => doApply(pendingSystem.id)}
+					onCancel={() => setPending(null)}
+				/>
 			) : null}
 			{pending?.kind === "overwrite" && pendingSystem ? (
-				<ConfirmLayer>
-					<ConfirmDialog
-						title={t("ds.confirm.overwrite.title")}
-						description={t("ds.confirm.overwrite.desc", { name: pendingSystem.name })}
-						confirmLabel={t("ds.confirm.apply")}
-						cancelLabel={t("ds.confirm.cancel")}
-						onConfirm={() => doApply(pendingSystem.id)}
-						onCancel={() => setPending(null)}
-					/>
-				</ConfirmLayer>
+				<StageConfirmDialog
+					title={t("ds.confirm.overwrite.title")}
+					description={t("ds.confirm.overwrite.desc", { name: pendingSystem.name })}
+					confirmLabel={t("ds.confirm.apply")}
+					cancelLabel={t("ds.confirm.cancel")}
+					onConfirm={() => doApply(pendingSystem.id)}
+					onCancel={() => setPending(null)}
+				/>
 			) : null}
 			{pending?.kind === "restore" ? (
-				<ConfirmLayer>
-					<ConfirmDialog
-						title={t("ds.confirm.restore.title")}
-						description={t("ds.confirm.restore.desc")}
-						confirmLabel={t("ds.confirm.restore.confirm")}
-						cancelLabel={t("ds.confirm.cancel")}
-						danger
-						onConfirm={doRestore}
-						onCancel={() => setPending(null)}
-					/>
-				</ConfirmLayer>
+				<StageConfirmDialog
+					title={t("ds.confirm.restore.title")}
+					description={t("ds.confirm.restore.desc")}
+					confirmLabel={t("ds.confirm.restore.confirm")}
+					cancelLabel={t("ds.confirm.cancel")}
+					danger
+					onConfirm={doRestore}
+					onCancel={() => setPending(null)}
+				/>
 			) : null}
 		</>
 	);

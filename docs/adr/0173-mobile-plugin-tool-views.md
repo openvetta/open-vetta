@@ -6,7 +6,7 @@ status: accepted
 
 插件用 `registerToolCallSlot` 把自己的工具调用行换成一个 React 组件（`vetta-generative-ui` 的表单、图表、`render_html`）。这个组件只在桌面渲染进程里挂得上：它经 Module Federation 与宿主共享 `react`、`@vetta-org/ui`、`@vetta-org/plugin-sdk` 的单例，手机端原生的 SwiftUI / Compose 跑不了它。于是手机上同一条消息只剩一张写着 `render_ui` 的普通工具卡片，展开是被截到 1200 字的 JSON（openvetta/open-vetta#97）。
 
-内置插件已经没有用这个槽的（chart-renderer 已移到市场），用它的全是第三方插件，改不了也不该改。
+写下本决定时，内置插件没有用这个槽的（chart-renderer 已移到市场），用它的全是第三方插件，改不了也不该改。此后 `vetta-ui-design` 用它显示 `vetd_create` 的设计卡片，但声明了 `foldable`：可折叠的视图不进手机端的视图清单，手机上仍是普通工具行。
 
 ## 决定
 

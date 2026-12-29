@@ -18,6 +18,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 	// 按钮组的半透明底，和气泡细边在深色下的 dark:hidden。
 	const baseline = `[data-slot="button-group"] { background-color: rgb(1, 2, 3); }
 		[data-slot="glass-button"] { background-color: rgb(1, 2, 3); box-shadow: 0 1px 2px rgb(9, 9, 9); }
+		[data-quick-scroll], [data-message-feed-floating] { border: 1px solid rgb(3, 2, 1); }
 		[data-slot="bubble-hairline"] { display: none; }
 		[data-slot="bubble-hairline"] > path { stroke: rgb(0, 0, 0); }
 		[data-slot="splash-panel"] { background-color: rgb(4, 5, 6); }
@@ -35,6 +36,8 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 		</div>
 		<div data-slot="button-group" data-variant="glass"></div>
 		<button data-slot="glass-button" data-variant="glass"></button>
+		<button data-slot="glass-button" data-variant="glass" data-quick-scroll="" data-testid="quick-scroll"></button>
+		<button data-slot="glass-button" data-variant="glass" data-message-feed-floating="" data-testid="feed-floating"></button>
 		<div data-slot="splash-overlay"><div data-slot="splash-panel"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-splash-floating="" data-testid="splash-floating"></div>
 		<div data-slot="dropdown-menu-content" data-variant="glass"></div>
@@ -92,6 +95,14 @@ describe("glass is only drawn on macOS", () => {
 			// 玻璃按钮同理，但半透明底要留着。
 			expect(computed(root, "glass-button").boxShadow).toBe("none");
 			expect(computed(root, "glass-button").backgroundColor).toBe("rgb(1, 2, 3)");
+		});
+
+		it(`buttons floating over text on ${platform} get a hairline in dark mode`, () => {
+			const root = mount(platform, "tooltip");
+			for (const id of ["quick-scroll", "feed-floating"]) {
+				const button = root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+				expect(button && getComputedStyle(button).borderTopColor).not.toBe("rgb(3, 2, 1)");
+			}
 		});
 
 		it(`splash panel and its floating buttons on ${platform} use a solid popover fill, the overlay stays blurred`, () => {
@@ -155,6 +166,8 @@ describe("glass is only drawn on macOS", () => {
 
 	it("macOS keeps the glass layers", () => {
 		const root = mount("mac", "tooltip");
+		const quickScroll = root.querySelector<HTMLElement>('[data-testid="quick-scroll"]');
+		expect(quickScroll && getComputedStyle(quickScroll).borderTopColor).toBe("rgb(3, 2, 1)");
 		expect(computed(root, "bubble-shadow").display).not.toBe("none");
 		expect(computed(root, "bubble-sheen").display).not.toBe("none");
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");

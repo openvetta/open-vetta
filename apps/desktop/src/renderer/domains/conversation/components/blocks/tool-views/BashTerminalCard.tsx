@@ -2,7 +2,6 @@ import { toolPhaseText } from "@shared/conversation/tool-phase";
 import { BashTerminal } from "@vetta-org/theme-ui/chat/BashTerminalCard";
 import { useTranslation } from "react-i18next";
 import { formatPhases, formatStartedAt, formatDurationPrecise } from "./shared/format";
-import { bashHeaderLabel } from "./shared/parse-tool";
 import { CopyIconButton } from "./shared/CopyIconButton";
 
 /** Local shapes — avoid @shared/store so inventory is not dataHeavy. */
@@ -18,12 +17,26 @@ interface BgTask {
 	exitCode?: number;
 }
 
+const STATUS_LABEL_KEYS = {
+	pending: "bashTerminalCard.executing",
+	success: "bashTerminalCard.executed",
+	error: "bashTerminalCard.failed",
+	cancelled: "bashTerminalCard.cancelled",
+} as const;
+
+function backgroundTaskLabelKey(status: string) {
+	if (status === "completed") return "bashTerminalCard.backgroundCompleted" as const;
+	if (status === "killed") return "bashTerminalCard.backgroundKilled" as const;
+	return "bashTerminalCard.backgroundFailed" as const;
+}
+
 function BackgroundTaskTail({ task }: { task: BgTask }): JSX.Element {
+	const { t } = useTranslation("chat");
 	const statusLine =
 		task.status === "running" ? (
 			<>
 				<span className="icon-[solar--refresh-linear] h-3 w-3 animate-spin" />
-				<span className="tool-call-shimmer-text">后台任务 {task.id} 运行中···</span>
+				<span className="tool-call-shimmer-text">{t("bashTerminalCard.backgroundRunning", { id: task.id })}</span>
 			</>
 		) : (
 			<>
@@ -37,8 +50,7 @@ function BackgroundTaskTail({ task }: { task: BgTask }): JSX.Element {
 					}
 				/>
 				<span>
-					后台任务 {task.id}{" "}
-					{task.status === "completed" ? "已完成" : task.status === "killed" ? "已终止" : "失败"}
+					{t(backgroundTaskLabelKey(task.status), { id: task.id })}
 					{task.exitCode !== undefined ? ` (exit ${task.exitCode})` : ""}
 				</span>
 			</>
@@ -78,7 +90,6 @@ export function BashTerminalCard({
 			status={status}
 			isError={isError}
 			startedAt={startedAt}
-			durationMs={durationMs}
 			startedAtLabel={startedAt !== undefined ? formatStartedAt(startedAt) : undefined}
 			durationLabel={durationMs !== undefined ? formatDurationPrecise(durationMs) : undefined}
 			phasesLabel={
@@ -86,17 +97,16 @@ export function BashTerminalCard({
 					? formatPhases(phases, durationMs, (label) => toolPhaseText(label, t))
 					: undefined
 			}
-			headerLabel={bashHeaderLabel(status, command)}
+			headerLabel={t(STATUS_LABEL_KEYS[isError ? "error" : status])}
 			labels={{
 				metaDescription: t("bashTerminalCard.metaDescription"),
-				executing: "正在执行···",
-				meta: "meta",
 			}}
 		>
 			<BashTerminal.Card>
 				<BashTerminal.Header>
-					<BashTerminal.StatusDot />
+					<BashTerminal.StatusIcon />
 					<BashTerminal.HeaderLabel />
+					<BashTerminal.Meta />
 					<BashTerminal.CopyAction>
 						<CopyIconButton getText={() => command} label={t("bashTerminalCard.copyCommand")} />
 					</BashTerminal.CopyAction>
@@ -104,8 +114,6 @@ export function BashTerminalCard({
 				<BashTerminal.Command />
 				<BashTerminal.Result />
 				{!pending && backgroundTask ? <BackgroundTaskTail task={backgroundTask} /> : null}
-				<BashTerminal.PendingStatus />
-				<BashTerminal.Meta />
 			</BashTerminal.Card>
 		</BashTerminal.Root>
 	);

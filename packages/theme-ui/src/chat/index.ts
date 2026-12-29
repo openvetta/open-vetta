@@ -69,10 +69,9 @@ export {
 	BashTerminalHeader,
 	BashTerminalHeaderLabel,
 	BashTerminalMeta,
-	BashTerminalPendingStatus,
 	BashTerminalResult,
 	BashTerminalRoot,
-	BashTerminalStatusDot,
+	BashTerminalStatusIcon,
 } from "./BashTerminalCard";
 export type { ChatExportHostViewProps } from "./ChatExportHostView";
 export { ChatExportHostView } from "./ChatExportHostView";

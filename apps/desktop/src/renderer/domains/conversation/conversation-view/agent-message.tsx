@@ -20,6 +20,7 @@ import { selectReplyActivity } from "../components/message-list/replyActivityMod
 import type { ReplySegment } from "../components/message-list/replySegments";
 import { segmentKey } from "../components/message-list/messageBlockModel";
 import { workSegmentKey } from "../components/message-list/progressGroupModel";
+import { useToggleInPlace } from "../components/message-list/toggleInPlace";
 import { formatTurnDuration } from "../components/message-list/turnDuration";
 import type { AssistantMessageModel } from "../components/message-list/types";
 import { WorkSegmentRenderer } from "../components/message-list/WorkSegmentRenderer";
@@ -240,11 +241,12 @@ function EarlierStepsToggle({
 	readonly onToggle: () => void;
 }) {
 	const { t } = useTranslation("chat");
+	const toggleInPlace = useToggleInPlace(expanded, onToggle);
 	const title = durationSeconds
 		? t("messageList.progressGroup.workedFor", { duration: formatTurnDuration(durationSeconds, t) })
 		: t("messageList.progressGroup.worked");
 	return (
-		<ProgressGroup.Root blockCount={1} done expanded={expanded} onToggle={onToggle}>
+		<ProgressGroup.Root blockCount={1} done expanded={expanded} onToggle={toggleInPlace}>
 			<ProgressGroup.Frame>
 				<ProgressGroup.Trigger data-earlier-steps="">
 					<ProgressGroup.Title>{title}</ProgressGroup.Title>

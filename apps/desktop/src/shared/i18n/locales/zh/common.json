@@ -296,7 +296,6 @@
 			"loading": "正在读取技能文件…",
 			"previewFailed": "无法预览这次写入：{{message}}",
 			"notFound": "找不到蜂巢技能 /{{name}}。",
-			"netChange": "净变化 {{net}} 行",
 			"ops": {
 				"create": {
 					"title": "新建蜂巢技能",
@@ -1063,7 +1062,7 @@
 			"medium": "中",
 			"high": "高",
 			"xhigh": "超高",
-			"max": "极高",
+			"max": "最高",
 			"none": "关闭",
 			"off": "关闭"
 		}

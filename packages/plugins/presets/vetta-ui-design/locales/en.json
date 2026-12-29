@@ -375,5 +375,14 @@
 	"interaction.switchDevice": "Switch device",
 	"interaction.openExternal.short": "Browser",
 	"header.openCanvas": "Open canvas",
-	"turnCard.openCanvas.choose": "Choose a design to open"
+	"turnCard.openCanvas.choose": "Choose a design to open",
+	"toolCall.create.creating": "Creating…",
+	"toolCall.create.failed": "Couldn’t create the design",
+	"toolCall.create.cancelled": "Cancelled",
+	"toolCall.create.product.mobile": "Mobile app",
+	"toolCall.create.product.desktop": "Desktop app",
+	"toolCall.create.product.watch": "Watch app",
+	"toolCall.create.product.landing": "Landing page",
+	"toolCall.create.product.slide": "Slides",
+	"toolCall.create.product.poster": "Poster"
 }

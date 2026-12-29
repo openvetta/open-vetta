@@ -22,7 +22,7 @@ function CodemodeEntryHead({ run, phase }: { run: CodemodeRun; phase?: string })
 	].join(" · ");
 	return (
 		<>
-			<span className="icon-[solar--code-linear] size-4 shrink-0 text-muted-foreground" aria-hidden />
+			<span className="icon-[solar--code-linear] size-3.5 shrink-0 text-muted-foreground" aria-hidden />
 			<span className="shrink-0 font-mono font-medium text-foreground">Codemode</span>
 			<span className="min-w-0 flex-1 truncate text-muted-foreground" title={run.title || undefined}>
 				{run.title || t("codemodeTurn.untitled")}
@@ -49,10 +49,10 @@ export function CodemodeEntryCard({ run, phase, exportMode = false }: CodemodeEn
 	if (exportMode) {
 		return (
 			<div className="my-1 grid gap-3 text-[12px]">
-				<div className="flex min-w-0 items-center gap-2 px-2">
+				<div className="flex min-w-0 items-center gap-1.5 px-1.5">
 					<CodemodeEntryHead run={run} phase={phase} />
 				</div>
-				<div className="px-2">
+				<div className="px-1.5">
 					<CodemodeRunArtwork run={run} />
 				</div>
 			</div>
@@ -60,11 +60,12 @@ export function CodemodeEntryCard({ run, phase, exportMode = false }: CodemodeEn
 	}
 	return (
 		<>
+			{/* 图标、间距与内边距和步骤行（ProgressGroup.RowTrigger）一致，才能和上下的步骤左对齐。 */}
 			<button
 				type="button"
 				aria-haspopup="dialog"
 				onClick={() => setOpen(true)}
-				className="my-1 flex w-full max-w-xl min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-[12px] outline-none transition-colors hover:bg-accent/40 focus-visible:bg-accent/40"
+				className="flex w-full max-w-xl min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[12px] outline-none transition-colors hover:bg-accent/40 focus-visible:bg-accent/40"
 			>
 				<CodemodeEntryHead run={run} phase={phase} />
 			</button>

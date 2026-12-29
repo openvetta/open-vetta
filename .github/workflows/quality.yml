@@ -94,7 +94,9 @@ jobs:
         uses: ./.github/actions/install-bun-dependencies
 
       - name: Test affected workspaces
-        run: bun run test:changed --base "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}"
+        # A PR checks out its merge into the current base branch. Compare with that merge's
+        # first parent: `pull_request.base.sha` can lag behind and pull in unrelated base commits.
+        run: bun run test:changed --base "${{ github.event_name == 'pull_request' && 'HEAD~1' || github.event.before }}"
 
       - name: Upload Turbo run summaries
         if: always()

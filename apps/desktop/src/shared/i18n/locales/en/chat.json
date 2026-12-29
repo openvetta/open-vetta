@@ -428,13 +428,15 @@
 	"backgroundTasksBadge": {
 		"runningTasksTooltip": "{{count}} background tasks running"
 	},
-	"bashHeader": {
-		"statusCancelled": "Cancelled: {{short}}",
-		"statusError": "Command failed: {{short}}",
-		"statusPending": "Running: {{short}}",
-		"statusSuccess": "Ran command: {{short}}"
-	},
 	"bashTerminalCard": {
+		"executing": "Running…",
+		"executed": "Ran command",
+		"failed": "Command failed",
+		"cancelled": "Cancelled",
+		"backgroundRunning": "Background task {{id}} is running…",
+		"backgroundCompleted": "Background task {{id}} completed",
+		"backgroundKilled": "Background task {{id}} was stopped",
+		"backgroundFailed": "Background task {{id}} failed",
 		"copyCommand": "Copy command",
 		"metaDescription": "Local metadata, UI only, not sent to the model"
 	},
@@ -612,7 +614,7 @@
 			"replaceRange": "Replace range",
 			"unknownTarget": "No target"
 		},
-		"netChangeLabel": "Net {{net}}",
+		"copyDiff": "Copy diff",
 		"newTextEmpty": "Empty replacement text",
 		"oldTextEmpty": "Empty match text"
 	},

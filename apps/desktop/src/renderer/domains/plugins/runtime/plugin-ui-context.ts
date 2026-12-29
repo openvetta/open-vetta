@@ -737,9 +737,10 @@ export function createPluginUiApi({
 			id: `${plugin.id}:${contribution.id}`,
 			toolName: contribution.toolName.trim(),
 			component: contribution.component,
+			foldable: contribution.foldable === true,
 		};
 		toolCallSlots.push(normalized);
-		agentContributions.onToolCallSlotRegistered(normalized.toolName);
+		if (!normalized.foldable) agentContributions.onToolCallSlotRegistered(normalized.toolName);
 		onChanged();
 		return {
 			dispose: () => {

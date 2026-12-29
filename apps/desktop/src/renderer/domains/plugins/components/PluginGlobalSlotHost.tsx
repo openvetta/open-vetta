@@ -473,6 +473,7 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 				slotId: slot.id,
 				toolName: slot.toolName,
 				component: slot.component,
+				foldable: slot.foldable,
 			})),
 		);
 		if (toolCallSlots.length > 0 || !hostLoading) {

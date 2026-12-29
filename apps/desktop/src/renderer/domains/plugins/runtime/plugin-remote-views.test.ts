@@ -163,6 +163,10 @@ describe("createRemoteViewSlotPublisher", () => {
 		publish([rebuilt]);
 		expect(published).toEqual([[{ toolName: "render_ui", pluginId: "gen-ui" }]]);
 
+		// Phones show every plugin view on its own, so a foldable one stays an ordinary tool row there.
+		publish([slot, { ...slot, toolName: "log_step", foldable: true }]);
+		expect(published).toHaveLength(1);
+
 		publish([]);
 		expect(published).toEqual([[{ toolName: "render_ui", pluginId: "gen-ui" }], []]);
 	});

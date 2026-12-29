@@ -51,6 +51,7 @@ export function useMessageListScrollModel({
 			scrollToBottom: feed.scrollToBottom,
 			scrollToMessage: feed.scrollToItem,
 			showScrollToBottom: feed.showScrollToBottom,
+			toggleInPlace: feed.toggleInPlace,
 			virtuosoRef: feed.virtuosoRef,
 			restoreStateFrom: feed.restoreStateFrom,
 		}),
@@ -65,6 +66,7 @@ export function useMessageListScrollModel({
 			feed.scrollToBottom,
 			feed.scrollToItem,
 			feed.showScrollToBottom,
+			feed.toggleInPlace,
 			feed.virtuosoRef,
 		],
 	);

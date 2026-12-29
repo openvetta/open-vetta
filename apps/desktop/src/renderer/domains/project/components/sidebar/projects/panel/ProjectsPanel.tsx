@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { useConversationTagFilterModel } from "../../../../hooks/useConversationTagFilterModel";
 import { useConversationTagsSync } from "../../../../hooks/useConversationTagsSync";
 import { AddProjectMenu } from "../../add-project/AddProjectMenu";
+import { SIDEBAR_BOTTOM_INSET } from "../../bottom-bar-layout";
 import { ArchivedSessionsSection } from "./ArchivedSessionsSection";
 import { ClawSection } from "./ClawSection";
 import { DefaultConversationSection } from "./DefaultConversationSection";
@@ -167,6 +168,7 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 	return (
 		<motion.div key={spaceId} className="flex min-h-0 flex-1 flex-col" initial={reduceMotion ? false : { opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }}>
 		<ProjectsPanelView
+			bottomInset={SIDEBAR_BOTTOM_INSET}
 			emptyState={<ProjectsPanelEmptyState onNewConversation={newConversation} />}
 			menus={<ProjectsPanelMenus model={model} />}
 			onScrollRef={setScrollEl}

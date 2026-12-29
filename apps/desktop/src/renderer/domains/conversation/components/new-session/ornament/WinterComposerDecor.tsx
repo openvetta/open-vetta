@@ -1,6 +1,6 @@
 import { useHeroOrnament } from "@shared/hooks/useHeroOrnament";
+import { WINTER_SNOW_URL } from "@shared/theme/ornament";
 
-const SNOW_URL = "./new-session/winter-snow.webp";
 const FROST_DARK_URL = "./new-session/winter-frost-dark.webp";
 const FROST_LIGHT_URL = "./new-session/winter-frost-light.webp";
 
@@ -34,7 +34,7 @@ export function WinterComposerDecor({ topConnected }: { readonly topConnected: b
 				className="absolute -left-px bottom-[calc(100%-4px)] h-[18px] w-[calc(100%+2px)] max-w-none"
 				data-testid="winter-snow"
 				draggable={false}
-				src={SNOW_URL}
+				src={WINTER_SNOW_URL}
 			/>
 			<div className="absolute inset-0 overflow-hidden rounded-[inherit]">
 				{FROST_CORNERS.map((corner) => (

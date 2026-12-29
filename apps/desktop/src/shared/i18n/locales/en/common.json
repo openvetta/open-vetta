@@ -296,7 +296,6 @@
 			"loading": "Reading the skill file…",
 			"previewFailed": "Can't preview this write: {{message}}",
 			"notFound": "No swarm skill named /{{name}}.",
-			"netChange": "Net {{net}} lines",
 			"ops": {
 				"create": {
 					"title": "New swarm skill",

@@ -24,6 +24,7 @@ import { registerDesignTools } from "./tools";
 import { openCanvasAfterWarmup } from "./vetd/auto-open";
 import { cachedDesignPaths, refreshDesignPaths } from "./vetd/design-presence";
 import { sessionDesignOf } from "./vetd/design-target";
+import { CreatedDesignRow } from "./tool-call/CreatedDesignRow";
 import { OpenCanvasTurnCard } from "./turn-card/OpenCanvasTurnCard";
 import { registerToolGate } from "./vetd/tool-gate";
 
@@ -215,6 +216,13 @@ export default definePlugin({
 		ctx.ui.registerGlobalSlot({ id: "export-mockup-dialog", component: ExportMockupDialog });
 		// 做过设计、画布又不在眼前时，消息列表底部给一个「打开画布」入口（切入会话不再自动展开）。
 		ctx.ui.registerTurnCard({ id: "open-canvas", component: OpenCanvasTurnCard, scope_use: ["project", "conversation"] });
+		// 只有一行，随入口加载：懒加载的话第一次露出时会空一下再撑开。
+		ctx.ui.registerToolCallSlot({
+			id: "created-design",
+			toolName: "vetd_create",
+			component: CreatedDesignRow,
+			foldable: true,
+		});
 		ctx.ui.registerCardRenderer({
 			type: SCREENSHOT_CARD_TYPE,
 			component: ScreenshotCard,

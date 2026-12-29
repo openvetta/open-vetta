@@ -56,9 +56,18 @@ describe("右键切换装饰件", () => {
 		expect(document.activeElement).not.toBe(document.body);
 		fireEvent.click(option("ornamentViviWinterTitle"));
 
-		expect(screen.getByTestId("vivi-ornament").getAttribute("src")).toContain("vivi-winter");
+		expect(screen.getByTestId("vivi-ornament")).toBeTruthy();
 		expect(window.localStorage.getItem(ORNAMENT_STORAGE_KEY)).toBe("vivi-winter");
 		expect(option("ornamentViviWinterTitle").getAttribute("aria-pressed")).toBe("true");
+	});
+
+	it("经典与冬季同图，只有冬季的预览画出积雪", () => {
+		renderSlot("vivi");
+		fireEvent.contextMenu(screen.getByTestId("ornament-hit-area"));
+
+		const snow = '[data-testid="winter-vivi-preview"]';
+		expect(option("ornamentViviWinterTitle").querySelector(snow)).not.toBeNull();
+		expect(option("ornamentViviTitle").querySelector(snow)).toBeNull();
 	});
 
 	it("切到「无」后气泡还在，可以当场换回来", () => {

@@ -1,6 +1,7 @@
 ---
 title: 日志
 description: 输出自动带插件身份、由桌面宿主持久化的结构化日志。
+seoDescription: 在 Vetta 插件中用 logger 输出结构化日志：日志自动带上插件身份并由桌面端保存，方便排查问题；需要让用户知道或采取行动时，改用 ctx.ui.notify 通知。
 ---
 
 插件可以直接从 SDK 导入已经绑定身份的 `logger`，不需要从 `PluginContext` 逐层传递：
