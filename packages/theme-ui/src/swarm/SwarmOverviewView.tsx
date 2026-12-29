@@ -315,7 +315,7 @@ function TaskRow({ item, labels }: { readonly item: TaskItem; readonly labels: S
 			/>
 			<span
 				className={cn(
-					"min-w-0 flex-1 text-[14px] leading-5 break-words",
+					"min-w-0 flex-1 text-[13px] leading-5 break-words",
 					closed ? "text-muted-foreground" : "text-foreground",
 					item.status === "cancelled" && "line-through",
 				)}
@@ -323,12 +323,7 @@ function TaskRow({ item, labels }: { readonly item: TaskItem; readonly labels: S
 				{item.title}
 			</span>
 			{item.owner ? (
-				<span
-					className="max-w-[36%] shrink-0 truncate text-[12px] leading-5"
-					style={{ color: beeTextColor(item.color) }}
-				>
-					{item.owner}
-				</span>
+				<span className="max-w-[36%] shrink-0 truncate text-[12px] leading-5 text-foreground">{item.owner}</span>
 			) : null}
 		</>
 	);
