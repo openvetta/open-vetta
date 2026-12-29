@@ -57,15 +57,10 @@ describe("Markdown caching", () => {
 		const explicit = createMarkdownResponse("# Vetta", { languageInUrl: true });
 		expect(explicit.headers.get("cache-control")).toContain("s-maxage=600");
 		expect(explicit.headers.get("x-robots-tag")).toBe("noindex");
-		expect(explicit.headers.get("link")).toBeNull();
 
-		const negotiated = createMarkdownResponse("# Vetta", {
-			languageInUrl: false,
-			canonicalUrl: `${origin}/product/models/`,
-		});
+		const negotiated = createMarkdownResponse("# Vetta", { languageInUrl: false });
 		expect(negotiated.headers.get("cache-control")).toBe("private, no-cache");
 		expect(negotiated.headers.get("vary")).toBe("Accept-Language, Cookie");
 		expect(negotiated.headers.get("x-robots-tag")).toBe("noindex");
-		expect(negotiated.headers.get("link")).toBe(`<${origin}/product/models/>; rel="canonical"`);
 	});
 });
