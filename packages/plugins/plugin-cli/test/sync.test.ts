@@ -227,6 +227,7 @@ describe("reconciling the index", () => {
 				...withoutCode,
 				themes: [{ id: "nord", label: "Nord", path: "themes/nord.json" }],
 				ornaments: [{ id: "pine", label: "Pine", image: { light: "themes/day.png", dark: "themes/night.png" } }],
+				appIcons: [{ id: "snow", label: "Snow", image: "themes/icon.png" }],
 			},
 			{ built: false },
 		);
@@ -235,10 +236,11 @@ describe("reconciling the index", () => {
 			expect.stringContaining("themes/nord.json"),
 			expect.stringContaining("themes/day.png"),
 			expect.stringContaining("themes/night.png"),
+			expect.stringContaining("themes/icon.png"),
 		]);
 
 		mkdirSync(join(root, "abilities/plugins/demo/themes"));
-		for (const file of ["nord.json", "day.png", "night.png"]) {
+		for (const file of ["nord.json", "day.png", "night.png", "icon.png"]) {
 			writeFileSync(join(root, "abilities/plugins/demo/themes", file), "{}");
 		}
 		expect(sync().problems).toEqual([]);
