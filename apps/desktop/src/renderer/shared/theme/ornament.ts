@@ -31,9 +31,10 @@ export interface OrnamentCatalogEntry {
 	readonly preview?: string;
 }
 
-/** Vivi 静态图：与新会话页用的是同一张，走 public 相对路径。 */
-const VIVI_PREVIEW_URL = "./new-session/vivi.webp";
-const VIVI_WINTER_PREVIEW_URL = "./new-session/vivi-winter.webp";
+/** Vivi 静态图：经典与冬季共用，新会话页和预览也是同一张，走 public 相对路径。 */
+export const VIVI_IMAGE_URL = "./new-session/vivi.webp";
+/** 输入框顶边的积雪贴图：新会话页与冬季 Vivi 的预览共用。 */
+export const WINTER_SNOW_URL = "./new-session/winter-snow.webp";
 
 /**
  * 装饰件目录：新增装饰件只要在这里加一项，再在 ornament-registry 里挂上组件。
@@ -42,12 +43,13 @@ const VIVI_WINTER_PREVIEW_URL = "./new-session/vivi-winter.webp";
 export const ORNAMENT_CATALOG = [
 	// preview 显式给 undefined：`as const` 下缺字段会让联合类型里读不到 preview。
 	{ id: "none", labelKey: "ornamentNoneTitle", hintKey: "ornamentNoneHint", preview: undefined },
-	{ id: "vivi", labelKey: "ornamentViviTitle", hintKey: "ornamentViviHint", preview: VIVI_PREVIEW_URL },
+	{ id: "vivi", labelKey: "ornamentViviTitle", hintKey: "ornamentViviHint", preview: VIVI_IMAGE_URL },
 	{
 		id: "vivi-winter",
 		labelKey: "ornamentViviWinterTitle",
 		hintKey: "ornamentViviWinterHint",
-		preview: VIVI_WINTER_PREVIEW_URL,
+		// 与经典同图；预览靠 OrnamentPreview 补画的积雪区分。
+		preview: VIVI_IMAGE_URL,
 	},
 	// 马里奥没有静帧：砖块是按点阵画的 SVG，预览卡直接画一排小的。
 	{ id: "mario", labelKey: "ornamentMarioTitle", hintKey: "ornamentMarioHint", preview: undefined },

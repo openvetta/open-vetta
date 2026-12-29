@@ -1,6 +1,7 @@
 import { PixelMarioBlocks } from "@shared/components/mario/PixelMarioBlocks";
 import type { OrnamentOption } from "@shared/hooks/useOrnamentOptions";
 import { cn } from "@shared/lib/utils";
+import { VIVI_IMAGE_URL, WINTER_SNOW_URL } from "@shared/theme/ornament";
 
 /**
  * 装饰件预览：一枚 1:1 的方格，装饰件居中摆着，别的什么都不画。
@@ -19,7 +20,9 @@ export function OrnamentPreview({
 }): JSX.Element {
 	return (
 		<div className="flex h-full w-full items-center justify-center">
-			{preview ? (
+			{id === "vivi-winter" ? (
+				<WinterViviPreview compact={compact} />
+			) : preview ? (
 				<img
 					alt=""
 					className={cn(
@@ -50,6 +53,41 @@ export function OrnamentPreview({
 					<span className="icon-[mdi--close] h-5 w-5 text-muted-foreground/60" />
 				</span>
 			)}
+		</div>
+	);
+}
+
+/**
+ * 冬季 Vivi 与经典是同一张图，只摆图两项看着一样，所以连积雪的输入框顶边一起画出来。
+ *
+ * 积雪原图又宽又扁，整张缩进来只剩两像素高；这里按高度裁，左右各取一半，保住两端垂下去的尖。
+ */
+function WinterViviPreview({ compact }: { readonly compact: boolean }): JSX.Element {
+	const snowClassName = "h-full w-1/2 max-w-none object-cover";
+	return (
+		<div
+			className={cn("pointer-events-none relative select-none", compact ? "h-[31px] w-[72px]" : "h-[47px] w-28")}
+			data-testid="winter-vivi-preview"
+		>
+			<div
+				className={cn(
+					"absolute inset-x-0 bottom-0 rounded-lg border border-border bg-background",
+					compact ? "h-3.5" : "h-5",
+				)}
+			/>
+			<div className={cn("absolute inset-x-0 flex", compact ? "bottom-3 h-2.5" : "bottom-[18px] h-3.5")}>
+				<img alt="" className={cn(snowClassName, "object-left")} draggable={false} src={WINTER_SNOW_URL} />
+				<img alt="" className={cn(snowClassName, "object-right")} draggable={false} src={WINTER_SNOW_URL} />
+			</div>
+			<img
+				alt=""
+				className={cn(
+					"absolute left-1/2 h-auto max-w-none -translate-x-1/2",
+					compact ? "-top-0.5 w-[52px]" : "-top-[3px] w-20",
+				)}
+				draggable={false}
+				src={VIVI_IMAGE_URL}
+			/>
 		</div>
 	);
 }
