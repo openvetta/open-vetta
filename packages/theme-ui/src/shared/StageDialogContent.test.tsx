@@ -129,6 +129,59 @@ describe("StageDialogContent", () => {
 		expect(stage()).toBeNull();
 	});
 
+	describe("with a card grid as the artwork", () => {
+		const cards: string[] = [];
+		const press = (from: string, to = from): void => {
+			const target = (id: string) => document.querySelector<HTMLElement>(`#${id}`);
+			act(() => {
+				target(from)?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+				target(to)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+			});
+		};
+		const openGrid = (dismissOnBackdrop = true): void =>
+			act(() =>
+				root.render(
+					<Dialog defaultOpen>
+						<StageDialogContent
+							dismissOnBackdrop={dismissOnBackdrop}
+							artwork={
+								<div id="grid" data-stage-backdrop>
+									<button id="card" type="button" onClick={() => cards.push("card")}>
+										<span id="preview" />
+									</button>
+									<p id="note">Note</p>
+								</div>
+							}
+						>
+							<DialogTitle>Pick a theme</DialogTitle>
+							<DialogDescription>Click one to use it.</DialogDescription>
+						</StageDialogContent>
+					</Dialog>,
+				),
+			);
+
+		it("closes on the gaps between cards", () => {
+			openGrid();
+			press("grid");
+			expect(stage()).toBeNull();
+		});
+
+		it("stays open for cards, plain content, and drags that end in a gap", () => {
+			openGrid();
+			press("preview");
+			press("note");
+			press("card", "grid");
+			expect(stage()).not.toBeNull();
+			expect(cards).toEqual(["card"]);
+		});
+
+		it("keeps the gaps inert when the backdrop may not close the stage", () => {
+			openGrid(false);
+			press("grid");
+			expect(stage()).not.toBeNull();
+		});
+	});
+
 	it("can keep the backdrop from closing the stage", () => {
 		act(() =>
 			root.render(

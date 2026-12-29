@@ -168,6 +168,15 @@ describe("AppearanceSettingsView 的主题颜色区域", () => {
 			.getAllByRole("button", { name: /^配色/ })
 			.map((button) => button.textContent);
 
+	it("在主题舞台里点卡片之间的空白会关闭舞台", async () => {
+		const user = userEvent.setup();
+		const view = render(<AppearanceWithTheme themes={manyThemes(10)} />);
+		await user.click(view.getByRole("button", { name: "查看更多" }));
+
+		await user.click(within(view.getByRole("dialog")).getByRole("button", { name: "配色 10" }).parentElement as HTMLElement);
+		expect(view.queryByRole("dialog")).toBeNull();
+	});
+
 	it("九款以内全部平铺，没有「查看更多」", () => {
 		const view = render(<AppearanceWithTheme themes={manyThemes(9)} />);
 
@@ -299,6 +308,14 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 });
 
 describe("AppearanceSettingsView 的新会话页装饰区域", () => {
+	it("在纹理舞台里点卡片之间的空白会关闭舞台", async () => {
+		const view = render(<AppearanceSettingsView model={model()} />);
+		await userEvent.click(view.getByRole("button", { name: "纹理" }));
+
+		await userEvent.click((await view.findByTitle("textureNoneHint")).parentElement as HTMLElement);
+		expect(view.queryByRole("dialog")).toBeNull();
+	});
+
 	it("装饰件与纹理是「新会话页装饰」这一组里的两个设置项，选项收在舞台里", () => {
 		const view = render(<AppearanceSettingsView model={model()} />);
 
