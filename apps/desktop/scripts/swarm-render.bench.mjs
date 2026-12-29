@@ -5,48 +5,11 @@
  *   VETTA_BENCH_REF=<git 版本> 用那个版本的产品源码构建，得到改动前的对照数字。
  * 数字只用于同机对比；无头浏览器不含系统窗口合成的开销。
  */
-import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import tailwindcss from "@tailwindcss/vite";
-import { build } from "vite";
+import { writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { median, round, withBench } from "./render-bench-harness.mjs";
 
-const desktop = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const localRequire = createRequire(join(desktop, "package.json"));
-const repoRequire = createRequire(join(desktop, "../../package.json"));
-const { chromium } = createRequire(repoRequire.resolve("@playwright/cli/package.json"))("playwright");
-
-const MIME = { ".css": "text/css", ".js": "text/javascript" };
 const REPEATS = Number(process.env.VETTA_BENCH_REPEATS ?? 1);
-const round = (value) => Number(value.toFixed(1));
-const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-
-/** 页面脚本之前执行：渲染端只会读到空数据，事件一律不触发。 */
-function stubHost() {
-	const api = (path) =>
-		new Proxy(() => {}, {
-			get: (_target, key) => {
-				if (typeof key === "symbol" || key === "then" || key === "hostAccess") return undefined;
-				if (key === "initialState") return { preference: "zh", language: "zh" };
-				if (key === "initialLanguage") return "zh";
-				return api([...path, key]);
-			},
-			apply: () => {
-				const name = path.at(-1) ?? "";
-				if (/^on[A-Z]|^subscribe/.test(name)) return () => {};
-				if (/^list|^get.*s$/.test(name)) return Promise.resolve([]);
-				if (path.join(".") === "models.get") return Promise.resolve({ providers: {} });
-				if (path.join(".") === "config.get") return Promise.resolve({});
-				return new Promise(() => {});
-			},
-		});
-	window.vetta = api([]);
-	document.hasFocus = () => true;
-}
 
 const SCENARIOS = [
 	{ name: "scroll/no-swarm", swarm: false, run: { ms: 3000, scroll: true } },
@@ -65,105 +28,11 @@ const SWITCHES = [
 	["tab", "todo", "swarm"],
 ];
 
-/** 从某个 git 版本读取产品源码，不动工作区就能量出改动前后的差别；那个版本里没有的文件用当前的。 */
-function sourcesAt(ref) {
-	const repository = resolve(desktop, "../..");
-	const changed = ref
-		? new Set(execFileSync("git", ["diff", "--name-only", "--diff-filter=MD", ref], { cwd: repository, encoding: "utf8" }).split("\n"))
-		: new Set();
-	return {
-		name: "vetta-bench-sources-at",
-		enforce: "pre",
-		load(id) {
-			const path = relative(repository, id.split("?")[0]);
-			if (!changed.has(path) || path.includes("/scripts/")) return null;
-			return execFileSync("git", ["show", `${ref}:${path}`], { cwd: repository, encoding: "utf8" });
-		},
-	};
-}
-
-const directory = await mkdtemp(join(tmpdir(), "vetta-swarm-bench-"));
-let browser;
-let server;
-try {
-	await build({
-		configFile: false,
-		root: join(desktop, "src/renderer"),
-		base: "./",
-		logLevel: "error",
-		plugins: [sourcesAt(process.env.VETTA_BENCH_REF), tailwindcss()],
-		esbuild: { jsx: "automatic", target: "chrome138" },
-		define: {
-			"process.env.NODE_ENV": '"production"',
-			"process.env.VETTA_CLOUD_ENABLED": '"false"',
-			"process.env.VETTA_SHOW_UI_THEME": '""',
-			"process.env.VETTA_SPEECH_INPUT_ENABLED": '"false"',
-		},
-		resolve: {
-			alias: [
-				{ find: "react-dom/client", replacement: localRequire.resolve("react-dom/profiling") },
-				{ find: "@shared", replacement: join(desktop, "src/renderer/shared") },
-				{ find: "@domains", replacement: join(desktop, "src/renderer/domains") },
-				{ find: "@cloud", replacement: join(desktop, "src/renderer/cloud") },
-				{ find: /^@\//, replacement: `${join(desktop, "src")}/` },
-			],
-		},
-		worker: { format: "es" },
-		build: {
-			target: "chrome138",
-			minify: false,
-			outDir: directory,
-			emptyOutDir: false,
-			cssCodeSplit: false,
-			lib: { entry: join(desktop, "scripts/swarm-render.bench.tsx"), formats: ["es"], fileName: "bench", cssFileName: "bench" },
-		},
-	});
-	server = createServer(async (request, response) => {
-		const { pathname } = new URL(request.url, "http://localhost");
-		if (pathname === "/") {
-			response.setHeader("Content-Type", "text/html");
-			response.end('<!doctype html><link rel="stylesheet" href="/bench.css"><body style="background:#fff">');
-			return;
-		}
-		const path = resolve(directory, `.${pathname}`);
-		if (!path.startsWith(directory + sep)) return response.writeHead(403).end();
-		try {
-			const body = await readFile(path);
-			response.setHeader("Content-Type", MIME[extname(path)] ?? "application/octet-stream");
-			response.end(body);
-		} catch {
-			response.writeHead(404).end();
-		}
-	});
-	await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
-	const origin = `http://127.0.0.1:${server.address().port}`;
-	browser = await chromium.launch({
-		channel: process.env.VETTA_TEST_BROWSER || undefined,
-		args: ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])],
-	});
-	const system = await browser.newBrowserCDPSession();
-	const gpuTime = async () => {
-		const { processInfo } = await system.send("SystemInfo.getProcessInfo");
-		return processInfo.filter(({ type }) => type === "GPU").reduce((sum, { cpuTime }) => sum + cpuTime, 0);
-	};
-
-	const open = async (swarm, mode) => {
-		const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-		page.on("pageerror", (error) => console.error("[page]", error.message));
-		await page.route("**/*", (route) => (route.request().url().startsWith(origin) ? route.continue() : route.abort()));
-		await page.addInitScript(stubHost);
-		await page.addInitScript((value) => localStorage.setItem("vetta-swarm-panel-mode", JSON.stringify(value)), mode ?? "overview");
-		await page.goto(origin);
-		await page.evaluate(async (options) => {
-			window.bench = await import("/bench.js");
-			await window.bench.mount(options);
-		}, { swarm });
-		const session = await page.context().newCDPSession(page);
-		await session.send("Performance.enable");
-		return { page, session };
-	};
-	const metrics = async (session) =>
-		Object.fromEntries((await session.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
+await withBench("scripts/swarm-render.bench.tsx", async ({ browser, open: openPage, metrics, gpuTime }) => {
+	const open = (swarm, mode) =>
+		openPage({ swarm }, (page) =>
+			page.addInitScript((value) => localStorage.setItem("vetta-swarm-panel-mode", JSON.stringify(value)), mode ?? "overview"),
+		);
 
 	const only = process.env.VETTA_BENCH_ONLY;
 	const wanted = (name) => !only || name.includes(only);
@@ -227,8 +96,4 @@ try {
 	if (process.argv[2]) {
 		await writeFile(resolve(process.argv[2]), `${JSON.stringify({ browser: browser.version(), scenarios, switches }, null, 2)}\n`);
 	}
-} finally {
-	await browser?.close();
-	if (server) await new Promise((closed) => server.close(closed));
-	await rm(directory, { recursive: true, force: true });
-}
+});

@@ -21,16 +21,16 @@ import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extension
 import type { Post } from "@vetta/runtime-swarm";
 import type { SwarmPanelMode } from "@vetta-org/theme-ui/swarm";
 import { getDefaultStore } from "jotai";
-import { Profiler } from "react";
+import { Profiler, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import "../src/renderer/styles.css";
 
 const CWD = "/project";
 const RUNTIME = "runtime-1";
-const SESSION = "/history/swarm.jsonl";
+export const SESSION = "/history/swarm.jsonl";
 const WORKERS = 8;
-const WORKSPACE = { id: CWD, cwd: CWD, runtimeIds: [RUNTIME] };
+export const WORKSPACE = { id: CWD, cwd: CWD, runtimeIds: [RUNTIME] };
 const TABS = ["todo", "swarm"] as const;
 const store = getDefaultStore();
 
@@ -162,7 +162,7 @@ function Page() {
 	);
 }
 
-export async function mount({ swarm }: { swarm: boolean }): Promise<void> {
+export async function mount({ swarm }: { swarm: boolean }, component: () => ReactNode = Page): Promise<void> {
 	document.documentElement.dataset.platform = "mac";
 	await ensureI18nReady();
 	initI18n();
@@ -181,7 +181,7 @@ export async function mount({ swarm }: { swarm: boolean }): Promise<void> {
 	const host = document.createElement("div");
 	document.body.append(host);
 	const router = createRouter({
-		routeTree: createRootRoute({ component: Page }),
+		routeTree: createRootRoute({ component }),
 		history: createMemoryHistory(),
 	});
 	createRoot(host).render(<RouterProvider router={router} />);
