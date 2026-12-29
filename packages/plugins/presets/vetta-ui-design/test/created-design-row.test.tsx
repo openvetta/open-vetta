@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** `vetd_create` 在对话里显示成设计卡片，不再把写给模型的 JSON 摆给用户看。 */
+/** `vetd_create` 在对话里显示成一行，点一下打开画布，不再把写给模型的 JSON 摆给用户看。 */
 import type { PluginContext, PluginToolCallSlotToolCall } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -13,7 +13,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { takePendingDesignPath } from "../src/canvas/design-runtime";
 import { setPluginCtx } from "../src/plugin-context";
-import { CreatedDesignCard } from "../src/tool-call/CreatedDesignCard";
+import { CreatedDesignRow } from "../src/tool-call/CreatedDesignRow";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -21,7 +21,7 @@ let host: HTMLDivElement;
 let root: Root;
 let openedTabs: string[];
 
-const ARGS = { name: "Coffee", product: "mobile", brief: "coffee ordering", screens: ["首页", "下单"] };
+const ARGS = { name: "Coffee", product: "mobile", brief: "coffee ordering" };
 const RESULT = JSON.stringify({
 	ok: true,
 	vetdPath: "/work/coffee.vetd",
@@ -38,7 +38,7 @@ function show(call: Partial<PluginToolCallSlotToolCall>): string {
 		status: "success",
 		...call,
 	};
-	act(() => root.render(<CreatedDesignCard toolCall={toolCall} />));
+	act(() => root.render(<CreatedDesignRow toolCall={toolCall} />));
 	return host.textContent ?? "";
 }
 
@@ -59,14 +59,14 @@ afterEach(() => {
 	host.remove();
 });
 
-it("从新建中到建好：先用参数里的信息，再换成实际结果，点按钮打开这份设计", () => {
+it("从新建中到建好：先用参数里的信息，再换成实际结果，点这一行打开这份设计", () => {
 	expect(show({ status: "pending" })).toBe(
-		"CoffeetoolCall.create.creating · toolCall.create.product.mobile · 390 × 844首页 · 下单",
+		"toolCall.create.creatingCoffee · toolCall.create.product.mobile",
 	);
 	expect(host.querySelector("button")).toBeNull();
 
 	const text = show({ result: RESULT });
-	expect(text).toMatch(/^coffee/);
+	expect(text).toContain("tool.vetd_createcoffee");
 	expect(text).toContain("402 × 874");
 	expect(text).not.toContain("MODEL-ONLY");
 
@@ -79,7 +79,7 @@ it("参数还没生成完时也能显示", () => {
 	expect(show({ status: "pending", args: {} })).toBe("toolCall.create.creating");
 });
 
-it("工具以 ok: false 返回或宿主直接报错，都显示失败与原因，不给打开按钮", () => {
+it("工具以 ok: false 返回或宿主直接报错，都显示失败与原因，不能点", () => {
 	expect(show({ result: JSON.stringify({ ok: false, error: "Pass `product`" }) })).toContain(
 		"toolCall.create.failed",
 	);
@@ -89,7 +89,7 @@ it("工具以 ok: false 返回或宿主直接报错，都显示失败与原因�
 	expect(show({ status: "error", isError: true, result: "Plugin tool timed out" })).toContain("Plugin tool timed out");
 });
 
-it("没有项目目录时不给打开按钮", () => {
+it("没有项目目录时不能点", () => {
 	state.cwd = null;
 	expect(show({ result: RESULT })).toContain("402 × 874");
 	expect(host.querySelector("button")).toBeNull();

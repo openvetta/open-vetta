@@ -377,7 +377,6 @@
 	"header.openCanvas": "打开画布",
 	"turnCard.openCanvas.choose": "选择要打开的设计",
 	"toolCall.create.creating": "正在新建设计…",
-	"toolCall.create.created": "设计已新建",
 	"toolCall.create.failed": "新建设计失败",
 	"toolCall.create.cancelled": "已取消",
 	"toolCall.create.product.mobile": "手机应用",
