@@ -3,7 +3,7 @@ import { StageDialogContent } from "@vetta-org/theme-ui/shared";
 import { SELECT_TRIGGER_CLASS } from "@vetta-org/ui";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useState } from "react";
-import type { AppIconId } from "@/shared/app-icon";
+import type { AppIconChoice } from "@/shared/app-icon";
 import { AppIconHoneycomb } from "./AppIconHoneycomb";
 import { SquircleIcon } from "./SquircleIcon";
 import type { AppearanceAppIconOption } from "./useAppearanceSettingsModel";
@@ -16,7 +16,7 @@ export function AppIconPicker({
 }: {
 	options: AppearanceAppIconOption[];
 	labels: { title: string; description: string; close: string };
-	onSelect: (id: AppIconId) => void;
+	onSelect: (id: AppIconChoice) => void;
 }): JSX.Element | null {
 	const [open, setOpen] = useState(false);
 	const current = options.find((option) => option.active) ?? options[0];

@@ -955,6 +955,16 @@ if (!gotSingleLock) {
 				registerProtocolClient();
 				syncWindowsTaskbarIdentity();
 				createTray();
+				void Promise.all([
+					import("./app-icon/app-icon-service.js"),
+					import("./app-icon/plugin-app-icon-sync.js"),
+				]).then(([{ refreshPluginAppIcon }, { followPluginAppIcon }]) =>
+					followPluginAppIcon(() => {
+						void refreshPluginAppIcon().then((changed) => {
+							if (changed) syncWindowsTaskbarIdentity();
+						});
+					}),
+				);
 				void import("./image-cache/image-cache-service.js").then(({ cleanupOldImageCaches }) =>
 					cleanupOldImageCaches(),
 				);

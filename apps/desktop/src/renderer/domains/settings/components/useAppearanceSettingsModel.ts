@@ -18,7 +18,7 @@ import type { ThemeDef } from "@shared/theme/tokens";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { APP_ICON_IDS, type AppIconId } from "@/shared/app-icon";
+import { APP_ICON_IDS, type AppIconChoice } from "@/shared/app-icon";
 import { isAppearanceUiThemeEnabled } from "@/shared/feature-flags";
 import type { LanguagePreference } from "@/shared/i18n/config";
 import { UI_ZOOM_DEFAULT, UI_ZOOM_STEPS, uiZoomStepIndex } from "@/shared/ui-zoom";
@@ -81,8 +81,10 @@ export interface AppearanceTextureOption {
 
 export interface AppearanceAppIconOption {
 	active: boolean;
-	id: AppIconId;
+	id: AppIconChoice;
 	label: string;
+	/** 图标来自哪个插件；内置图标没有。 */
+	pluginName?: string;
 	preview: string;
 }
 
@@ -91,7 +93,7 @@ export interface AppearanceSettingsModel {
 		changeLanguage: (language: LanguagePreference) => void;
 		changeMode: (mode: ThemeMode, point: AppearancePoint) => void;
 		changeThemeName: (id: string, point: AppearancePoint) => void;
-		setAppIcon: (id: AppIconId) => void;
+		setAppIcon: (id: AppIconChoice) => void;
 		selectUiTheme: (id: string) => void;
 		setChatBackground: (id: ChatBackgroundId | PluginDecorId) => void;
 		setOrnament: (id: OrnamentId | PluginDecorId) => void;
@@ -99,7 +101,7 @@ export interface AppearanceSettingsModel {
 		setGithubStarVisible: (visible: boolean) => void;
 		setUiZoom: (factor: number) => void;
 		resetUiZoom: () => void;
-		/** 把背景与装饰件恢复成当前主题的默认搭配。 */
+		/** 把背景、装饰件、气泡颜色与应用图标恢复成当前主题的默认搭配。 */
 		restoreThemePairing: () => void;
 	};
 	activeUiThemeId: string;
@@ -257,14 +259,22 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	);
 
 	const appIconOptions = useMemo<AppearanceAppIconOption[]>(
-		() =>
-			APP_ICON_IDS.map((id) => ({
+		() => [
+			...APP_ICON_IDS.map((id) => ({
 				id,
 				active: appIconId === id,
 				label: t(`appIcon_${id}`),
 				preview: APP_ICON_PREVIEWS[id],
 			})),
-		[appIconId, t],
+			...(decor?.appIcons ?? []).map(({ id, image, label, pluginName }) => ({
+				id,
+				active: appIconId === id,
+				label,
+				pluginName,
+				preview: image,
+			})),
+		],
+		[appIconId, decor, t],
 	);
 
 	const chatBackgroundOptions = useMemo<AppearanceChatBackgroundOption[]>(

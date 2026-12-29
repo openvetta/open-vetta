@@ -12,7 +12,7 @@ import { applyInitialUserBubbleAppearance, USER_BUBBLE_PALETTE } from "@shared/t
 import { createStore, Provider } from "jotai";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { AppIconId } from "@/shared/app-icon";
+import type { AppIconChoice } from "@/shared/app-icon";
 import type { AppearanceSettingsModel } from "./useAppearanceSettingsModel";
 
 const { renderMarioPreview } = vi.hoisted(() => ({ renderMarioPreview: vi.fn() }));
@@ -126,7 +126,7 @@ function AppearanceWithChatBackground() {
 }
 
 function AppearanceWithAppIcon() {
-	const [iconId, setIconId] = useState<AppIconId>("default");
+	const [iconId, setIconId] = useState<AppIconChoice>("default");
 	const base = model();
 	return (
 		<AppearanceSettingsView

@@ -211,6 +211,7 @@ describe("plugin backgrounds and ornaments", () => {
 				pluginApiVersion: "^2.20.0",
 				backgrounds: [{ id: "snow", label: "Snow", image: "images/snow.svg", fit: "tile" }],
 				ornaments: [{ id: "pine", label: "Pine", image: { light: "images/a.png", dark: "images/b.png" } }],
+				appIcons: [{ id: "frost", label: "Frost", image: "images/frost.png" }],
 			},
 			locales: {},
 			themes: [],
@@ -232,6 +233,9 @@ describe("plugin backgrounds and ornaments", () => {
 		]);
 		expect(installed.ornaments).toEqual([
 			{ id: "pine", label: "Pine", image: { light: url("a.png"), dark: url("b.png") }, width: 128, overlap: 0 },
+		]);
+		expect(installed.appIcons).toEqual([
+			{ id: "frost", label: "Frost", image: url("frost.png"), path: "images/frost.png" },
 		]);
 	});
 });

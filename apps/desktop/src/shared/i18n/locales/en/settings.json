@@ -1489,9 +1489,9 @@
   "chatBackgroundDoodleHint": "Thin-line icons tiled edge to edge, washed in a single colorful gradient.",
   "section_appearance-app-icon": "App Icon",
   "colorThemePairing": {
-    "hint": "Matching decor",
-    "intact": "Backgrounds and ornament follow this theme. You can still change each one below.",
-    "changed": "Some backgrounds or the ornament differ from this theme's default look.",
+    "hint": "Matching look",
+    "intact": "The background, bubble color and other matching items follow this theme. You can still change each one below.",
+    "changed": "Some items differ from this theme's default look.",
     "restore": "Restore default look"
   },
   "colorThemePicker": {
