@@ -1,6 +1,7 @@
 import type { AgentMessage } from "@vetta/agent-core";
 import type { ImageContent, TextContent, ToolResultMessage, UserMessage } from "@vetta/ai";
 import { CODING_IMAGE_CONFIGURATION } from "@vetta/runtime-tools";
+import { memoizeMessageMeasure } from "./message-measure.js";
 
 const IMAGE_OMITTED_PLACEHOLDER = "[earlier image omitted to conserve memory]";
 export const DEFAULT_IMAGE_REQUEST_HIGH_WATERMARK_BYTES =
@@ -100,9 +101,15 @@ function projectOmittedImages(
 	});
 }
 
+/** 等于整个数组序列化后的字节数：各条消息之和，加上方括号与逗号。 */
 export function estimateModelMessageRequestBytes(messages: readonly AgentMessage[]): number {
-	return new TextEncoder().encode(JSON.stringify(messages)).byteLength;
+	let bytes = 2 + Math.max(0, messages.length - 1);
+	for (const message of messages) bytes += messageBytes(message);
+	return bytes;
 }
+
+const encoder = new TextEncoder();
+const messageBytes = memoizeMessageMeasure((message) => encoder.encode(JSON.stringify(message) ?? "null").byteLength);
 
 function positiveInteger(value: number | undefined, fallback: number): number {
 	return value !== undefined && Number.isInteger(value) && value > 0 ? value : fallback;

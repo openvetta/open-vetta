@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
+import type { ContextCompositionReport } from "../context-composition/contracts.js";
 import { SessionContextStateProjection } from "./session-context-state-projection.js";
 
 const dynamic = { contextPercent: 6, contextTokens: 60, contextWindow: 100, activeToolNames: [] };
 
 describe("SessionContextStateProjection", () => {
+	it("publishes a new composition report once, without re-reading an unchanged one", () => {
+		const projection = new SessionContextStateProjection();
+		const report = (callId: string) => ({ callId }) as unknown as ContextCompositionReport;
+		const first = { ...dynamic, contextComposition: report("a") };
+		expect(projection.update("s1", first, { status: "eligible" })?.usage.composition).toBe(first.contextComposition);
+		expect(projection.update("s1", { ...first }, { status: "eligible" })).toBeUndefined();
+		const second = { ...dynamic, contextComposition: report("b") };
+		expect(projection.update("s1", second, { status: "eligible" })?.usage.composition).toBe(
+			second.contextComposition,
+		);
+	});
+
 	it("publishes queued, running and completed state from session events", () => {
 		const projection = new SessionContextStateProjection();
 		const initial = projection.update("s1", dynamic, { status: "eligible" });

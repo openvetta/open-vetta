@@ -152,3 +152,15 @@ describe("applyImageBudget", () => {
 		expect(omittedCount(result)).toBe(1);
 	});
 });
+
+describe("estimateModelMessageRequestBytes", () => {
+	it("matches the serialized array and follows edits", () => {
+		const bytes = (messages: AgentMessage[]) => new TextEncoder().encode(JSON.stringify(messages)).byteLength;
+		const block = text("中文 text 😀");
+		const messages = [user(block, img("aaaa")), assistant(), toolResult(text("done"))];
+		expect(estimateModelMessageRequestBytes([])).toBe(2);
+		expect(estimateModelMessageRequestBytes(messages)).toBe(bytes(messages));
+		block.text += " more";
+		expect(estimateModelMessageRequestBytes(messages)).toBe(bytes(messages));
+	});
+});

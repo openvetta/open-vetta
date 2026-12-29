@@ -1,5 +1,6 @@
 import type { Context, PromptCacheSystemPromptBlockSpan } from "./context.js";
 import type { ImageContent, Message, TextContent, ThinkingContent } from "./message.js";
+import { memoizeByMessage } from "./message-memo.js";
 import type { Tool, ToolCall } from "./tool.js";
 import type {
 	PromptCacheChangedSegment,
@@ -25,28 +26,23 @@ export function createPromptCacheDiagnostics(context: Context): PromptCacheDiagn
 	const stableLength = normalizeStableLength(context.systemPromptStableLength, systemPrompt.length);
 	const stableSystemPrompt = systemPrompt.slice(0, stableLength);
 	const volatileSystemPrompt = systemPrompt.slice(stableLength);
-	// 每条消息只序列化一次；历史、整段请求与上次请求前缀的哈希都是同一个数组序列化的前缀，
-	// 一遍流式哈希即可得到，不必把整段上下文反复拼成字符串再逐字符哈希三次。
-	const serializedMessages = context.messages.map((message) => stableSerialize(canonicalizeMessage(message)));
 	const previous = findPreviousDiagnostics(context.messages);
-	const messageCount = serializedMessages.length;
+	const messageCount = context.messages.length;
 	const historyCount = Math.max(0, messageCount - 1);
 	const previousCount = previous?.requestMessageCount;
-	const prefixHashes = fingerprintArrayPrefixes(serializedMessages, [
+	// 历史、整段请求与上次请求前缀的哈希都是同一个数组序列化的前缀，一遍流式哈希即可得到。
+	const prefixHashes = fingerprintMessagePrefixes(context.messages, [
 		historyCount,
 		messageCount,
 		...(previousCount !== undefined && previousCount <= messageCount ? [previousCount] : []),
 	]);
-	const tools = (context.tools ?? []).map(canonicalizeTool);
+	const tools = (context.tools ?? []).map(fingerprintTool);
 	const systemPromptBlocks = fingerprintSystemPromptBlocks(systemPrompt, context.promptCacheSystemPromptBlocks);
-	const toolDefinitions = (context.tools ?? []).map<PromptCacheToolFingerprint>((tool) => ({
-		name: tool.name,
-		hash: fingerprint(canonicalizeTool(tool)),
-	}));
+	const toolDefinitions = tools.map<PromptCacheToolFingerprint>(({ name, hash }) => ({ name, hash }));
 
 	const stableSystemPromptHash = fingerprint(stableSystemPrompt);
 	const volatileSystemPromptHash = fingerprint(volatileSystemPrompt);
-	const toolsHash = fingerprint(tools);
+	const toolsHash = `${HASH_VERSION}:${fnv1a(`[${tools.map(({ serialized }) => serialized).join(",")}]`)}`;
 	const historyPrefixHash = prefixHashes.get(historyCount) as string;
 	const requestMessagesHash = prefixHashes.get(messageCount) as string;
 	const cachePrefixHash = fingerprint({
@@ -255,8 +251,32 @@ function canonicalizeContent(
 	);
 }
 
-function canonicalizeTool(tool: Tool): unknown {
-	return { name: tool.name, description: tool.description, parameters: tool.parameters };
+interface ToolFingerprint {
+	readonly name: string;
+	readonly description: string;
+	readonly serialized: string;
+	readonly hash: string;
+}
+
+/** 工具的参数 Schema 在会话里是同一个对象，不必每次模型调用都重新排序、序列化。 */
+const toolFingerprints = new WeakMap<object, ToolFingerprint>();
+
+function fingerprintTool(tool: Tool): ToolFingerprint {
+	const known = toolFingerprints.get(tool.parameters);
+	if (known && known.name === tool.name && known.description === tool.description) return known;
+	const serialized = stableSerialize({
+		name: tool.name,
+		description: tool.description,
+		parameters: tool.parameters,
+	});
+	const result: ToolFingerprint = {
+		name: tool.name,
+		description: tool.description,
+		serialized,
+		hash: `${HASH_VERSION}:${fnv1a(serialized)}`,
+	};
+	toolFingerprints.set(tool.parameters, result);
+	return result;
 }
 
 function fingerprint(value: unknown): string {
@@ -277,11 +297,32 @@ function fnv1a(value: string): string {
 	return new Fnv1aStream().update(value).digest();
 }
 
+interface HashState {
+	readonly first: number;
+	readonly second: number;
+}
+
+/** 一条消息接在某个哈希状态之后得到的新状态。 */
+interface MessageHashStep {
+	readonly before: HashState;
+	readonly after: HashState;
+}
+
+const hashMessageAfter = memoizeByMessage(
+	(message: Message, before: HashState): MessageHashStep => {
+		const stream = new Fnv1aStream(before.first, before.second);
+		return { before, after: stream.update(stableSerialize(canonicalizeMessage(message))).read() };
+	},
+	(step, before) => step.before.first === before.first && step.before.second === before.second,
+);
+
 /**
- * 与 stableSerialize(items 数组前 count 项) 再 fingerprint 的结果逐位一致，
- * 但只对已序列化的元素做一遍流式哈希，在各个 count 处取快照。
+ * 与 stableSerialize(消息数组前 count 项) 再 fingerprint 的结果逐位一致，在各个 count 处取快照。
+ *
+ * 一轮里每次模型调用都带着同一段历史，只在末尾多几条。FNV 是逐字符递推的，所以按消息记住
+ * 「进入时的状态 → 离开时的状态」：前缀没变时直接续算，只有新消息需要序列化和哈希。
  */
-function fingerprintArrayPrefixes(serializedItems: readonly string[], counts: readonly number[]): Map<number, string> {
+function fingerprintMessagePrefixes(messages: readonly Message[], counts: readonly number[]): Map<number, string> {
 	const wanted = new Set(counts);
 	const result = new Map<number, string>();
 	const stream = new Fnv1aStream().update("[");
@@ -289,9 +330,9 @@ function fingerprintArrayPrefixes(serializedItems: readonly string[], counts: re
 		if (wanted.has(count)) result.set(count, `${HASH_VERSION}:${stream.clone().update("]").digest()}`);
 	};
 	snapshot(0);
-	for (let index = 0; index < serializedItems.length; index++) {
+	for (const [index, message] of messages.entries()) {
 		if (index > 0) stream.update(",");
-		stream.update(serializedItems[index] as string);
+		stream.restore(hashMessageAfter(message, stream.read()).after);
 		snapshot(index + 1);
 	}
 	return result;
@@ -315,6 +356,15 @@ class Fnv1aStream {
 		this.first = first;
 		this.second = second;
 		return this;
+	}
+
+	read(): HashState {
+		return { first: this.first, second: this.second };
+	}
+
+	restore(state: HashState): void {
+		this.first = state.first;
+		this.second = state.second;
 	}
 
 	clone(): Fnv1aStream {

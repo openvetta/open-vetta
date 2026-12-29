@@ -450,6 +450,48 @@ describe("KernelRuntimeSessionBackend", () => {
 		});
 	});
 
+	it("streams output without re-reading the session state for every fragment", async () => {
+		const stateReadsFor = async (fragments: number) => {
+			let reads = 0;
+			const engine: TurnEnginePort = {
+				async *execute() {
+					const partial = assistantMessage("hello");
+					for (let index = 0; index < fragments; index += 1) {
+						yield {
+							type: "observation",
+							observation: {
+								type: "assistant.event",
+								modelCallIndex: 0,
+								event: { type: "text_delta", contentIndex: 0, delta: "h", partial },
+								source: "agent",
+							},
+						};
+					}
+					yield { type: "message", message: assistantMessage("hello") };
+					yield { type: "completed", stopReason: "stop" };
+				},
+			};
+			const { backend } = createBackend(engine, new RecordingPromptAdapter(), undefined, undefined, {
+				stateSource: {
+					read: () => {
+						reads += 1;
+						return { contextPercent: 0, contextWindow: 8_000, activeToolNames: [] };
+					},
+				},
+			});
+			const session = await backend.create({ id: "session-1" });
+			const deltas: SessionEvent[] = [];
+			session.subscribe((event) => {
+				if (event.type === "text_delta") deltas.push(event);
+			});
+			await session.prompt({ text: "hello" });
+			expect(deltas).toHaveLength(fragments);
+			return reads;
+		};
+
+		expect(await stateReadsFor(50)).toBe(await stateReadsFor(1));
+	});
+
 	it("attaches the post-compaction context usage to a successful compaction event", async () => {
 		const { backend, publish } = createBackend(
 			new CompletingTurnEngine(),
