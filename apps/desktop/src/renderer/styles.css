@@ -710,7 +710,9 @@ textarea:disabled,
 
 /* 拖拽 OS 窗口外框缩放期间（window-resize.ts 在 <html> 上挂 data-window-resizing），
    窗口尺寸每帧连续变化。临时停掉 CSS 过渡、大面积 mask-image 光栅化与嵌套 backdrop-filter，
-   把主线程和 GPU 合成开销压到最低，避免渲染落后于窗口边界并露出底层毛玻璃；停手后立即恢复。 */
+   把主线程和 GPU 合成开销压到最低，避免渲染落后于窗口边界并露出底层毛玻璃；停手后立即恢复。
+   例外是 macOS 的侧边栏列表与玻璃按钮：列表从底部按钮后面滚过，拖窗口时一关渐隐和模糊，文字就会突然变亮、
+   在按钮背后滑动，看起来像按钮在抖。这一窄条面积小，保留的开销可以接受。 */
 :root[data-window-resizing],
 :root[data-window-resizing] *,
 :root[data-window-resizing] *::before,
@@ -720,13 +722,14 @@ textarea:disabled,
 
 :root[data-window-resizing] .message-feed-fade,
 :root[data-window-resizing] [data-chat-column-scrim],
-:root[data-window-resizing] [data-scroll-fade] {
+:root[data-window-resizing] [data-scroll-fade]:not([data-sidebar-selection-scroll]),
+:root[data-window-resizing]:not([data-platform="mac"]) [data-scroll-fade] {
 	mask-image: none !important;
 	-webkit-mask-image: none !important;
 }
 
 :root[data-window-resizing] .backdrop-blur,
-:root[data-window-resizing] [class*="backdrop-blur-"],
+:root[data-window-resizing] [class*="backdrop-blur-"]:not([data-slot="glass-button"]),
 :root[data-window-resizing] .frosted-surface,
 :root[data-window-resizing] [data-slot="frosted-surface"] {
 	backdrop-filter: none !important;
