@@ -148,12 +148,17 @@ describe("吸顶的标题行", () => {
 		["吸住时收起，步骤当次就让出高度", -800, true],
 		["没吸住时收起，仍播高度动画", 0, false],
 	])("%s", (_name, frameTop, atOnce) => {
-		const onToggle = vi.fn();
+		// 宿主靠交回来的这一行在高度变化时保持它不动。
+		let pressed: HTMLElement | null = null;
+		const onToggle = (trigger: HTMLElement) => {
+			pressed = trigger;
+			group(false, onToggle);
+		};
 		group(true, onToggle);
 		placeFrameAt(frameTop);
 		act(() => host.querySelector("button")?.click());
-		expect(onToggle).toHaveBeenCalledWith(host.querySelector("button"));
-		group(false, onToggle);
+		expect(pressed).toBe(host.querySelector("button"));
+		expect(host.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
 		expect(closedAtOnce()).toBe(atOnce);
 	});
 });

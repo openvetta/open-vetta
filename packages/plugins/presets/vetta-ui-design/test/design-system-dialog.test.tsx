@@ -1,18 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-	applyDesignSystem: vi.fn(async () => ({ mode: "direct", frames: [] })),
-}));
+/** 假文件系统：记下每份设计稿当前套用的风格。 */
+const fs = vi.hoisted(() => ({ applied: {} as Record<string, string> }));
 
 vi.mock("@vetta-org/plugin-sdk", () => ({
 	useTranslation: () => ({ t: (key: string) => key, locale: "zh" }),
 }));
 vi.mock("../src/plugin-context", () => ({
-	getPluginCtx: () => ({ fs: {}, i18n: { locale: "zh" } }),
+	getPluginCtx: () => ({ fs, i18n: { locale: "zh" } }),
 	notify: vi.fn(),
 }));
 vi.mock("../src/design-systems/apply", () => ({
-	applyDesignSystem: mocks.applyDesignSystem,
+	applyDesignSystem: async (target: typeof fs, vetdPath: string, systemId: string) => {
+		target.applied[vetdPath] = systemId;
+		return { mode: "direct", frames: [] };
+	},
 	buildRestylePrompt: vi.fn(),
 	designMdExists: async () => true,
 	hasBackup: async () => false,
@@ -20,7 +22,7 @@ vi.mock("../src/design-systems/apply", () => ({
 	restoreBackup: vi.fn(),
 }));
 
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { DesignSystemDialog } from "../src/canvas/DesignSystemDialog";
 import { resetDesignSystems, setDesignSystems } from "../src/design-systems/registry";
@@ -30,11 +32,21 @@ import type { DesignSession } from "../src/vetd/design-session";
 
 let host: HTMLDivElement;
 let root: Root;
-const onClose = vi.fn();
-const onCanvasPointerDown = vi.fn();
+
+/** 像画布那样持有舞台的开关；指针事件漏到画布上会记进 data-pressed。 */
+function Canvas({ session }: { readonly session: DesignSession }) {
+	const [open, setOpen] = useState(true);
+	const [pressed, setPressed] = useState(false);
+	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: stands in for the canvas root
+		<div data-canvas="" data-pressed={pressed} onPointerDown={() => setPressed(true)}>
+			<DesignSystemDialog session={session} open={open} onClose={() => setOpen(false)} />
+		</div>
+	);
+}
 
 beforeEach(async () => {
-	vi.clearAllMocks();
+	fs.applied = {};
 	host = document.createElement("div");
 	document.body.appendChild(host);
 	root = createRoot(host);
@@ -56,12 +68,7 @@ beforeEach(async () => {
 		manifest: { frames: [{ id: "f1" }] },
 	} as unknown as DesignSession;
 	await act(async () => {
-		root.render(
-			// biome-ignore lint/a11y/noStaticElementInteractions: stands in for the canvas root
-			<div onPointerDown={onCanvasPointerDown}>
-				<DesignSystemDialog session={session} open onClose={onClose} />
-			</div>,
-		);
+		root.render(<Canvas session={session} />);
 	});
 	await click(find(".grid > button"));
 	await click(buttonIn("[data-slot=dialog-stage]", "ds.apply.named"));
@@ -110,8 +117,8 @@ it("舞台锁住 body 指针事件时，确认框的按钮仍能点，点了就�
 
 	await click(confirm);
 
-	expect(mocks.applyDesignSystem).toHaveBeenCalledWith({}, "/w/a.vetd", "a");
-	expect(onCanvasPointerDown).not.toHaveBeenCalled();
+	expect(fs.applied).toEqual({ "/w/a.vetd": "a" });
+	expect(find("[data-canvas]").dataset.pressed).toBe("false");
 });
 
 it("取消只关确认框，舞台留着", async () => {
@@ -119,8 +126,7 @@ it("取消只关确认框，舞台留着", async () => {
 
 	expect(document.body.querySelector("[role=alertdialog]")).toBeNull();
 	expect(document.body.querySelector("[data-slot=dialog-stage]")).not.toBeNull();
-	expect(onClose).not.toHaveBeenCalled();
-	expect(mocks.applyDesignSystem).not.toHaveBeenCalled();
+	expect(fs.applied).toEqual({});
 });
 
 it("Esc 一次只关最上面的确认框", async () => {
@@ -129,5 +135,5 @@ it("Esc 一次只关最上面的确认框", async () => {
 	});
 
 	expect(document.body.querySelector("[role=alertdialog]")).toBeNull();
-	expect(onClose).not.toHaveBeenCalled();
+	expect(document.body.querySelector("[data-slot=dialog-stage]")).not.toBeNull();
 });
