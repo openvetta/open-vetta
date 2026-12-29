@@ -387,6 +387,23 @@ function runCapturedBun(args, cwd) {
 	};
 }
 
+const NO_TESTS_PATTERN = /No test files found|No test suite found/i;
+
+/**
+ * Direct tests already ran, so the first pass leaves them out. If nothing else is
+ * related, the sources still count as covered when those direct tests import them.
+ */
+export function relatedTestsExitCode(directTests, runRelated) {
+	const remaining = runRelated(directTests);
+	if (remaining.code === 0) return 0;
+	if (!NO_TESTS_PATTERN.test(remaining.output)) return remaining.code;
+	if (directTests.length === 0) return null;
+
+	const all = runRelated([]);
+	if (all.code === 0) return 0;
+	return NO_TESTS_PATTERN.test(all.output) ? null : all.code;
+}
+
 function runTargetedTests(target) {
 	const cwd = join(repoRoot, target.dir);
 	const runner = join(repoRoot, "scripts/quality/run-vitest.mjs");
@@ -403,20 +420,21 @@ function runTargetedTests(target) {
 	if (target.relatedSources.length === 0) return 0;
 
 	ok(`[test:impact] ${target.key}: tests related to ${target.relatedSources.join(", ")}`);
-	const related = runCapturedBun(
-		[
-			runner,
-			"related",
-			...target.relatedSources,
-			"--run",
-			"--passWithNoTests=false",
-			...target.vitestArgs,
-			...target.directTests.map((test) => `--exclude=${test}`),
-		],
-		cwd,
+	const code = relatedTestsExitCode(target.directTests, (excludedTests) =>
+		runCapturedBun(
+			[
+				runner,
+				"related",
+				...target.relatedSources,
+				"--run",
+				"--passWithNoTests=false",
+				...target.vitestArgs,
+				...excludedTests.map((test) => `--exclude=${test}`),
+			],
+			cwd,
+		),
 	);
-	if (related.code === 0) return 0;
-	if (!/No test files found|No test suite found/i.test(related.output)) return related.code;
+	if (code !== null) return code;
 
 	console.error(`[test:impact] ${target.key}: no related tests found; add a regression test or explicit test mapping`);
 	return 1;

@@ -1,6 +1,7 @@
 ---
 title: Documentation scope and versions
 description: Explain the public documentation boundary and version policy.
+seoDescription: "What the Vetta documentation covers and which release it describes: public scope, version policy, sources of truth, content types, and how to report an issue."
 ---
 
 ## Public scope

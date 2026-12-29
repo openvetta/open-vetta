@@ -94,6 +94,23 @@ describe("documentation content model", () => {
 		}
 	});
 
+	it.each(docsI18n.languages)("gives every %s page its own search description of useful length", (language) => {
+		const pagesByDescription = new Map<string, string>();
+
+		for (const page of listLocalePages(language)) {
+			const path = language === docsI18n.defaultLanguage ? page : `${language}/${page}`;
+			const extension = existsSync(resolve(docsRoot, `${path}.mdx`)) ? "mdx" : "md";
+			const frontmatter = readDocsFile(`${path}.${extension}`).split(/^---$/mu)[1] ?? "";
+			const field = (name: string) => frontmatter.match(new RegExp(`^${name}: "?(.*?)"?$`, "mu"))?.[1];
+			const description = field("seoDescription") ?? field("description") ?? "";
+
+			// Bing Webmaster Tools reports shorter descriptions, and repeated ones, as SEO issues.
+			expect(description.length, `${path}: add a longer seoDescription`).toBeGreaterThanOrEqual(70);
+			expect(pagesByDescription.get(description), `${path} repeats another page`).toBeUndefined();
+			pagesByDescription.set(description, path);
+		}
+	});
+
 	it("keeps English homepage typography free of forced line breaks", () => {
 		const englishHome = readDocsFile("en/index.mdx");
 
