@@ -159,7 +159,7 @@ function QuickScrollButton({ edge, label, offset, onClick, visible }: QuickScrol
 			className={cn(
 				"absolute left-1/2 z-10 h-5 w-8 -translate-x-1/2 text-muted-foreground hover:text-foreground",
 				// 没有玻璃亮边时靠一圈细边和列表分开；macOS 深色有亮边，不再描边。非 mac 深色的细边在应用的 styles.css 里补。
-				"border border-foreground/15 dark:border-transparent",
+				"border-[0.5px] border-foreground/15 dark:border-transparent",
 				"[--quick-scroll-fill:var(--background)] dark:[--quick-scroll-fill:color-mix(in_srgb,var(--foreground)_12%,var(--background))]",
 				"opacity-0 transition-opacity duration-150 disabled:opacity-0",
 				"group-hover/quick-scroll:enabled:opacity-100 focus-visible:opacity-100",

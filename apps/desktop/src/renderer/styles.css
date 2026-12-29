@@ -562,9 +562,9 @@ textarea:disabled,
 	box-shadow: none;
 }
 
-/* 侧边栏列表两端的「回到顶部」「去底部」压在文字上，没有玻璃亮边就用一圈细边和列表分开（浅色的细边在组件里）。 */
-:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="glass-button"][data-quick-scroll] {
-	border-color: rgb(255 255 255 / 0.16);
+/* 侧边栏列表两端的「回到顶部」「去底部」、消息流上的吸顶标题与滚动到底部压在文字上，没有玻璃亮边就用一圈细边和内容分开（浅色的细边在组件里）。 */
+:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="glass-button"]:is([data-quick-scroll], [data-message-feed-floating]) {
+	border-color: rgb(255 255 255 / 0.14);
 }
 
 /* 常驻在窗口边上的按钮组（侧边栏底部的工作空间切换与设置入口、页头右上角的操作栏）在非 mac 上画成幽灵：
