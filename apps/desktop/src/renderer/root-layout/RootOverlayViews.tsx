@@ -1,3 +1,4 @@
+import { AbilityUpdateWatcher } from "../domains/abilities/components/AbilityUpdateWatcher";
 import { PluginPackageInstallHost } from "../domains/abilities/components/PluginPackageInstallHost";
 import { RemovedWorktreeSessionStage } from "../domains/conversation/components/RemovedWorktreeSessionStage";
 import { SandboxUnavailableStage } from "../domains/conversation/components/SandboxUnavailableStage";
@@ -77,6 +78,7 @@ export function RootOverlayViews(): JSX.Element {
 			<ThemedSchedulerToggleApproval />
 			<ThemedSchedulerExecutionApproval />
 			<PluginGlobalSlotHost />
+			<AbilityUpdateWatcher />
 			<PluginPackageInstallHost />
 			<SpaceEditorDialog />
 			<RemovedWorktreeSessionStage />

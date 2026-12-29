@@ -2,7 +2,9 @@
  * 能力页统一模型：数据源（useAbilityData）+ 操作层（useAbilityActions）+ 搜索过滤。
  * 五种 type 共用同一份条目集合，列表页与详情页都从这里取。
  */
-import { useCallback, useMemo, useRef, useState } from "react";
+import { abilityUpdateCountAtom } from "@shared/store/ability-updates-atoms";
+import { useSetAtom } from "jotai";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePluginTextResolver } from "../../plugins/runtime/plugin-i18n";
 import { useMcpSettingsModel } from "../../settings/components/useMcpSettingsModel";
@@ -13,6 +15,7 @@ import {
 	queryAbilityCatalog,
 } from "../lib/ability-catalog-query";
 import { localizeMarketAbility } from "../lib/ability-presentation";
+import { listAbilityUpdates } from "../lib/ability-updates";
 import { assembleAbilityItems } from "../lib/assemble-ability-items";
 import type { LocalAbilityState } from "../lib/build-ability-items";
 import { groupAbilities, groupPersonalAbilities } from "../lib/group-abilities";
@@ -119,6 +122,14 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		overlayCache.current = next;
 		return result;
 	}, [baseItems, actions.operationById, actions.operationProgressById]);
+
+	// 能力页的目录最新：更新完一项，侧边栏的角标马上跟着减。市场目录到齐前不写，免得先闪成 0。
+	const setUpdateCount = useSetAtom(abilityUpdateCountAtom);
+	const updateCount = useMemo(() => listAbilityUpdates(baseItems).length, [baseItems]);
+	const catalogReady = !data.loading && data.marketplaceCatalog.snapshots.length > 0;
+	useEffect(() => {
+		if (catalogReady) setUpdateCount(updateCount);
+	}, [catalogReady, setUpdateCount, updateCount]);
 
 	const changeScope = useCallback((nextScope: AbilityScope) => {
 		setScope(nextScope);
