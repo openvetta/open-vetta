@@ -3,6 +3,96 @@
   "byNo": {
     "1": [
       {
+        "hash": "6e890853ab37d7d758cd117ee2caa59bbbccfc3d",
+        "date": "2026-12-29",
+        "subject": "chore(release): 合并 dev 发布 v0.6.77"
+      },
+      {
+        "hash": "0a99be3c46f8d34aab283308ced71b4ac392ce06",
+        "date": "2026-12-29",
+        "subject": "docs(release): 定稿 v0.6.77 的双语发布说明"
+      },
+      {
+        "hash": "7cd4e7b91fbfee31d11123db6c466fb4e4b8c60f",
+        "date": "2026-12-29",
+        "subject": "fix(desktop): 装或更新插件后，其他插件的界面不再丢样式"
+      },
+      {
+        "hash": "d3e0ec891a4c87e4128563058be06cb0bdd6607c",
+        "date": "2026-12-29",
+        "subject": "feat(swarm): 蜂群结束后卡片收成一行，留在结束的那一轮"
+      },
+      {
+        "hash": "b606202117dcd2a8317a93d8a05419b424684264",
+        "date": "2026-12-29",
+        "subject": "style(abilities): 能力详情面板去掉线条与渐变，改为留白加平铺底色"
+      },
+      {
+        "hash": "bf58a400510d37082f7c0b8e4335ecfaafdf4bce",
+        "date": "2026-12-29",
+        "subject": "test(desktop): 增加面板拖动压测"
+      },
+      {
+        "hash": "6545d2eef71d18db96e88d25200d68d781db3897",
+        "date": "2026-12-29",
+        "subject": "perf(desktop): 拖动期间消息流的渐隐换成实心顶栏"
+      },
+      {
+        "hash": "8f13b845310197da6297d6019e4d8c911057e031",
+        "date": "2026-12-29",
+        "subject": "perf(desktop): 拖动侧边栏和活动面板时锁住内容宽度，更跟手"
+      },
+      {
+        "hash": "c5f126b0de936e231a6ab457f394ffcab81cdbba",
+        "date": "2026-12-29",
+        "subject": "refactor(bench): 渲染压测的构建与计量抽成公用模块"
+      },
+      {
+        "hash": "67b6a98ad62912ff2de7349507aaa26a93ca63a7",
+        "date": "2026-12-29",
+        "subject": "style(swarm): 概览的任务列表与会话里的蜂群卡片统一"
+      },
+      {
+        "hash": "32635ebeb70e614c60a0f06c9c28cf692706e3c4",
+        "date": "2026-12-29",
+        "subject": "test(swarm): 增加蜂巢渲染压测并记录性能对比"
+      },
+      {
+        "hash": "ff1fc99472e6536ae00ae16b470eaa785f1d7fe2",
+        "date": "2026-12-29",
+        "subject": "perf(swarm): 蜂群推送只重渲变化的部分，留言板打开更快"
+      },
+      {
+        "hash": "166299ce4c4dd3c1809c71a1a74ef23f588d8471",
+        "date": "2026-12-29",
+        "subject": "perf(activity-panel): 标签信息没变时不再重渲整个活动面板"
+      },
+      {
+        "hash": "a77d25f27027f46568120999401d714264faa81a",
+        "date": "2026-12-29",
+        "subject": "perf(runtime): 长上下文只处理新消息，不再反复重算整段历史"
+      },
+      {
+        "hash": "5ee92534fbf0f72a515224b9432765febb1de43d",
+        "date": "2026-12-29",
+        "subject": "feat(abilities): 蜂巢技能舞台的说明改为多行输入"
+      },
+      {
+        "hash": "bcb1e6a7bd0074ea96781bf0fa0f15462bf8e82f",
+        "date": "2026-12-29",
+        "subject": "fix(abilities): 蜂巢技能卡片的说明最多显示两行"
+      },
+      {
+        "hash": "8973eaafce39744addd39f75057ef9d06f8cb87a",
+        "date": "2026-12-29",
+        "subject": "chore(release): 桌面端版本推进到 0.6.77"
+      },
+      {
+        "hash": "a642f1c8b3b591930848894236e128641fccd658",
+        "date": "2026-12-29",
+        "subject": "docs(release): v0.6.76 标记为已发布"
+      },
+      {
         "hash": "d0b9208646cbd7784ea2605c63ef1470a9f51138",
         "date": "2026-12-29",
         "subject": "chore(release): 合并 dev 发布 v0.6.76"
@@ -411,96 +501,6 @@
         "hash": "ffc47ec546fb103d066c8929ba329e92e2a2cd71",
         "date": "2026-12-28",
         "subject": "fix(remote): 电脑上发起的对话结束时，手机能收到「已结束」"
-      },
-      {
-        "hash": "174975b453069a23d37c3d1eec5a9abf2cb8d79e",
-        "date": "2026-12-28",
-        "subject": "Merge pull request #234 from openvetta/docs/readme-seo-geo-links"
-      },
-      {
-        "hash": "49080062e61ce706a7ddb571b4a5278f9f3b98a6",
-        "date": "2026-12-28",
-        "subject": "chore(release): 合并 dev 发布 v0.6.72"
-      },
-      {
-        "hash": "bb50e0c8a3fc77b8bd450aa63edad98d241c52a3",
-        "date": "2026-12-28",
-        "subject": "docs(release): 更新 v0.6.72 的双语发布说明并配图"
-      },
-      {
-        "hash": "70f328111293186d9c960d08a81efc77981159a0",
-        "date": "2026-12-28",
-        "subject": "style(mobile): 手机端的主工作空间改名为「主空间 / Main」"
-      },
-      {
-        "hash": "bd8176c044efd09ce2d8037449707952c3419b24",
-        "date": "2026-12-28",
-        "subject": "style(spaces): 主工作空间改名为「主空间 / Main」"
-      },
-      {
-        "hash": "7dcf9b1098133748443084cbeded637833ea31ef",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 工作空间菜单支持拖动排序"
-      },
-      {
-        "hash": "34cc08f8d9b0f5b838a176ec9bfad399dea11e54",
-        "date": "2026-12-28",
-        "subject": "refactor(settings): App 引导从通用设置移到关于 Vetta"
-      },
-      {
-        "hash": "59398880e2888ca53878459d793a9cf5d5c5086c",
-        "date": "2026-12-28",
-        "subject": "style(desktop): 引导最后一页去掉三栏功能介绍"
-      },
-      {
-        "hash": "d187f484eaeb1906b606ad14b8ae413de9ff4f54",
-        "date": "2026-12-28",
-        "subject": "style(automation): 自动化详情的卡片改成与设置页一致的无边框样式"
-      },
-      {
-        "hash": "afb08a15d3e7b7b91035fb3f9d6f4f0a178ba3e5",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): 首次引导可选择会话按项目还是按状态排列"
-      },
-      {
-        "hash": "26dc95580e79fde87d706b8e399b26a796dca0d3",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 按状态分组时，项目会话的右键菜单可打开项目详情"
-      },
-      {
-        "hash": "eec10475d87e0f922c6eb488a4875d01fcffe6ba",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 项目会话的右键菜单可直接管理该项目的会话"
-      },
-      {
-        "hash": "6672d06ef4ddd248f6c83fed1105688e7004181a",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 筛选生效时图标变蓝，菜单里可一键恢复默认"
-      },
-      {
-        "hash": "09c3b7b0f7fbf4b3613fafb83f32c05c0832428c",
-        "date": "2026-12-28",
-        "subject": "style(sidebar): 筛选菜单改在按钮正上方弹出，左边对齐"
-      },
-      {
-        "hash": "9e72021b056cd75cb04b77c98a837e95207970b1",
-        "date": "2026-12-28",
-        "subject": "feat(sidebar): 筛选菜单顶部直接切换按项目或按状态分组"
-      },
-      {
-        "hash": "0680b857a5ed4f2defc911a28e25d6cfb0ea577d",
-        "date": "2026-12-28",
-        "subject": "fix(sidebar): 工作空间菜单限制高度，悬停改用普通菜单的底色"
-      },
-      {
-        "hash": "08c8579bf2dd5624f5d7c4e09bce0b03065cc5a9",
-        "date": "2026-12-28",
-        "subject": "feat(spaces): 工作空间名称最多 20 个字"
-      },
-      {
-        "hash": "e002c7ea87bb1c039ed78257f26037759cef9f47",
-        "date": "2026-12-28",
-        "subject": "style(ui): 浅色模式下加深玻璃按钮的底色"
       }
     ],
     "2": [
