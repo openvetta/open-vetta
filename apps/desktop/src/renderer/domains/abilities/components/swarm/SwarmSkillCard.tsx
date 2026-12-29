@@ -43,7 +43,7 @@ export function SwarmSkillCard({ item, onOpen }: { item: SkillAbility; onOpen: (
 						<AbilityOperationStatus operation={item.operation} progress={item.operationProgress} className="max-w-full" />
 					</span>
 				) : (
-					<span className="mt-0.5 line-clamp-1 block text-[11.5px] leading-relaxed text-muted-foreground/70">
+					<span className="mt-0.5 line-clamp-2 break-words text-[11.5px] leading-relaxed text-muted-foreground/70">
 						{item.description || t("card.noDescription")}
 					</span>
 				)}
