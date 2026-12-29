@@ -44,7 +44,7 @@ function Sidebar({ width, onCommit }: { readonly width: number; readonly onCommi
 	);
 }
 
-function ResizePage() {
+export function ResizePage() {
 	const [width, setWidth] = useState(260);
 	return (
 		<I18nextProvider i18n={i18n}>
