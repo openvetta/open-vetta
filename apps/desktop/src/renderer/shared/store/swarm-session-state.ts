@@ -1,3 +1,4 @@
+import { shareStructure } from "@shared/lib/share-structure";
 import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import type { Post } from "@vetta/runtime-swarm";
 
@@ -64,16 +65,23 @@ function calloutsOf(post: Post, view: CodingAgentSwarmView | null): SwarmCallout
 		}));
 }
 
-/** A new view replaces the old one; no swarm (null) or a new swarm starts from nothing. An ended swarm keeps its board. */
+/**
+ * A new view replaces the old one, keeping the parts that did not change: the main process pushes the whole
+ * view for every step of every worker, and most pushes touch one member. No swarm (null) or a new swarm starts from nothing. An ended swarm keeps its board. */
 export function applySwarmView(state: SwarmSessionState, view: CodingAgentSwarmView | null): SwarmSessionState {
 	if (view === null) return EMPTY_SWARM_SESSION;
 	const sameSwarm = state.view?.swarmId === view.swarmId;
-	const callouts = (sameSwarm ? state.callouts : []).flatMap((callout) => {
+	const kept = sameSwarm ? state.callouts : [];
+	const callouts = kept.flatMap((callout) => {
 		const working = isWorking(view, callout.to);
 		if (working === undefined || (working && callout.armed)) return [];
 		return [working || callout.armed ? callout : { ...callout, armed: true }];
 	});
-	return { view, posts: sameSwarm ? state.posts : [], callouts };
+	return shareStructure(state, {
+		view,
+		posts: sameSwarm ? state.posts : [],
+		callouts,
+	});
 }
 
 /**

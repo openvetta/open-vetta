@@ -1,5 +1,5 @@
 import { cn } from "@vetta-org/ui/utils";
-import { type CSSProperties, type JSX, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, type CSSProperties, type JSX, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
 	CELL_GAP,
 	calloutCurve,
@@ -170,7 +170,7 @@ export interface SwarmHiveViewProps {
  * The swarm as a honeycomb: coordinator in the centre, workers round it in dispatch order. Cells never
  * move; a retired worker leaves an empty cell. Fill height is todo progress, the border is the state.
  */
-export function SwarmHiveView({
+export const SwarmHiveView = memo(function SwarmHiveView({
 	model,
 	labels,
 	selectedId,
@@ -421,7 +421,7 @@ export function SwarmHiveView({
 			<HiveDetailBar member={selected} model={model} labels={labels} />
 		</div>
 	);
-}
+});
 
 /**
  * The comb behind the cells: one tiled pattern of recessed cells between wax walls, lined up with the

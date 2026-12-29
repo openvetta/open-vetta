@@ -1,5 +1,5 @@
 import { cn } from "@vetta-org/ui/utils";
-import { type JSX, type ReactNode, useState } from "react";
+import { memo, type JSX, type ReactNode, useState } from "react";
 import { hexPath } from "./hive-geometry";
 import { PixelBee } from "./PixelBee";
 import { beeTextColor, SWARM_COORDINATOR_COLOR, SWARM_INK, swarmWorkerColor } from "./pixel-bee-data";
@@ -31,7 +31,7 @@ export interface SwarmOverviewViewProps {
 }
 
 /** What the swarm is for and how far it is: the goal and tasks of the one picked, then the team to pick from. */
-export function SwarmOverviewView({
+export const SwarmOverviewView = memo(function SwarmOverviewView({
 	model,
 	labels,
 	selectedId,
@@ -56,7 +56,7 @@ export function SwarmOverviewView({
 			</div>
 		</div>
 	);
-}
+});
 
 function WholeSwarm({
 	model,

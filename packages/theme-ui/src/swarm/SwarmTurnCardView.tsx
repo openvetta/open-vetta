@@ -1,5 +1,5 @@
 import { cn } from "@vetta-org/ui/utils";
-import type { JSX } from "react";
+import { memo, type JSX } from "react";
 import { beeTextColor, SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
 import { PixelBee } from "./PixelBee";
 import { SwarmBeeTile } from "./SwarmBeeTile";
@@ -77,7 +77,7 @@ export interface SwarmTurnCardViewProps {
  * that worker is doing, then workers without a listed task, and last its progress and spend. The whole card opens the
  * swarm panel.
  */
-export function SwarmTurnCardView({
+export const SwarmTurnCardView = memo(function SwarmTurnCardView({
 	model,
 	labels,
 	onOpen,
@@ -205,7 +205,7 @@ export function SwarmTurnCardView({
 			</button>
 		</SwarmMotionScope>
 	);
-}
+});
 
 /** Who has a task, at the end of its row: the bees line up on the card's right edge. */
 function TaskOwner({
