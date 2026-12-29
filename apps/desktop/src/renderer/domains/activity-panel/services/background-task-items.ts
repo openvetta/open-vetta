@@ -9,7 +9,7 @@ function bashStatusMeta(
 	switch (status) {
 		case "running":
 			return {
-				icon: "icon-[solar--refresh-linear] animate-spin",
+				icon: "vetta-live-spin",
 				label: t("activityPanel.backgroundTasks.statusRunning"),
 				className: "text-emerald-400",
 			};

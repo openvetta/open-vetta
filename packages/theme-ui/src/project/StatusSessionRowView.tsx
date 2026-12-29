@@ -59,7 +59,7 @@ function RowStatus({
 				aria-hidden="true"
 				data-session-status="running"
 				viewBox="0 0 14 14"
-				className="project-running-icon size-3.5 shrink-0 animate-spin text-muted-foreground [animation-duration:2.4s] motion-reduce:animate-none"
+				className="project-running-icon vetta-live-orbit size-3.5 shrink-0 text-muted-foreground"
 			>
 				{/* 周长约 34.6，正好 8 段虚线，首尾相接处不会出现半截。 */}
 				<circle

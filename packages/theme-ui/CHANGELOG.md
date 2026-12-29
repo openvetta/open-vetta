@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 「运行中」的转圈统一为八辐逐格转动的 `.vetta-live-spin`（环形用 `.vetta-live-orbit`），CSS 只给静止外观，由宿主挂步进动画；移除 `@keyframes context-ring-spin`。自行宿主的应用需要像呼吸点一样为这两个类挂动画，否则转圈保持静止。
 - 项目选择器里的「不指定项目」改为列表里的一张卡片：`ProjectSelectorView` 的 `options[].cwd` 可为 `null`（由调用方排在第一项），新增可选的 `options[].description`，移除 `labels.clear`。`StagePickerListView` 的 `labels.clear` 与 `clearVisible` 变为可选。
 - 拖动侧边栏或活动面板更跟手：左右方向的 `ResizeHandle` 会锁住标了 `data-resize-pin="start"` 或 `"reading"` 的内容，停顿 120ms 或松手时再按真实宽度重排；期间 `<html data-resizing>` 的值为 `pinned`。消息列表与 `BottomPanelFrame` 已自带标记，没有标记的页面仍实时重排。`./layout` 新增导出 `RESIZING_ATTRIBUTE`、`RESIZING_PINNED`。
 - 侧边栏底部栏可以浮在列表上方，列表从玻璃按钮后面滚过：`DefaultSidebar` 新增可选的 `bottomBarOverlay`，`ProjectsPanelView` 与 `QuickScrollOverlay` 新增可选的 `bottomInset`。`ScrollFade` 也新增 `bottomInset`：内容在浮层后面保持很淡，浮层上的字不受干扰。默认布局不变。

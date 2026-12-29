@@ -46,7 +46,7 @@ function subagentStatusMeta(
 			};
 		case "running":
 			return {
-				icon: "icon-[solar--refresh-linear] animate-spin",
+				icon: "vetta-live-spin",
 				label: t("activityPanel.backgroundTasks.statusRunning"),
 				className: "text-emerald-400",
 			};
@@ -78,7 +78,7 @@ function mcpTaskStatusMeta(
 	switch (status) {
 		case "working":
 			return {
-				icon: "icon-[solar--refresh-linear] animate-spin",
+				icon: "vetta-live-spin",
 				label: t("activityPanel.mcpTasks.statusWorking"),
 				className: "text-emerald-400",
 			};

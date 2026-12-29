@@ -35,7 +35,7 @@ function BackgroundTaskTail({ task }: { task: BgTask }): JSX.Element {
 	const statusLine =
 		task.status === "running" ? (
 			<>
-				<span className="icon-[solar--refresh-linear] h-3 w-3 animate-spin" />
+				<span className="vetta-live-spin h-3 w-3" />
 				<span className="tool-call-shimmer-text">{t("bashTerminalCard.backgroundRunning", { id: task.id })}</span>
 			</>
 		) : (
