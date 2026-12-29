@@ -1,6 +1,7 @@
 ---
 title: 接入 RPC 模式
 description: 通过 stdin/stdout NDJSON 驱动独立 Agent 进程，并正确处理响应、事件、取消和 Host Bridge。
+seoDescription: 用任意语言通过 stdin/stdout 的 NDJSON 协议驱动 Vetta Agent 进程：启动无窗口 RPC 模式，收发命令、响应与事件，处理任务取消，并接入 Host Bridge。
 ---
 
 RPC 模式适合语言无关集成、sidecar 和需要进程隔离的宿主。每行是一个完整 JSON 帧；stdout 只用于协议，诊断信息写入 stderr。

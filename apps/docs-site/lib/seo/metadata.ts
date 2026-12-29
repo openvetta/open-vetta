@@ -5,10 +5,23 @@ import { getLocalizedSite, getSiteOrigin, site, toAbsoluteUrl, toCanonicalPath, 
 export interface PageMetadataInput {
 	title: string;
 	description?: string;
+	/** Search-result copy, used when the on-page description is too short for search engines. */
+	seoDescription?: string;
 	path: string;
 	isHome: boolean;
 	locale?: DocsLanguage;
 }
+
+const SEO_TITLES: Record<DocsLanguage, { home: string; suffix: string }> = {
+	zh: {
+		home: "Vetta 文档 — Open Vetta 开源本地优先桌面 AI Agent 官方使用指南",
+		suffix: "Open Vetta 开源桌面 AI Agent 文档",
+	},
+	en: {
+		home: "Open Vetta Docs — Local-First Open-Source Desktop AI Agent Guide",
+		suffix: "Open Vetta Desktop AI Agent Docs",
+	},
+};
 
 function socialImages(origin = getSiteOrigin()) {
 	return [
@@ -25,8 +38,8 @@ export function buildRootMetadata(origin = getSiteOrigin()): Metadata {
 	return {
 		metadataBase: new URL(origin),
 		title: {
-			default: site.title,
-			template: `%s | ${site.title}`,
+			default: SEO_TITLES.zh.home,
+			template: `%s | ${SEO_TITLES.zh.suffix}`,
 		},
 		description: site.description,
 		applicationName: site.name,
@@ -56,14 +69,14 @@ export function buildRootMetadata(origin = getSiteOrigin()): Metadata {
 			type: "website",
 			locale: site.openGraphLocale,
 			siteName: site.title,
-			title: site.title,
+			title: SEO_TITLES.zh.home,
 			description: site.description,
 			url: "/",
 			images: socialImages(origin),
 		},
 		twitter: {
 			card: "summary_large_image",
-			title: site.title,
+			title: SEO_TITLES.zh.home,
 			description: site.description,
 			images: [toAbsoluteUrl(site.ogImagePath, origin)],
 		},
@@ -73,14 +86,15 @@ export function buildRootMetadata(origin = getSiteOrigin()): Metadata {
 export function buildPageMetadata(input: PageMetadataInput): Metadata {
 	const language = input.locale ?? "zh";
 	const localized = getLocalizedSite(language);
+	const seo = SEO_TITLES[language];
 	const path = toCanonicalPath(input.path);
 	const title = input.isHome
-		? { absolute: localized.title }
+		? { absolute: seo.home }
 		: localeConfig[language].articleTitleFormat === "qualified"
-			? { absolute: `${input.title} | ${localized.title}` }
+			? { absolute: `${input.title} | ${seo.suffix}` }
 			: input.title;
-	const displayTitle = input.isHome ? localized.title : input.title;
-	const description = input.description ?? localized.description;
+	const displayTitle = input.isHome ? seo.home : input.title;
+	const description = input.seoDescription ?? input.description ?? localized.description;
 	const markdownPath = input.isHome ? undefined : toMarkdownPath(path);
 	const origin = getSiteOrigin();
 

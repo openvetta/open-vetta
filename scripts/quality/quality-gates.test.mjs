@@ -32,7 +32,12 @@ import {
 } from "./lib.mjs";
 import { changedLockfileWorkspaceImpacts, changedLockfileWorkspaceKeys } from "./lockfile-impact.mjs";
 import { createChangedTestPlan, parseArgs } from "./test-changed.mjs";
-import { createImpactTestPlan, impactBuildDependencies, parseImpactArgs } from "./test-impact.mjs";
+import {
+	createImpactTestPlan,
+	impactBuildDependencies,
+	parseImpactArgs,
+	relatedTestsExitCode,
+} from "./test-impact.mjs";
 
 describe("changed file selection", () => {
 	it("combines committed, working tree, and untracked paths", () => {
@@ -469,6 +474,19 @@ describe("affected package selection", () => {
 				relatedSources: ["src/providers/retry-policy.ts"],
 			},
 		]);
+	});
+
+	it("accepts sources whose only related tests are the direct tests that already ran", () => {
+		const none = { code: 1, output: "No test files found, exiting with code 1" };
+		const passed = { code: 0, output: "" };
+		const failed = { code: 2, output: "AssertionError" };
+		const direct = ["test/seo.test.ts"];
+
+		expect(relatedTestsExitCode(direct, (excluded) => (excluded.length > 0 ? none : passed))).toBe(0);
+		expect(relatedTestsExitCode(direct, () => none)).toBeNull();
+		expect(relatedTestsExitCode([], () => none)).toBeNull();
+		expect(relatedTestsExitCode(direct, () => failed)).toBe(2);
+		expect(relatedTestsExitCode(direct, (excluded) => (excluded.length > 0 ? none : failed))).toBe(2);
 	});
 
 	it("keeps public contracts on related tests and fails unselectable changes without a package-test fallback", () => {
