@@ -4,7 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
-- 侧边栏底部栏可以浮在列表上方，列表从玻璃按钮后面滚过：`DefaultSidebar` 新增可选的 `bottomBarOverlay`，`ProjectsPanelView` 与 `QuickScrollOverlay` 新增可选的 `bottomInset`。默认布局不变。
+- 侧边栏底部栏可以浮在列表上方，列表从玻璃按钮后面滚过：`DefaultSidebar` 新增可选的 `bottomBarOverlay`，`ProjectsPanelView` 与 `QuickScrollOverlay` 新增可选的 `bottomInset`。`ScrollFade` 也新增 `bottomInset`：内容在浮层后面保持很淡，浮层上的字不受干扰。默认布局不变。
 
 ## [0.8.0] — 2026-12-28
 

@@ -135,13 +135,17 @@ export function QuickScrollOverlay({
 				<GlassButton
 					aria-label={labels.bottom}
 					className={cn(
-						"absolute left-1/2 z-10 h-5 w-8 -translate-x-1/2 text-muted-foreground",
+						"absolute left-1/2 z-10 h-5 w-8 -translate-x-1/2 text-muted-foreground hover:text-foreground",
 						"opacity-0 transition-opacity duration-150 disabled:opacity-0",
 						"group-hover/quick-scroll:enabled:opacity-100 focus-visible:opacity-100",
 					)}
 					disabled={!visibility.showBottom}
 					icon={<span aria-hidden="true" className="icon-[solar--alt-arrow-down-linear] h-3 w-3" />}
-					style={{ bottom: bottomInset }}
+					// 实色底：它压在列表文字上，半透明会和文字叠在一起。
+					style={{
+						bottom: bottomInset,
+						backgroundColor: "color-mix(in srgb, var(--foreground) 12%, var(--background))",
+					}}
 					onClick={() => scrollTo(scrollElement?.scrollHeight ?? 0)}
 				/>
 			) : (
