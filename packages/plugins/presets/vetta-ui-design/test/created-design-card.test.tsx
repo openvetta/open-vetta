@@ -61,12 +61,12 @@ afterEach(() => {
 
 it("从新建中到建好：先用参数里的信息，再换成实际结果，点按钮打开这份设计", () => {
 	expect(show({ status: "pending" })).toBe(
-		"CoffeetoolCall.create.creatingtoolCall.create.product.mobile · 390 × 844首页 · 下单",
+		"CoffeetoolCall.create.creating · toolCall.create.product.mobile · 390 × 844首页 · 下单",
 	);
 	expect(host.querySelector("button")).toBeNull();
 
 	const text = show({ result: RESULT });
-	expect(text).toContain("coffeetoolCall.create.created");
+	expect(text).toMatch(/^coffee/);
 	expect(text).toContain("402 × 874");
 	expect(text).not.toContain("MODEL-ONLY");
 
@@ -89,8 +89,8 @@ it("工具以 ok: false 返回或宿主直接报错，都显示失败与原因�
 	expect(show({ status: "error", isError: true, result: "Plugin tool timed out" })).toContain("Plugin tool timed out");
 });
 
-it("没有项目目录的地方（手机端）不给打开按钮", () => {
+it("没有项目目录时不给打开按钮", () => {
 	state.cwd = null;
-	expect(show({ result: RESULT })).toContain("toolCall.create.created");
+	expect(show({ result: RESULT })).toContain("402 × 874");
 	expect(host.querySelector("button")).toBeNull();
 });

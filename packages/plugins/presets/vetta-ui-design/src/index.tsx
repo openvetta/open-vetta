@@ -218,7 +218,12 @@ export default definePlugin({
 		ctx.ui.registerGlobalSlot({ id: "export-mockup-dialog", component: ExportMockupDialog });
 		// 做过设计、画布又不在眼前时，消息列表底部给一个「打开画布」入口（切入会话不再自动展开）。
 		ctx.ui.registerTurnCard({ id: "open-canvas", component: OpenCanvasTurnCard, scope_use: ["project", "conversation"] });
-		ctx.ui.registerToolCallSlot({ id: "created-design", toolName: "vetd_create", component: CreatedDesignCard });
+		ctx.ui.registerToolCallSlot({
+			id: "created-design",
+			toolName: "vetd_create",
+			component: CreatedDesignCard,
+			foldable: true,
+		});
 		ctx.ui.registerCardRenderer({
 			type: SCREENSHOT_CARD_TYPE,
 			component: ScreenshotCard,
