@@ -22,6 +22,8 @@ function mount(platform: "mac" | "windows"): (id: string) => HTMLElement {
 		<div id="sidebar-list" data-scroll-fade="" data-sidebar-selection-scroll="true"></div>
 		<div id="other-list" data-scroll-fade=""></div>
 		<button id="glass-button" data-slot="glass-button" class="backdrop-blur-md"></button>
+		<main data-header-overlay="true"><div id="titlebar-fill" data-chat-titlebar-fill=""></div></main>
+		<div id="feed" class="message-feed-fade"></div>
 		<div id="other-glass" class="backdrop-blur-md"></div>`;
 	return (id) => {
 		const element = document.getElementById(id);
@@ -51,4 +53,28 @@ describe("拖拽窗口外框期间的降载", () => {
 		const get = mount("windows");
 		expect(get("sidebar-list").matches(selectorsOf("mask-image: none"))).toBe(true);
 	});
+});
+
+describe("拖动期间消息流的渐隐换成实心顶栏", () => {
+	const matching = (declaration: string, element: HTMLElement): boolean =>
+		[...stylesCss.matchAll(/([^{}]+)\{([^}]*)\}/g)].some(
+			([, selector = "", body = ""]) =>
+				/\[data-(window-)?resizing\]/.test(selector) &&
+				body.includes(declaration) &&
+				element.matches(selector.trim()),
+		);
+
+	for (const attribute of ["data-resizing", "data-window-resizing"]) {
+		it(`macOS 上 ${attribute} 期间关掉渐隐并垫上实心底，结束后都恢复`, () => {
+			const get = mount("mac");
+			const root = document.documentElement;
+			root.removeAttribute("data-window-resizing");
+			expect(matching("mask-image: none", get("feed"))).toBe(false);
+			expect(matching("display: block", get("titlebar-fill"))).toBe(false);
+			root.setAttribute(attribute, "pinned");
+			expect(matching("mask-image: none", get("feed"))).toBe(true);
+			expect(matching("display: block", get("titlebar-fill"))).toBe(true);
+			root.removeAttribute(attribute);
+		});
+	}
 });
