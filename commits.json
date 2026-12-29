@@ -3,6 +3,81 @@
   "byNo": {
     "1": [
       {
+        "hash": "1c5552d7ed6f5c100fe39db92009cb59df5ec97d",
+        "date": "2026-12-29",
+        "subject": "chore(release): 合并 dev 发布 v0.6.78"
+      },
+      {
+        "hash": "cab953a6c0405f9d596ded28fdcff825116eb39a",
+        "date": "2026-12-29",
+        "subject": "docs(release): 定稿 v0.6.78 的双语发布说明"
+      },
+      {
+        "hash": "e2fcd7966d67af66848c1f6f4cbfe85d013f6788",
+        "date": "2026-12-29",
+        "subject": "feat(abilities): 能力页可以一次更新全部扩展"
+      },
+      {
+        "hash": "685d02eaccb6ba72ccca082d83146cee08961a80",
+        "date": "2026-12-29",
+        "subject": "feat(sidebar): 「能力」入口显示可更新的扩展数量"
+      },
+      {
+        "hash": "87b6fb396042d0c29a2175695bbe8246e48c742e",
+        "date": "2026-12-29",
+        "subject": "refactor(abilities): 能力目录的加载从插件接口挪到能力模块"
+      },
+      {
+        "hash": "b4ea42a9b14b16d0fcfc2ff7d57f411184ce3a9c",
+        "date": "2026-12-29",
+        "subject": "fix(appearance): 点舞台里卡片之间的空白也能关闭"
+      },
+      {
+        "hash": "95e625544bea5f94df90161fed7f97c21127f73e",
+        "date": "2026-12-29",
+        "subject": "perf(live-indicators): 会话在跑时窗口不再按屏幕刷新率一直重画"
+      },
+      {
+        "hash": "566223354218741b01ba6cc632fd4371c4cbd6b0",
+        "date": "2026-12-29",
+        "subject": "perf(theme): 切换明暗的过渡动画不再中途掉帧"
+      },
+      {
+        "hash": "a35d8c48abf348c21519c465bcb5b80942354fe0",
+        "date": "2026-12-29",
+        "subject": "perf(command-menu): 首次打开启动器不再读完整个会话目录"
+      },
+      {
+        "hash": "ac278804a753ae73196b4a9ed0886e2a6bf0060c",
+        "date": "2026-12-29",
+        "subject": "fix(new-session): 「不指定项目」改成列表第一张卡片"
+      },
+      {
+        "hash": "ce8d967c81f2a99b15865060d8331f473e0fec11",
+        "date": "2026-12-29",
+        "subject": "feat(appearance): 选中主题时一起换上气泡颜色与应用图标"
+      },
+      {
+        "hash": "830f4644f5ca53bc934f1f9f42e1053505e286cd",
+        "date": "2026-12-29",
+        "subject": "feat(plugin-sdk): 清单支持随包应用图标，主题可搭配气泡颜色与图标"
+      },
+      {
+        "hash": "ff5e136ddcb19057270bc216bf57a1070d718f8c",
+        "date": "2026-12-29",
+        "subject": "fix(plugin-git): 未跟踪文件过多时折叠目录，避免面板卡死"
+      },
+      {
+        "hash": "4530859a6882831a24c15e961096551e23e69d34",
+        "date": "2026-12-29",
+        "subject": "chore(release): 桌面端版本推进到 0.6.78"
+      },
+      {
+        "hash": "12739d359e5bca39a0ff8aa3844291da0ce65346",
+        "date": "2026-12-29",
+        "subject": "docs(release): v0.6.77 标记为已发布"
+      },
+      {
         "hash": "6e890853ab37d7d758cd117ee2caa59bbbccfc3d",
         "date": "2026-12-29",
         "subject": "chore(release): 合并 dev 发布 v0.6.77"
@@ -426,81 +501,6 @@
         "hash": "f827b21264a7999b0e081cd8cbdc027749652c2f",
         "date": "2026-12-28",
         "subject": "chore(release): 桌面端版本推进到 0.6.74"
-      },
-      {
-        "hash": "275c335e61985bc5c932843f4df438dec452192d",
-        "date": "2026-12-28",
-        "subject": "docs(release): v0.6.73 标记为已发布"
-      },
-      {
-        "hash": "f23dbf900e0800b3d76d978a27d109cbc1b2c467",
-        "date": "2026-12-28",
-        "subject": "chore(release): 合并 dev 发布 v0.6.73"
-      },
-      {
-        "hash": "9ca4361ea3e52f339ad8e3f3b83ec83da9ae39ad",
-        "date": "2026-12-28",
-        "subject": "docs(release): 定稿 v0.6.73 的双语发布说明"
-      },
-      {
-        "hash": "bd4a0d2193e3e78265d1b510830360d9e07625cd",
-        "date": "2026-12-28",
-        "subject": "fix(ios): 锁屏上始终只有一张 Vetta 活动卡片"
-      },
-      {
-        "hash": "89bee7098f37fbcccf5089333f73e896c489514d",
-        "date": "2026-12-28",
-        "subject": "fix(remote): 电脑端重启后，手机不再认不出它支持的功能"
-      },
-      {
-        "hash": "e31da9edeae8f58d30d12e7b2e1f67d8d16dc894",
-        "date": "2026-12-28",
-        "subject": "Merge branch 'feat/mobile-create-project' into dev"
-      },
-      {
-        "hash": "2acdbb05efb77fd066c623d1ae4dc2f6e93f52b3",
-        "date": "2026-12-28",
-        "subject": "Merge branch 'fix/remote-stuck-running' into dev"
-      },
-      {
-        "hash": "02eed059a675d880ad77507daf769b116261c1b9",
-        "date": "2026-12-28",
-        "subject": "test(projects): 新建项目的测试改为检查最终项目列表"
-      },
-      {
-        "hash": "8f7dbe2f66088370825acc125b19dc4e05f8beb9",
-        "date": "2026-12-28",
-        "subject": "feat(ios): 可以在手机上新建项目"
-      },
-      {
-        "hash": "a395d4d1afa1c3e56215147e2c8229de0a6b1b27",
-        "date": "2026-12-28",
-        "subject": "feat(remote): 电脑端支持手机新建项目"
-      },
-      {
-        "hash": "a00bf67d934efa463f2aec23b24a66fa72a4d560",
-        "date": "2026-12-28",
-        "subject": "fix(ui): 工作空间菜单的对勾不再被插件样式挤到文字上"
-      },
-      {
-        "hash": "9de3a5dd8ebf8afe9a304efb5239dcc8b1985214",
-        "date": "2026-12-28",
-        "subject": "chore(release): 桌面端版本推进到 0.6.73"
-      },
-      {
-        "hash": "6a03b1fb30ac32db3eeb6063de82c6f55f0103a3",
-        "date": "2026-12-28",
-        "subject": "docs(release): v0.6.72 标记为已发布"
-      },
-      {
-        "hash": "47d9927b4fb2102fa887ee4c1b67838c877e89e0",
-        "date": "2026-12-28",
-        "subject": "fix(ios): 会话已结束时，输入框不再停在「停止」按钮"
-      },
-      {
-        "hash": "ffc47ec546fb103d066c8929ba329e92e2a2cd71",
-        "date": "2026-12-28",
-        "subject": "fix(remote): 电脑上发起的对话结束时，手机能收到「已结束」"
       }
     ],
     "2": [
