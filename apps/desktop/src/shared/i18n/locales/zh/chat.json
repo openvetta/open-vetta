@@ -1044,6 +1044,7 @@
 		"projectSelector": {
 			"placeholder": "选择项目",
 			"clear": "不指定项目",
+			"clearDescription": "只对话，不在某个项目目录里工作",
 			"searchPlaceholder": "搜索项目",
 			"empty": "没有匹配的项目",
 			"newProject": "新建项目",

@@ -105,16 +105,30 @@ describe("installLiveAnimations", () => {
 		uninstall = installLiveAnimations();
 		const pulse = mount("vetta-live-pulse");
 		const ping = mount("vetta-live-ping");
-		mount("vetta-live-spin");
 		const leaf = mount("streaming-fade");
 		leaf.textContent = "token";
 		await flush();
-		// 旋转图标改用 CSS animate-spin，不再由步进时钟驱动。
 		expect(created.map((entry) => entry.element)).toEqual([pulse, ping]);
 		for (const { animation } of created) {
 			expect(animation.options.easing).toBe("steps(16, end)");
 			expect(animation.startTime).toBe(0);
 		}
+	});
+
+	it("turns long-running spinners one step at a time, on the same ticks as every other indicator", () => {
+		for (const selector of LIVE_ANIMATION_SELECTORS) mount(selector.replace(/^\./, "").replace(/\./g, " "));
+		uninstall = installLiveAnimations();
+		const stepMs = created.map(({ animation }) => {
+			const steps = Number(/^steps\((\d+), end\)$/.exec(String(animation.options.easing))?.[1]);
+			// 起点也要落在整步上，否则换帧时刻错开，帧数会叠加。
+			expect(Math.abs((animation.startTime ?? Number.NaN) % 100)).toBe(0);
+			return Number(animation.options.duration) / steps;
+		});
+		expect(new Set(stepMs)).toEqual(new Set([100]));
+
+		const spinner = created.find(({ element }) => element.className === "vetta-live-spin");
+		// 八辐一圈八步：每步正好一辐，看不出跳格。
+		expect(spinner?.animation.options).toMatchObject({ duration: 800, easing: "steps(8, end)" });
 	});
 
 	it("cancels everything it created on uninstall", () => {

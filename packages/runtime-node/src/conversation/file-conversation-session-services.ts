@@ -140,6 +140,15 @@ export class FileConversationRuntimeSessionCatalog implements RuntimeSessionCata
 		return Array.from(sessions.values()).sort((left, right) => right.modifiedAt - left.modifiedAt);
 	}
 
+	async describeSession(sessionPath: string, fallbackCwd: string): Promise<SessionHistoryInfo | undefined> {
+		if (!sessionPath.endsWith(CONVERSATION_FILE_SUFFIX)) return undefined;
+		try {
+			return await readCachedSessionHistoryInfo(sessionPath, fallbackCwd);
+		} catch {
+			return undefined;
+		}
+	}
+
 	async renameSession(sessionPath: string, name: string): Promise<void> {
 		const path = resolve(sessionPath);
 		await requireConversationHeader(path);
@@ -219,13 +228,7 @@ export class FileConversationRuntimeSessionCatalog implements RuntimeSessionCata
 		const sessions = await Promise.all(
 			entries
 				.filter((entry) => entry.isFile() && entry.name.endsWith(CONVERSATION_FILE_SUFFIX))
-				.map(async (entry) => {
-					try {
-						return await readCachedSessionHistoryInfo(join(sessionDir, entry.name), cwd);
-					} catch {
-						return undefined;
-					}
-				}),
+				.map((entry) => this.describeSession(join(sessionDir, entry.name), cwd)),
 		);
 		return sessions.filter((session): session is SessionHistoryInfo => session !== undefined);
 	}

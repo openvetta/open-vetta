@@ -1490,8 +1490,8 @@
   "section_appearance-app-icon": "应用图标",
   "colorThemePairing": {
     "hint": "自带搭配",
-    "intact": "背景和装饰件已跟随这款主题，也可以在下面单独更换。",
-    "changed": "背景或装饰件已单独改过，和这款主题的默认搭配不同。",
+    "intact": "背景、气泡颜色等搭配已跟随这款主题，也可以在下面单独更换。",
+    "changed": "有搭配已单独改过，和这款主题的默认搭配不同。",
     "restore": "恢复默认搭配"
   },
   "colorThemePicker": {

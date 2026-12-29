@@ -16,13 +16,16 @@ export const desktopSessionSearch = new SessionSearchController({
 	run: async (requestId, request, emit, signal) => {
 		const allSources = await listDesktopSessionSearchSources();
 		signal.throwIfAborted();
-		// 空查询只列 activePaths 时，先按会话头的 cwd 把来源收窄，避免解析无关项目的全部会话。
+		// 空查询只列 activePaths 时，按会话头的 cwd 找到各自的来源，只读这几个文件。
 		const sources =
 			!request.query && request.activePaths?.length
 				? narrowSessionSearchSources(
 						allSources,
 						await Promise.all(
-							request.activePaths.map((path) => readSessionCwdFromHeader(path).catch(() => undefined)),
+							request.activePaths.map(async (path) => ({
+								path,
+								cwd: await readSessionCwdFromHeader(path).catch(() => undefined),
+							})),
 						),
 					)
 				: allSources;

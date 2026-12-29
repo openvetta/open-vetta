@@ -110,6 +110,7 @@ Manifest contributions in `plugin.json`:
 | Color themes (several per plugin, picked in Appearance) | `themes` | none |
 | Wallpapers and textures (new-session page, chat page) | `backgrounds` | none |
 | Ornaments on the new-session composer | `ornaments` | none |
+| App icons (Dock, taskbar and windows) | `appIcons` | none |
 
 Use structured schemas for tool input and map external I/O failures to stable results. When a capability needs host files, network access, or a model, declare the smallest required permission in the manifest first.
 
@@ -123,7 +124,7 @@ The MCP editor in settings reads and writes the user file only; it neither lists
 
 A plugin can carry several color themes under `themes` in its manifest. This needs Plugin API `^2.20.0`. Each theme is a JSON file with colors, radius, and shadows for light, dark, or both; anything left out keeps the default theme's value. Themes need neither code nor permissions, so a plugin that only ships themes can omit `entry`.
 
-A theme can also name the new-session background, chat background, and ornament it goes with under `pairing` (`^2.22.0`). They are applied when the user picks the theme; each can still be changed on its own or restored in one click.
+A theme can also name the new-session background, chat background, and ornament it goes with under `pairing` (`^2.22.0`). They are applied when the user picks the theme; each can still be changed on its own or restored in one click. From `^2.25.0`, a theme can also pair the chat bubble color (`bubble`) and an app icon shipped by the plugin (`appIcon`).
 
 Disabling the plugin returns its users to the default theme, and re-enabling restores their choice. Fonts, terminal colors, and code highlighting are outside a theme's scope.
 

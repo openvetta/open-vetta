@@ -146,6 +146,7 @@ describe("NewSessionBackground", () => {
 				},
 			],
 			ornaments: [],
+			appIcons: [],
 		});
 		render(
 			<Provider store={store}>

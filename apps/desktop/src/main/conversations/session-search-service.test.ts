@@ -25,6 +25,7 @@ function fixture(histories: Record<string, HistoryEntry[]> = {}, maxCacheCharact
 	const readFingerprint = vi.fn(async (path: string) => path);
 	const engine = new SessionSearchService({
 		listSessions,
+		describeSession: async (path) => (path === "gone" ? undefined : session(path, `title of ${path}`, 5)),
 		readHistory,
 		readFingerprint,
 		maxCacheCharacters,
@@ -96,6 +97,15 @@ describe("SessionSearchService", () => {
 			]),
 		).toEqual([{ role: "user", entryId: "user-1", normalizedText: "alpha beta", text: "Alpha Beta" }]);
 		expect(normalizeSearchText("  ＡＢＣ\n Test  ")).toBe("abc test");
+	});
+	it("lists watched sessions one by one, without listing the directory they live in", async () => {
+		const f = fixture();
+		f.listSessions.mockRejectedValue(new Error("must not list"));
+		const { results, skipped } = await f.search({ query: "", activePaths: ["recent", "gone"] }, [
+			{ ...sources[0], sessionPaths: ["recent", "gone"] },
+		]);
+		expect(results.map((entry) => entry.session.name)).toEqual(["title of recent"]);
+		expect(skipped).toBe(0);
 	});
 	it("returns the matching section of a long title without reading its message history", async () => {
 		const f = fixture();

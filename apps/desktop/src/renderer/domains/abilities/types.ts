@@ -16,6 +16,7 @@ import type {
 import type { AbilityDetail, AbilityMember, AbilityType, MarketAbility } from "@shared/lib/api";
 import type { McpSettingsModel } from "../settings/components/useMcpSettingsModel";
 import type { BuiltinMcpPreset } from "../settings/mcp/builtin-mcp-presets";
+import type { AbilityBatchUpdateModel } from "./hooks/useAbilityBatchUpdate";
 
 /**
  * 能力市场分区：
@@ -240,6 +241,8 @@ export interface AbilitiesModel {
 	refresh: () => void;
 	refreshLocalInstallState: () => Promise<void>;
 	install: (item: AbilityItem) => void;
+	/** 「全部更新」：先列出、确认后逐个更新、最后汇总。 */
+	batchUpdate: AbilityBatchUpdateModel;
 	/** 安装 bundle 时只处理用户勾选的成员。 */
 	installBundleMembers: (bundle: BundleAbility, members: AbilityItem[]) => void;
 	uninstall: (item: AbilityItem) => void;

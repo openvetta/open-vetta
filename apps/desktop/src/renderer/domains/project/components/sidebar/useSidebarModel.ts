@@ -1,5 +1,10 @@
 import { desktopHostedRouteService } from "@shared/hosted-routes/hosted-route-service";
-import { pluginWorkspaceViewsAtom, SIDEBAR_WIDTH_STORAGE_KEY, sidebarWidthAtom } from "@shared/store/atoms";
+import {
+	abilityUpdateCountAtom,
+	pluginWorkspaceViewsAtom,
+	SIDEBAR_WIDTH_STORAGE_KEY,
+	sidebarWidthAtom,
+} from "@shared/store/atoms";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -252,6 +257,7 @@ export function useSidebarModel({
 	// Resolve i18n in the model layer so theme-ui nav item stays props-driven.
 	const workspaceViews = useAtomValue(pluginWorkspaceViewsAtom);
 	const resolvePluginText = usePluginTextResolver();
+	const abilityUpdateCount = useAtomValue(abilityUpdateCountAtom);
 	/** 全部可用导航项（内置 + 插件工作区视图），按 key 索引；布局只存 key。 */
 	const navCatalog: SidebarNavItem[] = useMemo(
 		() => [
@@ -260,7 +266,11 @@ export function useSidebarModel({
 					item,
 					t(item.labelKey),
 					currentPath,
-					"badgeKey" in item ? { kind: "text", text: t(item.badgeKey) } : undefined,
+					"badgeKey" in item
+						? { kind: "text", text: t(item.badgeKey) }
+						: "path" in item && item.path === "/abilities" && abilityUpdateCount > 0
+							? { kind: "count", count: abilityUpdateCount, tone: "warning" }
+							: undefined,
 				),
 			),
 			// sidebar:false 的视图不占导航位，只在「设置 → 更多选项」里出现。
@@ -278,7 +288,7 @@ export function useSidebarModel({
 				),
 			),
 		],
-		[currentPath, resolvePluginText, t, workspaceViews],
+		[abilityUpdateCount, currentPath, resolvePluginText, t, workspaceViews],
 	);
 
 	const [storedLayout, setStoredLayout] = useState<SidebarNavLayout>(loadStoredNavLayout);

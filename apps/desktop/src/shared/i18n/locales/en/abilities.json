@@ -109,6 +109,33 @@
 		"createSwarmSkill": "New swarm skill",
 		"createSwarmSkillHint": "Write a playbook for dispatching worker bees; run it with /"
 	},
+	"updateAll": {
+		"trigger": "Update all",
+		"listLabel": "Extensions with updates",
+		"title": {
+			"confirm": "Extensions to update: {{count}}",
+			"running": "Updating",
+			"done": "Updates finished"
+		},
+		"confirmHint": "Extensions update one after another. New permissions are not granted automatically; you confirm each of them afterwards.",
+		"runningHint": "You can close this window. Updates keep going.",
+		"confirm": "Update {{count}}",
+		"progress": "{{done}} of {{total}} done",
+		"done": "Done",
+		"summary": "{{updated}} updated, {{manual}} waiting for you, {{failed}} failed.",
+		"viewResult": "View",
+		"separator": ", ",
+		"addedPermissions": "New permissions: {{names}}",
+		"addedCommands": "New commands it can run: {{names}}",
+		"needsSetup": "Needs its settings or sign-in again",
+		"reviewPermissions": "Review",
+		"finishSetup": "Set up",
+		"status": {
+			"updating": "Updating",
+			"updated": "Updated",
+			"failed": "Failed"
+		}
+	},
 	"empty": {
 		"noMatch": "No matching abilities",
 		"noMatchHint": "Try a different keyword",
@@ -118,6 +145,7 @@
 		"filteredHint": "Nothing matches the current filters. Try clearing them"
 	},
 	"error": {
+		"updateUnavailable": "Its source has no installable new version",
 		"sourcesFailed": "GitHub sources failed to sync (cached content remains available): {{names}}",
 		"sourcesOutdated": "These sources need a newer Vetta before they can load: {{names}}",
 		"serverFailed": "Cloud marketplace failed to load; other sources remain available",

@@ -1,11 +1,15 @@
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { MessagePort } from "node:worker_threads";
-import { CompositeRuntimeSessionCatalog, CompositeRuntimeSessionFileHistoryReader } from "@vetta/runtime-core";
+import {
+	CompositeRuntimeSessionCatalog,
+	CompositeRuntimeSessionFileHistoryReader,
+	type SessionHistoryInfo,
+} from "@vetta/runtime-core";
 import { createDesktopHistoricalSessionFormat, DesktopRuntimeSessionCatalog } from "@vetta/runtime-desktop";
 import type { RuntimeConversationSessionRoot } from "@vetta/runtime-node/conversation";
 import { FileConversationRuntimeSessionFileHistoryReader } from "@vetta/runtime-node/conversation";
-import { UNAVAILABLE_RUNTIME_SESSION_ACCESS } from "../../shared/session-access.js";
+import { type DesktopSessionHistoryInfo, UNAVAILABLE_RUNTIME_SESSION_ACCESS } from "../../shared/session-access.js";
 import type { DesktopSessionSearchEvent } from "../../shared/session-search.js";
 import { createSessionSearchResultBatcher } from "./session-search-result-batcher.js";
 import { SessionSearchService } from "./session-search-service.js";
@@ -22,15 +26,17 @@ export function startSessionSearchWorker(port: Pick<MessagePort, "on" | "postMes
 		historical.sessionFileHistoryReader,
 		new FileConversationRuntimeSessionFileHistoryReader({ cacheEntries: 0 }),
 	]);
+	const summarize = (session: SessionHistoryInfo): DesktopSessionHistoryInfo => ({
+		...session,
+		firstMessage: session.firstMessage.slice(0, 200),
+		lastMessagePreview: undefined,
+		access: UNAVAILABLE_RUNTIME_SESSION_ACCESS,
+	});
 	const search = new SessionSearchService({
-		listSessions: async (source) => {
-			const sessions = await catalog.listSessions(source.cwd, source.sessionDir);
-			return sessions.map((session) => ({
-				...session,
-				firstMessage: session.firstMessage.slice(0, 200),
-				lastMessagePreview: undefined,
-				access: UNAVAILABLE_RUNTIME_SESSION_ACCESS,
-			}));
+		listSessions: async (source) => (await catalog.listSessions(source.cwd, source.sessionDir)).map(summarize),
+		describeSession: async (path, source) => {
+			const session = await catalog.describeSession(path, source.cwd);
+			return session && summarize(session);
 		},
 		readHistory: (path) => reader.read(path),
 		readFingerprint: async (path) => {

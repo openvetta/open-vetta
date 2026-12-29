@@ -61,13 +61,13 @@ beforeEach(() => {
 });
 
 describe("NewSessionSwarmSelector", () => {
-	it("lists only swarm skills, built-in first, then the choice without one", async () => {
+	it("lists the choice without a swarm first, then only swarm skills with the built-in one ahead", async () => {
 		fireEvent.click(trigger());
 		const items = await screen.findAllByRole("option");
 		expect(items.map((item) => item.textContent)).toEqual([
+			`${label("off")}${label("offDescription")}`,
 			"HiveUse a swarm",
 			"RelayRelay work",
-			`${label("off")}${label("offDescription")}`,
 		]);
 	});
 

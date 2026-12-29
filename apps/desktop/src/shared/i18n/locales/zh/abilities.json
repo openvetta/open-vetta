@@ -109,6 +109,33 @@
 		"createSwarmSkill": "新建蜂巢技能",
 		"createSwarmSkillHint": "写一份派工蜂的打法，在输入框里用 / 调用"
 	},
+	"updateAll": {
+		"trigger": "全部更新",
+		"listLabel": "可更新的扩展",
+		"title": {
+			"confirm": "更新 {{count}} 个扩展",
+			"running": "正在更新",
+			"done": "更新完成"
+		},
+		"confirmHint": "确认后会依次更新。新增的权限不会自动授予，更新后由你逐个确认。",
+		"runningHint": "可以先关掉这个窗口，更新会继续进行。",
+		"confirm": "更新 {{count}} 项",
+		"progress": "已处理 {{done}} / {{total}}",
+		"done": "完成",
+		"summary": "成功 {{updated}} 项，需要你确认 {{manual}} 项，失败 {{failed}} 项。",
+		"viewResult": "查看",
+		"separator": "、",
+		"addedPermissions": "新增权限：{{names}}",
+		"addedCommands": "新增可运行指令：{{names}}",
+		"needsSetup": "需要重新填写配置或登录",
+		"reviewPermissions": "确认权限",
+		"finishSetup": "去配置",
+		"status": {
+			"updating": "更新中",
+			"updated": "已更新",
+			"failed": "更新失败"
+		}
+	},
 	"empty": {
 		"noMatch": "没有匹配的能力",
 		"noMatchHint": "试试换个关键词",
@@ -118,6 +145,7 @@
 		"filteredHint": "当前筛选下没有能力，试试清除筛选"
 	},
 	"error": {
+		"updateUnavailable": "这个扩展的来源没有可安装的新版本",
 		"sourcesFailed": "以下 GitHub 来源同步失败（如有缓存则继续显示）：{{names}}",
 		"sourcesOutdated": "以下来源需要更新 Vetta 后才能加载：{{names}}",
 		"serverFailed": "云能力市场加载失败，其他来源仍可使用",

@@ -132,7 +132,7 @@ describe("DefaultSessionRowView leading icon", () => {
 
 		const icons = view.container.querySelectorAll('[data-session-leading-icon="true"]');
 		expect(icons).toHaveLength(1);
-		expect(icons[0]?.className).toContain("icon-[solar--refresh-linear]");
+		expect(icons[0]?.className).toContain("vetta-live-spin");
 	});
 
 	it("keeps status icons on the left and grouped avatars on the right", () => {
@@ -147,7 +147,7 @@ describe("DefaultSessionRowView leading icon", () => {
 
 		expect(view.container.querySelector('[data-avatar-stack="true"]')?.querySelectorAll("img")).toHaveLength(1);
 		expect(view.container.querySelector('[data-session-leading-icon="true"]')?.className).toContain(
-			"icon-[solar--refresh-linear]",
+			"vetta-live-spin",
 		);
 	});
 
@@ -280,7 +280,7 @@ describe("DefaultSessionRowView tag dots", () => {
 
 		expect(dots(view.container)).toBeNull();
 		expect(view.container.querySelector('[data-session-leading-icon="true"]')?.className).toContain(
-			"icon-[solar--refresh-linear]",
+			"vetta-live-spin",
 		);
 	});
 });
