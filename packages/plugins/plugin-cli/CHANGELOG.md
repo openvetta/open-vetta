@@ -2,6 +2,12 @@
 
 All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
+## [0.1.13] — 2026-12-29
+
+### Added
+
+- `sync` reports application icon images that `plugin.json` declares under `appIcons` but the published directory lacks.
+
 ## [0.1.12] — 2026-12-22
 
 ### Changed

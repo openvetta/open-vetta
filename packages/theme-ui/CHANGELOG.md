@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-29
+
 - `StageDialogContent` 的 `artwork` 里，给排版容器（如卡片宫格）加上 `data-stage-backdrop`，点卡片之间的空白也会关闭舞台；没有标记的内容不变。
 - 「运行中」的转圈统一为八辐逐格转动的 `.vetta-live-spin`（环形用 `.vetta-live-orbit`），CSS 只给静止外观，由宿主挂步进动画；移除 `@keyframes context-ring-spin`。自行宿主的应用需要像呼吸点一样为这两个类挂动画，否则转圈保持静止。
 - 项目选择器里的「不指定项目」改为列表里的一张卡片：`ProjectSelectorView` 的 `options[].cwd` 可为 `null`（由调用方排在第一项），新增可选的 `options[].description`，移除 `labels.clear`。`StagePickerListView` 的 `labels.clear` 与 `clearVisible` 变为可选。
@@ -12,6 +14,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 - `QuickScrollOverlay` 的「回到顶部」「去底部」由占一行高度的箭头条改为浮在列表两端的小按钮，鼠标移入列表时出现，不再推动列表；没有玻璃效果时带一圈细边。`ProjectsPanelView` 的列表顶部也会渐隐。属性不变。
 - 命令卡片 `BashTerminal` 改版：大圆角、无外框，头部是终端图标、状态与用时，复制按钮常驻。`StatusDot` 更名为 `StatusIcon`；移除 `PendingStatus`，执行中由头部文字表示；`Meta` 改为放在 `Header` 里的一段用时，详情在悬停提示。`Root` 移除 `durationMs`，`labels` 移除 `executing`、`meta`。
 - 编辑视图 `DiffPreviewView`、`AnchorEditsFallbackView`、`EditTextFallbackView` 换成与命令卡片相同的外观，新增必填的 `title` 与可选的 `titleHint`。`DiffPreviewView` 移除 `netLabel`，新增可选的 `action`；后两者移除 `textPreviewLabels`，`AnchorEditsFallbackView` 新增必填的 `emptyLabel`。
+- 新增 `SwarmRecordLineView`（`./swarm`）：蜂群结束后收成的一行记录，点击打开详情。
+- 展开的工作过程标题可以吸顶：`ProgressGroup` 新增 `StickyHeader`；`onToggle` 现在会收到被点击的按钮元素，供宿主保持画面位置。`CollapsePanel` 新增可选的 `instantClose`：收起很长的内容时不播动画。
 
 ## [0.8.0] — 2026-12-28
 
