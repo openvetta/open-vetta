@@ -18,12 +18,19 @@ interface BgTask {
 	exitCode?: number;
 }
 
+function backgroundTaskLabelKey(status: string) {
+	if (status === "completed") return "bashTerminalCard.backgroundCompleted" as const;
+	if (status === "killed") return "bashTerminalCard.backgroundKilled" as const;
+	return "bashTerminalCard.backgroundFailed" as const;
+}
+
 function BackgroundTaskTail({ task }: { task: BgTask }): JSX.Element {
+	const { t } = useTranslation("chat");
 	const statusLine =
 		task.status === "running" ? (
 			<>
 				<span className="icon-[solar--refresh-linear] h-3 w-3 animate-spin" />
-				<span className="tool-call-shimmer-text">后台任务 {task.id} 运行中···</span>
+				<span className="tool-call-shimmer-text">{t("bashTerminalCard.backgroundRunning", { id: task.id })}</span>
 			</>
 		) : (
 			<>
@@ -37,8 +44,7 @@ function BackgroundTaskTail({ task }: { task: BgTask }): JSX.Element {
 					}
 				/>
 				<span>
-					后台任务 {task.id}{" "}
-					{task.status === "completed" ? "已完成" : task.status === "killed" ? "已终止" : "失败"}
+					{t(backgroundTaskLabelKey(task.status), { id: task.id })}
 					{task.exitCode !== undefined ? ` (exit ${task.exitCode})` : ""}
 				</span>
 			</>
@@ -89,7 +95,7 @@ export function BashTerminalCard({
 			headerLabel={bashHeaderLabel(status, command)}
 			labels={{
 				metaDescription: t("bashTerminalCard.metaDescription"),
-				executing: "正在执行···",
+				executing: t("bashTerminalCard.executing"),
 				meta: "meta",
 			}}
 		>

@@ -435,6 +435,11 @@
 		"statusSuccess": "Ran command: {{short}}"
 	},
 	"bashTerminalCard": {
+		"executing": "Running…",
+		"backgroundRunning": "Background task {{id}} is running…",
+		"backgroundCompleted": "Background task {{id}} completed",
+		"backgroundKilled": "Background task {{id}} was stopped",
+		"backgroundFailed": "Background task {{id}} failed",
 		"copyCommand": "Copy command",
 		"metaDescription": "Local metadata, UI only, not sent to the model"
 	},
