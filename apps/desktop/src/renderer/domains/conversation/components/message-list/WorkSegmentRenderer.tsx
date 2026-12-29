@@ -20,6 +20,7 @@ import { workSections, workSegmentKey, workSteps } from "./progressGroupModel";
 import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivityModel";
 import { ContentRenderer } from "./ContentRendering";
 import { PROCESS_ROW_ALIGN } from "./rowAlignment";
+import { useToggleInPlace } from "./toggleInPlace";
 import { formatTurnDuration } from "./turnDuration";
 import { workDurationSeconds } from "./workDurationModel";
 
@@ -46,10 +47,11 @@ interface StageRowProps {
 
 const StageRow = memo(function StageRow({ block, exportMode }: StageRowProps) {
 	const [expanded, toggle] = useExpansion(`row:${block.toolCallId}`);
+	const onToggle = useToggleInPlace(expanded, toggle);
 	useToolLabelInputs();
 	const text = rowText(block);
 	return (
-		<ProgressGroup.RowRoot exportMode={exportMode} expanded={expanded} onToggle={toggle}>
+		<ProgressGroup.RowRoot exportMode={exportMode} expanded={expanded} onToggle={onToggle}>
 			<ProgressGroup.RowFrame>
 				<ProgressGroup.RowTrigger>
 					<ProgressGroup.RowStatus status={block.status} />
@@ -76,6 +78,7 @@ interface WorkGroupProps {
 /** One quiet row for a stretch of work: titled by its stage (their number once several are done), or by how long it took when the agent named none. */
 const WorkGroup = memo(function WorkGroup({ segment, exportMode, isLiveActivity, liveThinkingId }: WorkGroupProps) {
 	const [expanded, toggle] = useExpansion(`stage:${workSegmentKey(segment)}`);
+	const onToggle = useToggleInPlace(expanded, toggle);
 	const { t } = useTranslation("chat");
 	useToolLabelInputs();
 	const steps = workSteps(segment.blocks);
@@ -119,21 +122,23 @@ const WorkGroup = memo(function WorkGroup({ segment, exportMode, isLiveActivity,
 			done={done}
 			exportMode={exportMode}
 			expanded={expanded}
-			onToggle={toggle}
+			onToggle={onToggle}
 		>
 			<ProgressGroup.Frame>
-				<ProgressGroup.Trigger>
-					<ProgressGroup.Title>{title}</ProgressGroup.Title>
-					{detail ? (
-						<span
-							data-work-detail=""
-							className="min-w-0 shrink-[99] truncate text-[12px] text-muted-foreground/50"
-						>
-							{`· ${detail}`}
-						</span>
-					) : null}
-					<ProgressGroup.Chevron />
-				</ProgressGroup.Trigger>
+				<ProgressGroup.StickyHeader>
+					<ProgressGroup.Trigger>
+						<ProgressGroup.Title>{title}</ProgressGroup.Title>
+						{detail ? (
+							<span
+								data-work-detail=""
+								className="min-w-0 shrink-[99] truncate text-[12px] text-muted-foreground/50"
+							>
+								{`· ${detail}`}
+							</span>
+						) : null}
+						<ProgressGroup.Chevron />
+					</ProgressGroup.Trigger>
+				</ProgressGroup.StickyHeader>
 				<ProgressGroup.Content>
 					{sections.map((section) => (
 						<Fragment key={section.key}>

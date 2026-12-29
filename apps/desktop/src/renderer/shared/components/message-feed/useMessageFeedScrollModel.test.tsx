@@ -991,4 +991,63 @@ describe("useMessageFeedScrollModel", () => {
 		});
 		second.unmount();
 	});
+
+	describe("toggleInPlace", () => {
+		/** 一屏 400 高、折叠块位于内容 `rowAt` 处的消息流；块自身的顶边随滚动移动。 */
+		function setup({ scrollTop, rowAt, scrollHeight }: { scrollTop: number; rowAt: number; scrollHeight: number }) {
+			vi.useFakeTimers();
+			vi.stubGlobal("requestAnimationFrame", () => 1);
+			vi.stubGlobal("cancelAnimationFrame", vi.fn());
+			vi.stubGlobal(
+				"ResizeObserver",
+				class {
+					observe() {}
+					disconnect() {}
+				},
+			);
+			const size = { scrollHeight };
+			const scroller = document.createElement("div");
+			Object.defineProperties(scroller, {
+				scrollHeight: { get: () => size.scrollHeight },
+				clientHeight: { value: 400 },
+				scrollTop: { writable: true, value: scrollTop },
+			});
+			scroller.innerHTML = '<div><div data-progress-group-sticky="on"><button></button></div></div>';
+			document.body.append(scroller);
+			const row = scroller.firstElementChild as HTMLElement;
+			const trigger = scroller.querySelector("button") as HTMLElement;
+			row.getBoundingClientRect = () => new DOMRect(0, rowAt - scroller.scrollTop, 100, 24);
+			// 吸顶：块的顶边滚出去之后，标题停在 90。
+			trigger.getBoundingClientRect = () => new DOMRect(0, Math.max(90, rowAt - scroller.scrollTop), 100, 24);
+			const { result } = renderHook(() =>
+				useMessageFeedScrollModel({ active: true, items: [{ id: "message-1" }], resetKey: "feed-toggle" }),
+			);
+			act(() => result.current.scrollerRef(scroller));
+			return { result, scroller, trigger, size };
+		}
+
+		it("展开时停下跟随，内容变长也不把读者带到底部", () => {
+			const { result, scroller, trigger, size } = setup({ scrollTop: 600, rowAt: 900, scrollHeight: 1000 });
+			act(() =>
+				result.current.toggleInPlace(trigger, true, () => {
+					size.scrollHeight = 3000;
+				}),
+			);
+			act(() => result.current.onTotalListHeightChange(3000));
+			act(() => vi.advanceTimersByTime(400));
+			expect(scroller.scrollTop).toBe(600);
+		});
+
+		it("从吸顶处收起，标题留在原处", () => {
+			const { result, scroller, trigger, size } = setup({ scrollTop: 2000, rowAt: 900, scrollHeight: 6000 });
+			act(() => void scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -10 })));
+			act(() =>
+				result.current.toggleInPlace(trigger, false, () => {
+					size.scrollHeight = 4000;
+				}),
+			);
+			// 块的顶边落到标题刚才显示的 90 处。
+			expect(scroller.scrollTop).toBe(810);
+		});
+	});
 });

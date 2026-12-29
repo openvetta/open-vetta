@@ -1,0 +1,40 @@
+/* 展开的过程折叠块：标题行在块内始终可见，随时能收起。
+ *
+ * 是否吸住由 scroll-state 容器查询判断，滚动时不跑 JS。会话背景可能是毛玻璃或自定义图，
+ * 所以不铺整条底色，只在吸住时给标题本身垫一小块；也不用 backdrop-filter，它在滚动时每帧都要重算。 */
+/* 标题与块的顶边重合：滚动模型按块的位置对齐标题（useMessageFeedScrollModel 的 toggleInPlace）。 */
+[data-progress-group-sticky] {
+	display: flex;
+}
+
+[data-progress-group-sticky="on"] {
+	position: sticky;
+	/* 消息流给出让开顶栏与渐隐的位置（message-feed-fade.css），已扣掉滚动容器 16px 的上内边距。 */
+	top: var(--message-feed-sticky-top, -8px);
+	z-index: 5;
+	container-type: scroll-state;
+	/* 标题两侧的空白不挡下面步骤的点击。 */
+	pointer-events: none;
+}
+
+[data-progress-group-sticky="on"] > * {
+	position: relative;
+	pointer-events: auto;
+}
+
+[data-progress-group-sticky="on"] > *::before {
+	content: "";
+	position: absolute;
+	inset: -1px -8px;
+	z-index: -1;
+	border-radius: 10px;
+	background-color: var(--background);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
+	opacity: 0;
+}
+
+@container scroll-state(stuck: top) {
+	[data-progress-group-sticky="on"] > *::before {
+		opacity: 1;
+	}
+}

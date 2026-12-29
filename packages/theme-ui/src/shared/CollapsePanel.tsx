@@ -46,6 +46,8 @@ export interface CollapsePanelProps {
 	exportPanel?: boolean;
 	/** 导出态下折叠的面板保留在 DOM 里但 `hidden`。 */
 	hidden?: boolean;
+	/** 收起时不播动画，当次渲染就让出高度：很长的面板逐帧变矮，每帧都要重排整棵子树。 */
+	instantClose?: boolean;
 	/** 内层内容容器的额外类名。 */
 	contentClassName?: string;
 }
@@ -56,6 +58,7 @@ export function CollapsePanel({
 	id,
 	exportPanel = false,
 	hidden = false,
+	instantClose = false,
 	contentClassName,
 }: CollapsePanelProps): JSX.Element | null {
 	const motion = useStreamingMotion();
@@ -118,7 +121,7 @@ export function CollapsePanel({
 			hidden={hidden}
 			// `[&[hidden]]:hidden`：`grid` 是作者样式，会盖过 UA 的 `[hidden]{display:none}`，
 			// 所以导出态的 hidden 属性必须自己配一条规则。规则挂在属性上，导出脚本摘掉属性即可展开。
-			className={`${settled ? "hidden" : "grid"} [&[hidden]]:hidden transition-[grid-template-rows,opacity] ${
+			className={`${settled || (instantClose && !open) ? "hidden" : "grid"} [&[hidden]]:hidden transition-[grid-template-rows,opacity] ${
 				motion === "smooth"
 					? "duration-200 ease-[var(--streaming-spring,ease-out)]"
 					: "duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]"

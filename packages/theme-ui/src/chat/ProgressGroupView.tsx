@@ -14,6 +14,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import "./progress-group-sticky.css";
 import { CollapsePanel } from "../shared/CollapsePanel";
 import { RollingText } from "../shared/RollingText";
 import { getStreamingMotion } from "../shared/streaming-motion";
@@ -29,13 +30,15 @@ export const PLAIN_ROW_TITLE =
 	"text-[13px] text-muted-foreground/70 transition-colors group-hover/plain-row:text-foreground/80";
 
 interface ProgressGroupContextValue {
+	/** Closed from a stuck header: the steps go at once instead of shrinking under it. */
+	readonly closesAtOnce: boolean;
 	readonly done: boolean;
 	readonly expanded: boolean;
 	readonly exportMode: boolean;
 	readonly hasRows: boolean;
 	readonly open: boolean;
 	readonly panelId?: string;
-	readonly toggle: () => void;
+	readonly toggle: (trigger: HTMLElement) => void;
 }
 
 const ProgressGroupContext = createContext<ProgressGroupContextValue | null>(null);
@@ -46,7 +49,8 @@ export interface ProgressGroupRootProps {
 	readonly done: boolean;
 	readonly expanded?: boolean;
 	readonly exportMode?: boolean;
-	readonly onToggle?: () => void;
+	/** `trigger` is the pressed row, for hosts that keep it in place while the height changes. */
+	readonly onToggle?: (trigger: HTMLElement) => void;
 }
 
 export function ProgressGroupRoot({
@@ -59,17 +63,22 @@ export function ProgressGroupRoot({
 }: ProgressGroupRootProps): JSX.Element {
 	const [uncontrolled, setUncontrolled] = useState(false);
 	const expanded = expandedProp ?? uncontrolled;
+	const [closesAtOnce, setClosesAtOnce] = useState(false);
 	const toggle = useCallback(
-		() => (onToggle ? onToggle() : setUncontrolled((value) => !value)),
-		[onToggle],
+		(trigger: HTMLElement) => {
+			setClosesAtOnce(expanded && isStuck(trigger));
+			if (onToggle) onToggle(trigger);
+			else setUncontrolled((value) => !value);
+		},
+		[expanded, onToggle],
 	);
 	const generatedId = useId();
 	const panelId = exportMode ? `export-progress-group-${generatedId}` : undefined;
 	const open = expanded || exportMode;
 	const hasRows = blockCount > 0;
 	const value = useMemo(
-		() => ({ done, expanded, exportMode, hasRows, open, panelId, toggle }),
-		[done, expanded, exportMode, hasRows, open, panelId, toggle],
+		() => ({ closesAtOnce, done, expanded, exportMode, hasRows, open, panelId, toggle }),
+		[closesAtOnce, done, expanded, exportMode, hasRows, open, panelId, toggle],
 	);
 	return <ProgressGroupContext.Provider value={value}>{children}</ProgressGroupContext.Provider>;
 }
@@ -97,6 +106,26 @@ export const ProgressGroupFrame = forwardRef<HTMLDivElement, ProgressGroupPrimit
 	},
 );
 
+const STICKY_HEADER_SELECTOR = "[data-progress-group-sticky]";
+
+/** The header has left its own place at the top of the group to stay in view. */
+function isStuck(trigger: HTMLElement): boolean {
+	const header = trigger.closest<HTMLElement>(STICKY_HEADER_SELECTOR);
+	const frame = header?.parentElement;
+	return !!header && !!frame && header.getBoundingClientRect().top - frame.getBoundingClientRect().top > 1;
+}
+
+/**
+ * Keeps the trigger in view while the reader is anywhere inside an open group, so it can be
+ * closed without scrolling back. Pure CSS: nothing runs while scrolling.
+ */
+export function ProgressGroupStickyHeader({ children }: { readonly children: ReactNode }): JSX.Element {
+	const { exportMode, hasRows, open } = useProgressGroupContext("ProgressGroup.StickyHeader");
+	return (
+		<div data-progress-group-sticky={open && hasRows && !exportMode ? "on" : "off"}>{children}</div>
+	);
+}
+
 export interface ProgressGroupTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 	readonly asChild?: boolean;
 }
@@ -114,7 +143,7 @@ export const ProgressGroupTrigger = forwardRef<HTMLButtonElement, ProgressGroupT
 				type={asChild ? undefined : (type ?? "button")}
 				onClick={(event) => {
 					onClick?.(event);
-					if (!event.defaultPrevented && hasRows) toggle();
+					if (!event.defaultPrevented && hasRows) toggle(event.currentTarget);
 				}}
 				data-export-toggle={panelId}
 				aria-expanded={open}
@@ -183,11 +212,12 @@ function RowEntranceScope({ children }: { readonly children: ReactNode }): JSX.E
 }
 
 export function ProgressGroupContent({ children }: { readonly children: ReactNode }): JSX.Element {
-	const { expanded, exportMode, hasRows, open, panelId } =
+	const { closesAtOnce, expanded, exportMode, hasRows, open, panelId } =
 		useProgressGroupContext("ProgressGroup.Content");
 	return (
 		<CollapsePanel
 			open={open && hasRows}
+			instantClose={closesAtOnce}
 			id={panelId}
 			exportPanel={exportMode}
 			hidden={exportMode && !expanded}
@@ -202,7 +232,7 @@ export function ProgressGroupContent({ children }: { readonly children: ReactNod
 interface ProgressGroupRowContextValue {
 	readonly exportMode: boolean;
 	readonly open: boolean;
-	readonly toggle: () => void;
+	readonly toggle: (trigger: HTMLElement) => void;
 }
 
 const ProgressGroupRowContext = createContext<ProgressGroupRowContextValue | null>(null);
@@ -211,7 +241,7 @@ export interface ProgressGroupRowRootProps {
 	readonly children: ReactNode;
 	readonly exportMode?: boolean;
 	readonly expanded?: boolean;
-	readonly onToggle?: () => void;
+	readonly onToggle?: (trigger: HTMLElement) => void;
 }
 
 export function ProgressGroupRowRoot({
@@ -272,7 +302,7 @@ export const ProgressGroupRowTrigger = forwardRef<
 			type={asChild ? undefined : (type ?? "button")}
 			onClick={(event) => {
 				onClick?.(event);
-				if (!event.defaultPrevented && !disabled) toggle();
+				if (!event.defaultPrevented && !disabled) toggle(event.currentTarget);
 			}}
 			aria-expanded={open || exportMode}
 			disabled={disabled}
@@ -340,6 +370,7 @@ export function ProgressGroupRowContent({ children }: { readonly children: React
 export const ProgressGroup = {
 	Root: ProgressGroupRoot,
 	Frame: ProgressGroupFrame,
+	StickyHeader: ProgressGroupStickyHeader,
 	Trigger: ProgressGroupTrigger,
 	Status: ProgressGroupStatus,
 	Title: ProgressGroupTitle,

@@ -109,6 +109,50 @@ describe("运行中的工具组", () => {
 	});
 });
 
+describe("吸顶的标题行", () => {
+	const group = (expanded: boolean, onToggle: (trigger: HTMLElement) => void) =>
+		act(() =>
+			root.render(
+				<ProgressGroup.Root blockCount={1} done expanded={expanded} onToggle={onToggle}>
+					<ProgressGroup.Frame data-frame="">
+						<ProgressGroup.StickyHeader>
+							<ProgressGroup.Trigger>工作过程</ProgressGroup.Trigger>
+						</ProgressGroup.StickyHeader>
+						<ProgressGroup.Content>
+							<span data-step="a" />
+						</ProgressGroup.Content>
+					</ProgressGroup.Frame>
+				</ProgressGroup.Root>,
+			),
+		);
+	const header = () => host.querySelector<HTMLElement>("[data-progress-group-sticky]");
+	const placeFrameAt = (top: number) => {
+		const frame = host.querySelector<HTMLElement>("[data-frame]");
+		if (frame) frame.getBoundingClientRect = () => new DOMRect(0, top, 100, 1000);
+	};
+	const closedAtOnce = () => row("a")?.closest(".hidden") !== null;
+
+	it("只在展开时吸顶", () => {
+		group(false, () => {});
+		expect(header()?.dataset.progressGroupSticky).toBe("off");
+		group(true, () => {});
+		expect(header()?.dataset.progressGroupSticky).toBe("on");
+	});
+
+	it.each([
+		["吸住时收起，步骤当次就让出高度", -800, true],
+		["没吸住时收起，仍播高度动画", 0, false],
+	])("%s", (_name, frameTop, atOnce) => {
+		const onToggle = vi.fn();
+		group(true, onToggle);
+		placeFrameAt(frameTop);
+		act(() => host.querySelector("button")?.click());
+		expect(onToggle).toHaveBeenCalledWith(host.querySelector("button"));
+		group(false, onToggle);
+		expect(closedAtOnce()).toBe(atOnce);
+	});
+});
+
 describe("SegmentShell", () => {
 	it("入场只在挂载时决定，之后切换不重挂内容", () => {
 		act(() => root.render(<SegmentShell animateIn>text</SegmentShell>));
