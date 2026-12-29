@@ -1008,6 +1008,7 @@ tooltipLinks: [
 
 - 权限：`ui.slot.tool-call`（缺权限**抛错**）
 - 与消息卡片互补：卡片挂在消息下方；本槽替换**工具调用那一行**的渲染
+- 默认独立显示、始终可见；传 `foldable: true`（Plugin API `^2.24.0`）则留在折叠的工作过程里，展开那一行才显示，适合过程记录。可折叠的工具不注入 `md_intro`，codemode 脚本仍可调用，手机端按普通工具行显示
 - 插件工具也可返回 `cards` 走消息卡片（见 [message-cards](./message-cards.md)）；需要行内富 UI 时用本 API
 
 ```ts

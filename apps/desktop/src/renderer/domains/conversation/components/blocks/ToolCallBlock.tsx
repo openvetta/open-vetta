@@ -246,13 +246,13 @@ export function ToolCallBlockViewHost({
 
 	if (approvedPlan) return <PlanEntryCard plan={approvedPlan} />;
 	if (block.toolName === CODEMODE_TOOL) return <CodemodeToolCall block={block} exportMode={exportMode} />;
-	if (pluginSlot) {
+	if (pluginSlot && !pluginSlot.foldable) {
 		return <PluginToolCallContent block={block} mdIntro={projection.mdIntro} pluginSlot={pluginSlot} />;
 	}
 
 	return (
 		<ToolCall.Root
-			canExpand={projection.canExpand}
+			canExpand={projection.canExpand || pluginSlot !== undefined}
 			expanded={expansion.expanded}
 			exportMode={exportMode}
 			panelId={expansion.panelId}
@@ -277,7 +277,11 @@ export function ToolCallBlockViewHost({
 					<ToolCall.Chevron />
 				</ToolCall.Trigger>
 				<ToolCall.Content>
-					<ToolCallContent block={block} exportMode={exportMode} backgroundTask={backgroundTask} />
+					{pluginSlot ? (
+						<PluginToolCallContent block={block} mdIntro={projection.mdIntro} pluginSlot={pluginSlot} />
+					) : (
+						<ToolCallContent block={block} exportMode={exportMode} backgroundTask={backgroundTask} />
+					)}
 				</ToolCall.Content>
 			</ToolCall.Frame>
 		</ToolCall.Root>

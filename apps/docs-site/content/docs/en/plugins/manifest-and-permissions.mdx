@@ -129,7 +129,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 
 ## Plugin API versions
 
-The desktop host currently implements Plugin API `2.23.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+The desktop host currently implements Plugin API `2.24.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
 
 | Version | Adds |
 | --- | --- |

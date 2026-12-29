@@ -577,6 +577,13 @@ export interface PluginToolCallSlotContribution {
 	id: string;
 	toolName: string;
 	component: ComponentType<PluginToolCallSlotProps>;
+	/**
+	 * Keep the call inside the collapsed work process: it stays an ordinary tool row and
+	 * `component` is what the reader sees after expanding it. Use it for a record of a step
+	 * rather than a deliverable. Default `false`: the component stands on its own in the
+	 * transcript, always visible. Needs Plugin API `^2.24.0`; older hosts ignore it.
+	 */
+	foldable?: boolean;
 }
 
 /**

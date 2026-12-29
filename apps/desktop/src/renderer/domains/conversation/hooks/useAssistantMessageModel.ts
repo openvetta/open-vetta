@@ -34,7 +34,10 @@ export function useAssistantMessageModel({
 	predicting = false,
 }: AssistantMessageModelInput): AssistantMessageModel {
 	const toolCallSlots = useAtomValue(pluginToolCallSlotsAtom);
-	const customToolNames = useMemo(() => new Set(toolCallSlots.map((slot) => slot.toolName)), [toolCallSlots]);
+	const customToolNames = useMemo(
+		() => new Set(toolCallSlots.filter((slot) => !slot.foldable).map((slot) => slot.toolName)),
+		[toolCallSlots],
+	);
 	// 已批准的计划在列表里是独立卡片、不并入工具组。
 	const standaloneToolCallIds = useMemo(() => standaloneToolCallIdsOf(message.blocks), [message.blocks]);
 	const isCurrentlyStreaming =

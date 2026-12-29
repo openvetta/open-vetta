@@ -471,6 +471,8 @@ export interface RegisteredToolCallSlot {
 	slotId: string;
 	toolName: string;
 	component: PluginToolCallSlotContribution["component"];
+	/** 留在折叠的过程里，展开那一行才显示。 */
+	foldable?: boolean;
 }
 
 /** Tool-call renderers keyed by `toolName`. First registered renderer wins. */

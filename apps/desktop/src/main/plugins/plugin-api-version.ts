@@ -34,8 +34,9 @@
  *   （`ctx.abilities`）、OAuth 账号（`ctx.connections` 与 `providers.oauth`）、按插件授权的目录选择
  *   （`fs.pickDirectory` / `pickFile`）、`storage.onDidChange`、可选 CLI（`providers.cli[].optional`）、
  *   整页视图参数、可更新的提示与系统通知、`network.request` 的重定向/大小/编码选项。
+ * - 2.24.0：`registerToolCallSlot` 的 `foldable`：插件视图留在折叠的工作过程里，展开那一行才显示。
  *
  * 清单校验对未知字段 fail-closed。作者把 `pluginApiVersion` 写成用到的那一档，
  * 旧宿主才能给出明确的版本错误。
  */
-export const PLUGIN_API_VERSION = "2.23.0";
+export const PLUGIN_API_VERSION = "2.24.0";
