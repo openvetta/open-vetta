@@ -562,6 +562,11 @@ textarea:disabled,
 	box-shadow: none;
 }
 
+/* 侧边栏列表两端的「回到顶部」「去底部」压在文字上，没有玻璃亮边就用一圈细边和列表分开（浅色的细边在组件里）。 */
+:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="glass-button"][data-quick-scroll] {
+	border-color: rgb(255 255 255 / 0.16);
+}
+
 /* 常驻在窗口边上的按钮组（侧边栏底部的工作空间切换与设置入口、页头右上角的操作栏）在非 mac 上画成幽灵：
    窗口墙面是不透明平涂，常驻的胶囊底贴在上面像一块贴片（openvetta/open-vetta#88）。组件传 glass 并打 data-chrome-group 标记，
    这里去掉容器底和分隔线，只留悬停 / 选中项的底色，与 ButtonGroup 的 ghost 一致。

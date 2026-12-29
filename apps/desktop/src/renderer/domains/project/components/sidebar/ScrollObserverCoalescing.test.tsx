@@ -117,7 +117,7 @@ describe("QuickScrollOverlay", () => {
 		}
 	});
 
-	it("连续 scroll 合帧，一帧后按滚动位置更新上下轨可见性", () => {
+	it("连续 scroll 合帧，一帧后按滚动位置更新上下按钮可见性", () => {
 		const scrollElement = document.createElement("div");
 		defineScrollMetrics(scrollElement, { scrollHeight: 1000, clientHeight: 100 });
 		scrollElement.scrollTop = 500;
@@ -130,10 +130,10 @@ describe("QuickScrollOverlay", () => {
 		expect(frameQueue.size).toBe(1);
 		flushFrames();
 
-		const topRail = getByLabelText("回到顶部");
-		const bottomRail = getByLabelText("去底部");
-		expect(topRail.hasAttribute("disabled")).toBe(false);
-		expect(bottomRail.hasAttribute("disabled")).toBe(false);
+		const topButton = getByLabelText("回到顶部");
+		const bottomButton = getByLabelText("去底部");
+		expect(topButton.hasAttribute("disabled")).toBe(false);
+		expect(bottomButton.hasAttribute("disabled")).toBe(false);
 		scrollElement.remove();
 	});
 

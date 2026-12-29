@@ -9,6 +9,9 @@ export interface ProjectsPanelSection {
 	tourAnchor?: string;
 }
 
+/** 渐隐高度：盖过浮在两端的「回到顶部」「去底部」按钮，按钮后面的文字才会淡下去。 */
+const EDGE_FADE_SIZE = 40;
+
 export interface ProjectsPanelViewProps {
 	/** 底部被浮层（如玻璃按钮）盖住的高度（px）：列表铺到底，末尾留出这段空白，滚到底时最后一行不被挡。默认 0。 */
 	bottomInset?: number;
@@ -51,6 +54,8 @@ export function ProjectsPanelView({
 					<ScrollFade
 						data-sidebar-selection-scroll="true"
 						onScrollRef={onScrollRef}
+						edges="both"
+						fadeSize={EDGE_FADE_SIZE}
 						bottomInset={bottomInset}
 						style={insetStyle}
 						className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto no-scrollbar"
