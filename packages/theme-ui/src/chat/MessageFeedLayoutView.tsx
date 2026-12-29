@@ -2,6 +2,7 @@ import { cn } from "@vetta-org/ui/utils";
 import { Slot } from "radix-ui";
 import "../shared/presence-scrollbar.css";
 import "./message-feed-fade.css";
+import "./message-feed-floating.css";
 import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 import { forwardRef } from "react";
 import { useMessageFeedContext } from "./MessageFeedContext";

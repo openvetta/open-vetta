@@ -1,4 +1,3 @@
-import { Button } from "@shared/components/ui/button";
 import { conversationItemRenderKey } from "@shared/conversation";
 import { PerfMessageScrollProfiler } from "@shared/lib/perf-message-scroll-profiler";
 import {
@@ -11,6 +10,7 @@ import type { ChatConversationItem } from "@shared/store/chat-atoms";
 import type { Usage } from "@vetta/ai/protocol";
 import { MessageFeed } from "@vetta-org/theme-ui/chat/MessageFeedView";
 import { MessageFeedLayout } from "@vetta-org/theme-ui/chat/MessageFeedLayoutView";
+import { GlassButton } from "@vetta-org/ui/glass-button";
 import { memo, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ListRange, SizeFunction } from "react-virtuoso";
@@ -262,16 +262,14 @@ export function ConversationScrollToBottom() {
 	const { model } = useConversationViewport("Conversation.ScrollToBottom");
 	if (!model.scroll.showScrollToBottom) return null;
 	return (
-		<Button
-			type="button"
-			variant="outline"
-			size="icon"
-			className="absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-full border-border/60 bg-background/90 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground"
+		<GlassButton
+			data-message-feed-floating=""
+			blur={false}
+			className="absolute bottom-3 left-1/2 z-30 h-8 w-8 -translate-x-1/2 text-foreground/70 hover:text-foreground"
 			aria-label={t("messageList.scrollToBottom")}
 			title={t("messageList.scrollToBottom")}
+			icon={<span className="icon-[solar--arrow-down-linear] h-3.5 w-3.5" aria-hidden="true" />}
 			onClick={model.scroll.scrollToBottom}
-		>
-			<span className="icon-[solar--arrow-down-linear] h-3.5 w-3.5" aria-hidden="true" />
-		</Button>
+		/>
 	);
 }

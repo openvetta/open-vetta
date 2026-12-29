@@ -15,6 +15,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import "./message-feed-floating.css";
 import "./progress-group-sticky.css";
 import { CollapsePanel } from "../shared/CollapsePanel";
 import { RollingText } from "../shared/RollingText";
@@ -127,7 +128,15 @@ export function ProgressGroupStickyHeader({ children }: { readonly children: Rea
 		<div data-progress-group-sticky={sticky ? "on" : "off"}>
 			{children}
 			{/* 只借玻璃按钮的外观垫在标题后面，吸住时才显示；点击和焦点都归标题本身。 */}
-			{sticky ? <GlassButton aria-hidden blur={false} tabIndex={-1} data-progress-group-surface="" /> : null}
+			{sticky ? (
+				<GlassButton
+					aria-hidden
+					blur={false}
+					tabIndex={-1}
+					data-message-feed-floating=""
+					data-progress-group-surface=""
+				/>
+			) : null}
 		</div>
 	);
 }

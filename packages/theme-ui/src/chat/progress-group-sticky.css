@@ -23,8 +23,7 @@
 	pointer-events: auto;
 }
 
-/* 垫在标题后面的玻璃胶囊，亮边与投影来自 GlassButton。底色用实色、不开背景模糊：消息流带渐隐遮罩，
- * 遮罩里的模糊盖不住原来的文字，步骤会清晰地透出来，还要白付滚动时的合成开销。 */
+/* 垫在标题后面的玻璃胶囊，底色与悬停见 message-feed-floating.css。 */
 [data-progress-group-surface] {
 	position: absolute;
 	inset: 0 auto 0 -12px;
@@ -32,20 +31,7 @@
 	display: none;
 	width: calc(100% + 24px);
 	height: auto;
-	background-color: color-mix(in srgb, var(--foreground) var(--progress-group-surface-tint, 8%), var(--background));
 	pointer-events: none;
-}
-
-[data-mode="dark"] [data-progress-group-surface] {
-	--progress-group-surface-tint: 14%;
-}
-
-[data-progress-group-sticky="on"]:hover > [data-progress-group-surface] {
-	--progress-group-surface-tint: 18%;
-}
-
-[data-mode="dark"] [data-progress-group-sticky="on"]:hover > [data-progress-group-surface] {
-	--progress-group-surface-tint: 28%;
 }
 
 @container scroll-state(stuck: top) {
@@ -64,9 +50,4 @@
 	[data-progress-group-sticky="on"]:hover [data-progress-group-chevron] {
 		color: var(--foreground);
 	}
-}
-
-/* 非 mac 深色没有玻璃亮边（见 desktop styles.css），用一圈细边和步骤分开。 */
-:root:not([data-platform="mac"])[data-mode="dark"] [data-progress-group-surface] {
-	border: 1px solid rgb(255 255 255 / 0.16);
 }
