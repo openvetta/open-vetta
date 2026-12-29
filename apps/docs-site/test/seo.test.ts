@@ -61,17 +61,17 @@ describe("metadata", () => {
 		expect(home.openGraph).toMatchObject({ type: "website" });
 	});
 
-	it("emits unique article metadata, canonical, enriched short descriptions, and markdown alternate", () => {
+	it("emits unique article metadata, canonical, search description, and markdown alternate", () => {
 		const metadata = buildPageMetadata({
 			title: "配置模型",
 			description: "在设置中添加预设或自定义服务商。",
+			seoDescription: "在 Vetta 中配置模型服务商并验证连接。",
 			path: "/product/models",
 			isHome: false,
 		});
 
 		expect(metadata.title).toBe("配置模型");
-		expect(metadata.description).toContain("在设置中添加预设或自定义服务商。");
-		expect((metadata.description ?? "").length).toBeGreaterThanOrEqual(70);
+		expect(metadata.description).toBe("在 Vetta 中配置模型服务商并验证连接。");
 		expect(metadata.alternates).toEqual({
 			canonical: "/product/models/",
 			types: { "text/markdown": "/product/models.md" },
@@ -110,7 +110,7 @@ describe("metadata", () => {
 			types: { "text/markdown": "/product/models.md" },
 		});
 		expect(metadata.title).toEqual({ absolute: "Configure models | Open Vetta Desktop AI Agent Docs" });
-		expect((metadata.description ?? "").length).toBeGreaterThanOrEqual(70);
+		expect(metadata.description).toBe("Add and verify a model provider.");
 		expect(metadata.alternates).not.toHaveProperty("languages");
 		expect(metadata.openGraph).toMatchObject({
 			locale: "en_US",

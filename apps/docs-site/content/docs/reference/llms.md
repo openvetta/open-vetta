@@ -1,6 +1,7 @@
 ---
 title: LLM 文档入口
 description: 获取适合 Agent 发现、检索和一次性读取的 Markdown 文档。
+seoDescription: 让 AI Agent 直接读取 Vetta 文档：用 llms.txt 获取页面索引，在任意页面地址后加 .md 取得单页 Markdown，或用 llms-full.txt 一次读取全部内容，并了解各自适合的场景。
 ---
 
 本站从同一份 MDX 内容生成面向人类和 LLM 的输出，不单独维护容易失效的文本副本。

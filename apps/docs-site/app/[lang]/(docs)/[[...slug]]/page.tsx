@@ -117,6 +117,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 	return buildPageMetadata({
 		title: page.data.title,
 		description: page.data.description,
+		seoDescription: page.data.seoDescription,
 		path: page.url,
 		locale: language,
 		isHome: page.slugs.length === 0,
