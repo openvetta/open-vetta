@@ -1,8 +1,9 @@
 import { showToast } from "@shared/store/toast-atoms";
-import { Switch } from "@vetta-org/ui";
+import { Switch, cn } from "@vetta-org/ui";
 import type { PluginScheduleStatus } from "@vetta-org/plugin-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DETAIL_LABEL } from "./ability-detail-surface";
 
 /** 插件注册的定时任务：什么时候运行、上次结果如何，用户可以逐个关掉。没有就不占地方。 */
 export function PluginSchedulesSection({ pluginId }: { pluginId: string }): JSX.Element | null {
@@ -66,7 +67,7 @@ export function PluginSchedulesSection({ pluginId }: { pluginId: string }): JSX.
 
 	return (
 		<div>
-			<div className="mb-1.5 text-[11px] uppercase tracking-wide text-muted-foreground/60">
+			<div className={cn("mb-1.5", DETAIL_LABEL)}>
 				{t("plugin.schedules.title")}
 			</div>
 			{tasks.map((task) => (

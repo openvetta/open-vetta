@@ -1,8 +1,9 @@
 import { showToast } from "@shared/store/toast-atoms";
 import type { PluginConnectionStatus } from "@vetta-org/plugin-sdk";
-import { Button } from "@vetta-org/ui";
+import { Button, cn } from "@vetta-org/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DETAIL_LABEL } from "./ability-detail-surface";
 
 /** 用户通过这个插件连接的账号；没连过就不占地方。 */
 export function PluginConnectionsSection({ pluginId }: { pluginId: string }): JSX.Element | null {
@@ -45,7 +46,7 @@ export function PluginConnectionsSection({ pluginId }: { pluginId: string }): JS
 
 	return (
 		<div>
-			<div className="mb-1.5 text-[11px] uppercase tracking-wide text-muted-foreground/60">
+			<div className={cn("mb-1.5", DETAIL_LABEL)}>
 				{t("plugin.connections.title")}
 			</div>
 			{connections.map((connection) => (

@@ -74,6 +74,8 @@ Alpha 写法只允许 `/5 /10 /15 /20 /25 /30 /40 /50 /60 /70 /80`，例：`bg-p
 - **分层** 边框 `border-border/40~60` + 背景 `bg-card/30~60`（可叠 `backdrop-blur-sm`）
 - **hover** 只换边框颜色和背景透明度，**不加阴影、不放大、不平移超过 2px**
 
+**例外：能力详情面板**（`domains/abilities/components/detail`）不用上面的描边卡片，也不画分隔线、不用渐变和光晕。分层只靠留白、字号和平铺底色，底色与图标块、次要按钮统一取自 `ability-detail-surface.tsx`；强调用 `bg-primary/10`，每块内容最多一处。
+
 ### 2.2 阴影规则
 
 | 场景                   | 允许                                |
