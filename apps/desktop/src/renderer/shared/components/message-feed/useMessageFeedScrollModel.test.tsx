@@ -814,6 +814,46 @@ describe("useMessageFeedScrollModel", () => {
 		expect(element.scrollTop).toBe(800);
 	});
 
+	it("keeps following new content while a panel is dragged with the feed's width pinned", () => {
+		const frames: FrameRequestCallback[] = [];
+		vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+		vi.stubGlobal("cancelAnimationFrame", vi.fn());
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe() {}
+				disconnect() {}
+			},
+		);
+		const { result } = renderHook(() =>
+			useMessageFeedScrollModel({
+				active: false,
+				items: [{ id: "message-1" }],
+				resetKey: "feed-drag",
+				layoutResizing: true,
+			}),
+		);
+		const element = document.createElement("div");
+		Object.defineProperties(element, {
+			scrollHeight: { configurable: true, value: 1200 },
+			clientHeight: { configurable: true, value: 400 },
+			scrollTop: { configurable: true, writable: true, value: 600 },
+		});
+		act(() => result.current.scrollerRef(element));
+		frames.splice(0);
+
+		// 宽度在逐帧变化（没有锁住）：高度变化来自换行，不跟。
+		document.documentElement.setAttribute("data-resizing", "");
+		act(() => result.current.onTotalListHeightChange(1200));
+		expect(frames).toHaveLength(0);
+
+		document.documentElement.setAttribute("data-resizing", "pinned");
+		act(() => result.current.onTotalListHeightChange(1200));
+		drainFrames(frames);
+		document.documentElement.removeAttribute("data-resizing");
+		expect(element.scrollTop).toBe(800);
+	});
+
 	it("does not leak history-browsing follow state into the next session", () => {
 		vi.useFakeTimers();
 		vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));

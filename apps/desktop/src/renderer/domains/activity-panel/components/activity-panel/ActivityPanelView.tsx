@@ -73,7 +73,7 @@ export function ActivityPanelView({
 			) : null}
 			<Frame>
 				<ActivityPanelPrimitive.Body ref={model.panelRef}>
-					<div ref={registerDockedOutlet} className="flex min-h-0 flex-1 flex-col" />
+					<div ref={registerDockedOutlet} className="flex min-h-0 flex-1 flex-col" data-resize-pin="start" />
 				</ActivityPanelPrimitive.Body>
 			</Frame>
 		</>
