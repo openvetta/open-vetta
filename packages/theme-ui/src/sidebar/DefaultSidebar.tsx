@@ -9,6 +9,11 @@ import { SidebarPanel } from "./SidebarPanel";
 
 export interface DefaultSidebarProps {
 	bottomBar: ReactNode;
+	/**
+	 * 底部栏浮在列表上方，列表从按钮后面滚过，玻璃才有内容可透。按钮之间的空隙不拦点击。
+	 * 宿主要同时给列表留出底部栏的高度（`ProjectsPanelView` 的 `bottomInset`）。
+	 */
+	bottomBarOverlay?: boolean;
 	/** 「更多」自定义面板文案（宿主解析 i18n 后传入）。 */
 	navCustomizeLabels?: SidebarNavMorePanelLabels;
 	classNames?: SidebarClassNames;
@@ -23,6 +28,7 @@ export interface DefaultSidebarProps {
  */
 export function DefaultSidebar({
 	bottomBar,
+	bottomBarOverlay = false,
 	classNames,
 	model,
 	navCustomizeLabels,
@@ -84,9 +90,20 @@ export function DefaultSidebar({
 					{projects}
 				</div>
 			</div>
-			<div className={cn("relative shrink-0", classNames?.bottomBar)} data-theme-surface-root="sidebar.bottomBar">
+			<div
+				className={cn(
+					bottomBarOverlay
+						? "pointer-events-none absolute inset-x-0 bottom-0 z-20 [&_button:not(:disabled)]:pointer-events-auto"
+						: "relative shrink-0",
+					classNames?.bottomBar,
+				)}
+				data-theme-surface-root="sidebar.bottomBar"
+			>
 				<ThemeSurface slot="sidebar.bottomBar" />
-				<div className="relative z-10 overflow-hidden rounded-[inherit]">{bottomBar}</div>
+				{/* 浮层不裁切：玻璃按钮的投影会落到列表上，裁掉会露出一条直边。 */}
+				<div className={cn("relative z-10 rounded-[inherit]", !bottomBarOverlay && "overflow-hidden")}>
+					{bottomBar}
+				</div>
 			</div>
 		</SidebarPanel>
 	);

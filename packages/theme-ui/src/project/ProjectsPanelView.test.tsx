@@ -39,6 +39,16 @@ describe("ProjectsPanelView 滚动容器", () => {
 		expect(container.querySelector('[data-tour="sidebar-projects"]')?.textContent).toBe("projects");
 	});
 
+	it("底部有浮层时列表铺到底，末尾留白，「去底部」浮在浮层上方", () => {
+		const container = document.createElement("div");
+		container.innerHTML = renderToStaticMarkup(<ProjectsPanelView {...baseProps} bottomInset={40} />);
+		const scroller = container.querySelector<HTMLElement>("[data-sidebar-selection-scroll]");
+		expect(scroller?.style.paddingBottom).toBe("40px");
+		const toBottom = container.querySelector<HTMLElement>('[aria-label="Bottom"]');
+		expect(toBottom?.style.bottom).toBe("40px");
+		expect(toBottom?.className).toContain("absolute");
+	});
+
 	it("空状态滚动容器同样禁止横向滚动", () => {
 		const container = document.createElement("div");
 		container.innerHTML = renderToStaticMarkup(<ProjectsPanelView {...baseProps} showEmpty />);

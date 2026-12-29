@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 侧边栏底部栏可以浮在列表上方，列表从玻璃按钮后面滚过：`DefaultSidebar` 新增可选的 `bottomBarOverlay`，`ProjectsPanelView` 与 `QuickScrollOverlay` 新增可选的 `bottomInset`。默认布局不变。
+
 ## [0.8.0] — 2026-12-28
 
 - 新增 `PreviewConsentView`（`./file-preview/PreviewConsentView`）：文件在可读范围之外时代替预览显示，说明原因并让用户点击允许。

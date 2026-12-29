@@ -1,3 +1,4 @@
+import { GlassButton } from "@vetta-org/ui/glass-button";
 import { cn } from "@vetta-org/ui/utils";
 import {
 	type CSSProperties,
@@ -20,6 +21,8 @@ export interface QuickScrollLabels {
 }
 
 export interface QuickScrollOverlayProps {
+	/** Height (px) covered by an overlay at the bottom. When set, the bottom rail floats above it instead of taking layout space. */
+	bottomInset?: number;
 	children: ReactNode;
 	className?: string;
 	labels: QuickScrollLabels;
@@ -38,8 +41,11 @@ const HIDDEN: QuickScrollVisibility = { showBottom: false, showTop: false };
  * Layout rails above/below a scroll list (not a floating overlay).
  * Each rail collapses its height to 0 when the viewport is at that edge,
  * so the list reclaims space with a smooth transition.
+ * With `bottomInset` the list runs underneath the host's overlay, so the bottom rail
+ * becomes a small glass button above it, shown only while the list is hovered or focused.
  */
 export function QuickScrollOverlay({
+	bottomInset = 0,
 	children,
 	className,
 	labels,
@@ -117,7 +123,7 @@ export function QuickScrollOverlay({
 	};
 
 	return (
-		<div className={cn("flex min-h-0 flex-col overflow-hidden", className)} style={style}>
+		<div className={cn("group/quick-scroll relative flex min-h-0 flex-col overflow-hidden", className)} style={style}>
 			<QuickScrollRail
 				edge="top"
 				label={labels.top}
@@ -125,12 +131,27 @@ export function QuickScrollOverlay({
 				onClick={() => scrollTo(0)}
 			/>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
-			<QuickScrollRail
-				edge="bottom"
-				label={labels.bottom}
-				visible={visibility.showBottom}
-				onClick={() => scrollTo(scrollElement?.scrollHeight ?? 0)}
-			/>
+			{bottomInset > 0 ? (
+				<GlassButton
+					aria-label={labels.bottom}
+					className={cn(
+						"absolute left-1/2 z-10 h-5 w-8 -translate-x-1/2 text-muted-foreground",
+						"opacity-0 transition-opacity duration-150 disabled:opacity-0",
+						"group-hover/quick-scroll:enabled:opacity-100 focus-visible:opacity-100",
+					)}
+					disabled={!visibility.showBottom}
+					icon={<span aria-hidden="true" className="icon-[solar--alt-arrow-down-linear] h-3 w-3" />}
+					style={{ bottom: bottomInset }}
+					onClick={() => scrollTo(scrollElement?.scrollHeight ?? 0)}
+				/>
+			) : (
+				<QuickScrollRail
+					edge="bottom"
+					label={labels.bottom}
+					visible={visibility.showBottom}
+					onClick={() => scrollTo(scrollElement?.scrollHeight ?? 0)}
+				/>
+			)}
 		</div>
 	);
 }
