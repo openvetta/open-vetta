@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { modelPost, swarmMember, swarmView } from "@domains/swarm/swarm-fixtures.test-support";
 import { swarmEndRequestAtom } from "@domains/swarm/swarm-actions";
-import { swarmPanelModeAtom } from "@domains/swarm/swarm-hooks";
+import { pickedSwarmAtom, swarmPanelModeAtom } from "@domains/swarm/swarm-hooks";
 import { activityPanelOpenAtom, filePreviewAtom, filePreviewContextReadonlyAtom } from "@shared/store/atoms";
 import { EMPTY_SWARM_SESSION, swarmSessionAtom } from "@shared/store/swarm-atoms";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -91,6 +91,7 @@ async function renderPanel() {
 
 describe("activity panel swarm tab", () => {
 	beforeEach(() => {
+		store.set(pickedSwarmAtom, null);
 		vi.clearAllMocks();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -184,7 +185,7 @@ describe("activity panel swarm tab", () => {
 			members: [swarmMember("old-bee", { state: { kind: "retired" } })],
 		});
 		swarm.readEarlier.mockResolvedValueOnce({ view: earlier, posts: [] });
-		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5 }] });
+		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5, goal: null, tasks: [], workerCount: 1 }] });
 		await renderPanel();
 		await pickSwarm("switcher.earlier");
 		await waitFor(() => expect(document.querySelector('[data-member="old-bee"]')).not.toBeNull());
@@ -300,7 +301,7 @@ describe("activity panel swarm tab", () => {
 			members: [swarmMember("old-bee", { state: { kind: "retired" } })],
 		});
 		swarm.readEarlier.mockResolvedValueOnce({ view: earlier, posts: [] });
-		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5 }] });
+		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5, goal: null, tasks: [], workerCount: 1 }] });
 		await renderPanel();
 		expect(document.querySelector('[data-member="old-bee"]')).toBeNull();
 

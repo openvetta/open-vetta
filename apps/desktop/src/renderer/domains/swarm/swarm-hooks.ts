@@ -3,7 +3,7 @@ import { shareStructure } from "@shared/lib/share-structure";
 import { activityPanelOpenAtom, activityPanelTabByProjectAtom } from "@shared/store/atoms";
 import { isSwarmLive, type SwarmSessionState, swarmViewAtom } from "@shared/store/swarm-atoms";
 import type { SwarmPanelMode, SwarmViewModel } from "@vetta-org/theme-ui/swarm";
-import { atom, useAtomValue, useSetAtom } from "jotai";
+import { atom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -117,6 +117,45 @@ export function useWhileLive<Value>(value: Value, live: boolean): Value {
 		if (live) kept.current = value;
 	}, [live, value]);
 	return live ? value : kept.current;
+}
+
+interface PickedSwarm {
+	readonly sessionId: string;
+	/** The newest swarm when the pick was made: a newer one brings the reader back to the newest. */
+	readonly latestId: string;
+	readonly swarmId: string;
+}
+
+export const pickedSwarmAtom = atom<PickedSwarm | null>(null);
+
+/** Which earlier swarm the panel shows, null for the newest; picked in the panel or from the conversation. */
+export function usePickedSwarm(
+	sessionId: string | null,
+	latestId: string | undefined,
+): readonly [string | null, (swarmId: string | null) => void] {
+	const picked = useAtomValue(pickedSwarmAtom);
+	const setPicked = useSetAtom(pickedSwarmAtom);
+	const pick = useCallback(
+		(swarmId: string | null) =>
+			setPicked(sessionId && latestId && swarmId && swarmId !== latestId ? { sessionId, latestId, swarmId } : null),
+		[latestId, sessionId, setPicked],
+	);
+	const current = picked && picked.sessionId === sessionId && picked.latestId === latestId ? picked.swarmId : null;
+	return [current, pick];
+}
+
+/** Opens the panel's swarm tab on one swarm of this session, the newest or an earlier one. */
+export function useOpenSwarmRecord(sessionId: string, cwd: string | null | undefined): (swarmId: string) => void {
+	const store = useStore();
+	const openPanel = useOpenSwarmPanel(cwd);
+	return useCallback(
+		(swarmId) => {
+			const latestId = store.get(swarmViewAtom(sessionId))?.swarmId;
+			store.set(pickedSwarmAtom, latestId && latestId !== swarmId ? { sessionId, latestId, swarmId } : null);
+			openPanel();
+		},
+		[openPanel, sessionId, store],
+	);
 }
 
 /** Opens the activity panel on the swarm tab of this project. */

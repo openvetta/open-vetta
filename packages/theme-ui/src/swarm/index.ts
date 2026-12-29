@@ -23,6 +23,8 @@ export type { SwarmOverviewViewProps } from "./SwarmOverviewView";
 export { SwarmOverviewView } from "./SwarmOverviewView";
 export type { SwarmPanelMode, SwarmPanelViewProps } from "./SwarmPanelView";
 export { SwarmPanelView, swarmSummaryLine } from "./SwarmPanelView";
+export type { SwarmRecordLineViewProps } from "./SwarmRecordLineView";
+export { SwarmRecordLineView } from "./SwarmRecordLineView";
 export type {
 	SwarmEndStageLabels,
 	SwarmEndStageViewProps,

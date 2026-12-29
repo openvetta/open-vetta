@@ -7,11 +7,12 @@ import { activityPanelOpenAtom, filePreviewAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { SWARM_COORDINATOR_ID, SwarmPanelView } from "@vetta-org/theme-ui/swarm";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSwarmActions } from "../swarm-actions";
 import {
 	swarmPanelModeAtom,
 	useEarlierSwarm,
+	usePickedSwarm,
 	useSwarmSessionId,
 	useSwarmViewModel,
 	useWhileLive,
@@ -37,11 +38,7 @@ export function SwarmTabPanel(): JSX.Element | null {
 	const panelOpen = useAtomValue(activityPanelOpenAtom);
 	// Behind another tab or a closed panel there is nothing to see: catch up when shown again.
 	const latest = useWhileLive(useSwarmSession(sessionId), tabActive && panelOpen);
-	const [pickedId, setPickedId] = useState<string | null>(null);
-	const latestId = latest.view?.swarmId;
-	// A new swarm, or another session, brings the reader back to the newest one.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the ids are the triggers, not values read here.
-	useEffect(() => setPickedId(null), [sessionId, latestId]);
+	const [pickedId, setPickedId] = usePickedSwarm(sessionId, latest.view?.swarmId);
 	const earlier = useEarlierSwarm(sessionId, pickedId);
 	const state = pickedId ? earlier : latest;
 	const model = useSwarmViewModel(state ?? latest);
