@@ -16,7 +16,7 @@ import { i18n, initI18n } from "@shared/i18n";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderNewSwarmSkill } from "../../../../../main/skills/swarm-skill-document";
+import { parseSkillFile, renderNewSwarmSkill } from "../../../../../main/skills/swarm-skill-document";
 import { useAbilitiesModel } from "../../hooks/useAbilitiesModel";
 import { AbilitiesPageView } from "../AbilitiesPageView";
 
@@ -231,6 +231,19 @@ describe("能力页的蜂巢技能", () => {
 
 		await waitFor(() => expect(files.get("swarm-copy")).toContain("Split the work."));
 		expect(files.get("swarm-copy")).toContain("disable-model-invocation: true");
+	});
+
+	it("说明可以分行写，换行原样写进 SKILL.md", async () => {
+		const user = userEvent.setup();
+		render(<Page />);
+		await openCreateStage(user);
+		await user.type(within(stage()).getByPlaceholderText("my-swarm"), "relay");
+		await user.type(within(stage()).getByRole("textbox", { name: "Description" }), "Relay work{Enter}Use for handoffs");
+		await user.type(within(stage()).getByRole("textbox", { name: "Body (Markdown)" }), "Hand off.");
+		await user.click(within(stage()).getByRole("button", { name: "Save" }));
+
+		await waitFor(() => expect(files.has("relay")).toBe(true));
+		expect(parseSkillFile(files.get("relay")!, "relay").description).toBe("Relay work\nUse for handoffs");
 	});
 
 	it("同名已存在时提示改名，不关表单也不覆盖", async () => {
