@@ -4,7 +4,11 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-30
+
 - 新增 `BackgroundTasksSplitView` 与 `PortsSplitView`：后台任务、端口映射在宽屏下的左右布局。`BackgroundTasksTabPanelView` 新增可选的 `selectedItemKey`，并导出 `backgroundWorkItemKey`。原有视图外观不变。
+- `SwarmPanelView` 够宽时并排显示各视图：880px 起概览常驻左侧，1360px 起留言板也常驻，其余视图仍用切换按钮。窄面板不变。
+- 聊天页头操作移除 `ExitStandalone`：退出独立模式的入口由宿主放进菜单。
 
 ## [0.10.0] — 2026-12-30
 
