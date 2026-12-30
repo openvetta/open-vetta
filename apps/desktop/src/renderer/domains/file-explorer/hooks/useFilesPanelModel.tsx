@@ -1,5 +1,4 @@
-import { Button } from "@shared/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui";
+import { ButtonGroupItem, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui";
 import {
 	FILE_EXPLORER_ENTRY_EXISTS_ERROR,
 	getFileExplorerEntryNameIssue,
@@ -608,7 +607,7 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 			rootDir: null,
 			labels: {
 				selectProject: t("fileExplorer.selectProject"),
-				headerTitle: t("fileExplorer.fileList"),
+				toolbar: t("fileExplorer.fileList"),
 			},
 			refreshButton: null,
 			loadingRoot: false,
@@ -623,34 +622,29 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 	const projectName = getProjectDisplayName(rootDir, defaultCwd);
 
 	const clearArtifactsButton: ReactNode = clearArtifactsScope ? (
-		<Button
-			variant="ghost"
-			size="icon-xs"
+		<ButtonGroupItem
 			title={t("fileExplorer.clearArtifacts")}
+			aria-label={t("fileExplorer.clearArtifacts")}
 			onClick={handleClearArtifacts}
-		>
-			<span className="icon-[solar--broom-linear] h-3.5 w-3.5" />
-		</Button>
+			icon={<span className="icon-[solar--broom-linear] size-4" />}
+		/>
 	) : undefined;
 
 	const refreshButton = (
-		<Button
-			variant="ghost"
-			size="icon-xs"
+		<ButtonGroupItem
 			title={t("fileExplorer.refresh")}
+			aria-label={t("fileExplorer.refresh")}
 			onClick={() => void refreshDir(rootDir)}
-		>
-			<span className="icon-[solar--refresh-linear] h-3.5 w-3.5" />
-		</Button>
+			icon={<span className="icon-[solar--refresh-linear] size-4" />}
+		/>
 	);
 
 	const workspaceRoot = { name: projectName, path: rootDir };
 	const pluginToolbarActionNodes = sortFileExplorerActions(pluginToolbarActions).map((action) => (
-		<Button
+		<ButtonGroupItem
 			key={action.actionId}
-			variant="ghost"
-			size="icon-xs"
 			title={resolvePluginText(action.pluginId, action.label)}
+			aria-label={resolvePluginText(action.pluginId, action.label)}
 			onClick={() => {
 				void Promise.resolve(
 					action.run({
@@ -661,21 +655,24 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 					console.error(`Plugin ${action.pluginId} file explorer toolbar action failed`, error);
 				});
 			}}
-		>
-			<PluginInlineI18nBoundary pluginId={action.pluginId}>
-				{action.icon ?? <span className="icon-[solar--magic-stick-3-linear] h-3.5 w-3.5" />}
-			</PluginInlineI18nBoundary>
-		</Button>
+			icon={
+				<PluginInlineI18nBoundary pluginId={action.pluginId}>
+					{action.icon ?? <span className="icon-[solar--magic-stick-3-linear] size-4" />}
+				</PluginInlineI18nBoundary>
+			}
+		/>
 	));
 	const toolbarActions = (
 		<>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button variant="ghost" size="icon-xs" title={t("fileExplorer.newMenu")}>
-						<span className="icon-[solar--document-add-outline] h-3.5 w-3.5" />
-					</Button>
+					<ButtonGroupItem
+						title={t("fileExplorer.newMenu")}
+						aria-label={t("fileExplorer.newMenu")}
+						icon={<span className="icon-[solar--document-add-linear] size-4" />}
+					/>
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="start">
+				<DropdownMenuContent side="top" align="start">
 					<DropdownMenuItem onSelect={() => beginCreate("file")}>
 						<span className="icon-[solar--document-add-linear] h-4 w-4" />
 						{t("fileExplorer.newFile")}
@@ -686,17 +683,15 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			<Button
-				variant="ghost"
-				size="icon-xs"
+			<ButtonGroupItem
 				title={t("fileExplorer.collapseAll")}
+				aria-label={t("fileExplorer.collapseAll")}
 				onClick={() => {
 					setCreatingEntry(null);
 					collapseAll();
 				}}
-			>
-				<span className="icon-[solar--minimize-square-linear] h-3.5 w-3.5" />
-			</Button>
+				icon={<span className="icon-[solar--minimize-square-linear] size-4" />}
+			/>
 			{pluginToolbarActionNodes}
 			<FileExplorerSettings />
 		</>
@@ -776,7 +771,7 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 		rootDir,
 		labels: {
 			selectProject: t("fileExplorer.selectProject"),
-			headerTitle: t("fileExplorer.fileList"),
+			toolbar: t("fileExplorer.fileList"),
 		},
 		clearArtifactsButton,
 		toolbarActions,
