@@ -9,7 +9,7 @@ it("keeps the resize handle outside the tree column so it cannot cover the tree 
 	const host = document.createElement("div");
 	document.body.append(host);
 	const root = createRoot(host);
-	const onTreeResize = vi.fn();
+	let treeWidth = 220;
 	const render = (showTree: boolean, showPreview: boolean) =>
 		act(() =>
 			root.render(
@@ -17,7 +17,9 @@ it("keeps the resize handle outside the tree column so it cannot cover the tree 
 					showTree={showTree}
 					showPreview={showPreview}
 					treeWidth={220}
-					onTreeResize={onTreeResize}
+					onTreeResize={(delta) => {
+						treeWidth += delta;
+					}}
 					tree={<div data-testid="tree" />}
 					preview={<div data-testid="preview" />}
 				/>,
@@ -39,7 +41,7 @@ it("keeps the resize handle outside the tree column so it cannot cover the tree 
 		document.dispatchEvent(new MouseEvent("pointermove", { clientX: 250 }));
 		document.dispatchEvent(new MouseEvent("pointerup", { clientX: 250 }));
 	});
-	expect(onTreeResize).toHaveBeenCalledWith(30);
+	expect(treeWidth).toBe(250);
 	vi.unstubAllGlobals();
 
 	render(false, true);

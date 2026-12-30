@@ -32,11 +32,11 @@ const file = (name: string) => ({ name, path: `/p/${name}`, isDirectory: false, 
 describe("FilesPanelView", () => {
 	let host: HTMLDivElement;
 	let root: Root;
-	const refresh = vi.fn();
+	let refreshes = 0;
 
 	beforeEach(() => {
 		(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-		refresh.mockClear();
+		refreshes = 0;
 		host = document.createElement("div");
 		document.body.append(host);
 		root = createRoot(host);
@@ -45,7 +45,7 @@ describe("FilesPanelView", () => {
 				<FilesPanelView
 					rootDir="/p"
 					labels={{ selectProject: "Select", toolbar: "Project files" }}
-					refreshButton={<ButtonGroupItem aria-label="Refresh" onClick={refresh} />}
+					refreshButton={<ButtonGroupItem aria-label="Refresh" onClick={() => refreshes++} />}
 					loadingRoot={false}
 					tree={
 						<FileTreeView
@@ -92,7 +92,7 @@ describe("FilesPanelView", () => {
 		expect(host.textContent).not.toContain("Project files");
 		const toolbar = host.querySelector('[role="group"][aria-label="Project files"]');
 		act(() => toolbar?.querySelector<HTMLButtonElement>('[aria-label="Refresh"]')?.click());
-		expect(refresh).toHaveBeenCalledOnce();
+		expect(refreshes).toBe(1);
 	});
 
 	it("leaves scrollable space after the last row so the floating toolbar never covers it", () => {
