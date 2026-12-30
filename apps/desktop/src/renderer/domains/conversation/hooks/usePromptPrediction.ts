@@ -5,7 +5,7 @@ import {
 	promptPredictingAtom,
 	promptSuggestionsAtom,
 } from "@shared/store/atoms";
-import { getDefaultStore, useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { type MutableRefObject, useCallback, useRef } from "react";
 import type { ActiveSessionHandle } from "./session-manager-types";
 
@@ -14,6 +14,7 @@ import type { ActiveSessionHandle } from "./session-manager-types";
  * new prompt bumps the session's token so a late result is dropped.
  */
 export function usePromptPrediction(activeSessionRef: MutableRefObject<ActiveSessionHandle | null>) {
+	const store = useStore();
 	const setPromptSuggestions = useSetAtom(promptSuggestionsAtom);
 	const setPromptPredicting = useSetAtom(promptPredictingAtom);
 	const tokensRef = useRef<Map<string, number>>(new Map());
@@ -39,7 +40,6 @@ export function usePromptPrediction(activeSessionRef: MutableRefObject<ActiveSes
 	const predictNextPrompts = useCallback(
 		(runtimeId: string) => {
 			const cwd = activeSessionRef.current?.cwd;
-			const store = getDefaultStore();
 			const projectType = cwd ? store.get(projectsAtom).find((project) => project.cwd === cwd)?.type : undefined;
 			if (projectType === "batch") return;
 			const conversation = buildRecentConversation(store.get(conversationFeedAtom).items);
@@ -68,7 +68,7 @@ export function usePromptPrediction(activeSessionRef: MutableRefObject<ActiveSes
 				}
 			})();
 		},
-		[activeSessionRef, markPredicting, setPromptSuggestions],
+		[activeSessionRef, markPredicting, setPromptSuggestions, store],
 	);
 
 	return { bumpSuggestionToken, predictNextPrompts };

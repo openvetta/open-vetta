@@ -2,6 +2,7 @@ import { languageAtom, type PluginI18nEntry, pluginI18nByIdAtom } from "@shared/
 import { __PluginI18nContext, resolvePluginText } from "@vetta-org/plugin-sdk";
 import { useAtomValue } from "jotai";
 import { useCallback, type ReactNode } from "react";
+import { PluginIdentityContext } from "./plugin-identity";
 
 /**
  * Resolve a host-rendered plugin string against an explicit i18n entry. A value
@@ -57,9 +58,11 @@ export function PluginI18nBoundary({ pluginId, children }: { pluginId: string; c
 		<__PluginI18nContext.Provider
 			value={{ locales: entry?.locales ?? {}, defaultLocale: entry?.defaultLocale ?? "zh" }}
 		>
-			<div className="contents" data-vetta-plugin-root={pluginId}>
-				{children}
-			</div>
+			<PluginIdentityContext.Provider value={pluginId}>
+				<div className="contents" data-vetta-plugin-root={pluginId}>
+					{children}
+				</div>
+			</PluginIdentityContext.Provider>
 		</__PluginI18nContext.Provider>
 	);
 }
@@ -78,9 +81,11 @@ export function PluginInlineI18nBoundary({
 		<__PluginI18nContext.Provider
 			value={{ locales: entry?.locales ?? {}, defaultLocale: entry?.defaultLocale ?? "zh" }}
 		>
-			<span className="contents" data-vetta-plugin-root={pluginId}>
-				{children}
-			</span>
+			<PluginIdentityContext.Provider value={pluginId}>
+				<span className="contents" data-vetta-plugin-root={pluginId}>
+					{children}
+				</span>
+			</PluginIdentityContext.Provider>
 		</__PluginI18nContext.Provider>
 	);
 }

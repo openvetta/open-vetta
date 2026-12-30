@@ -1,6 +1,6 @@
 import { activeSessionStreamingAtom, retryProgressAtom } from "@shared/store/atoms";
 import type { SessionEvent } from "@vetta/runtime-core";
-import { useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { type MutableRefObject, useCallback, useEffect, useRef } from "react";
 import { fullHistoryToChat, getChatStreamOwner } from "../services/chat-service";
 import type { ConversationFeedAction } from "../services/conversation-feed";
@@ -46,6 +46,7 @@ function provesModelReconnected(event: SessionEvent): boolean {
  * lifecycle facts to streaming state, history sync and prompt prediction.
  */
 export function useSessionEventController({ activeSessionRef }: SessionEventControllerOptions): SessionEventController {
+	const store = useStore();
 	const setActiveSessionStreaming = useSetAtom(activeSessionStreamingAtom);
 	const setRetryProgress = useSetAtom(retryProgressAtom);
 	const { bumpSuggestionToken, predictNextPrompts } = usePromptPrediction(activeSessionRef);
@@ -54,14 +55,17 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 	const heldWritesRef = useRef<{ runtimeId: string; actions: ConversationFeedAction[] } | null>(null);
 	const activeTurnIdRef = useRef<string | null>(null);
 
-	const writeFeed = useCallback((action: ConversationFeedAction & { readonly runtimeId: string }) => {
-		const held = heldWritesRef.current;
-		if (held?.runtimeId === action.runtimeId) {
-			held.actions.push(action);
-			return;
-		}
-		dispatchConversationFeed(action);
-	}, []);
+	const writeFeed = useCallback(
+		(action: ConversationFeedAction & { readonly runtimeId: string }) => {
+			const held = heldWritesRef.current;
+			if (held?.runtimeId === action.runtimeId) {
+				held.actions.push(action);
+				return;
+			}
+			dispatchConversationFeed(action, store);
+		},
+		[store],
+	);
 
 	const flushFeedEvents = useCallback(() => {
 		if (flushTimerRef.current !== null) {
@@ -117,9 +121,9 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 			flushFeedEvents();
 			const held = heldWritesRef.current;
 			heldWritesRef.current = null;
-			for (const action of held.actions) dispatchConversationFeed(action);
+			for (const action of held.actions) dispatchConversationFeed(action, store);
 		},
-		[flushFeedEvents],
+		[flushFeedEvents, store],
 	);
 
 	/** Durable history supplies entry ids, branches and timing that live events do not carry. */
@@ -178,7 +182,7 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 			// switched away. activeSessionRef is this instance's last opened session; the module
 			// level owner is cleared the moment any openSession starts.
 			if (activeSessionRef.current?.runtimeId !== sessionId) return;
-			if (getChatStreamOwner() !== sessionId) return;
+			if (getChatStreamOwner(store) !== sessionId) return;
 			switch (routeSessionEvent(event)) {
 				case "conversation-feed":
 					// retry.end only arrives after the whole retried Turn, tool rounds included.
@@ -197,7 +201,7 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 					return;
 			}
 		},
-		[activeSessionRef, applySessionStateEvent, applyTurnLifecycle, enqueueFeedEvent, setRetryProgress],
+		[activeSessionRef, applySessionStateEvent, applyTurnLifecycle, enqueueFeedEvent, setRetryProgress, store],
 	);
 
 	return { bumpSuggestionToken, createSessionEventHandler, resetEventBuffers, holdFeedWrites, releaseFeedWrites };

@@ -379,6 +379,16 @@
 		"hideTab": "Hide tab",
 		"menu": "Tab menu"
 	},
+	"standalone": {
+		"enter": "Standalone mode",
+		"pullHint": "Keep dragging left for standalone mode",
+		"tabList": "Session tabs",
+		"add": "Add tab",
+		"close": "Close tab",
+		"session": "Chat",
+		"sessionRunning": "Session is running",
+		"sessionWaiting": "Session is waiting for you"
+	},
 	"tour": {
 		"sidebar": {
 			"projects": {

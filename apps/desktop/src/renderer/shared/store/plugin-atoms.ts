@@ -6,6 +6,7 @@ import type {
 	PluginCardRendererContribution,
 	PluginComposerActionContribution,
 	PluginComposerActionSurface,
+	PluginConversationDockOptions,
 	PluginFileExplorerContextMenuContribution,
 	PluginFileExplorerDecorationProvider,
 	PluginFileExplorerEntry,
@@ -40,6 +41,9 @@ export interface PluginI18nEntry {
  * `useTranslation` in plugin components (ADR-0033).
  */
 export const pluginI18nByIdAtom = atom<Record<string, PluginI18nEntry>>({});
+
+/** 每个已加载插件实际获得的权限（清单声明且用户已授予），供宿主渲染的插件组件校验。 */
+export const pluginGrantedPermissionsAtom = atom<Record<string, readonly string[]>>({});
 
 export interface RegisteredAbilityDetailSlot extends PluginAbilityDetailSlotContribution {
 	pluginId: string;
@@ -106,6 +110,8 @@ export interface RegisteredActivityTab {
 	retention?: PluginActivityTabContribution["retention"];
 	/** 未激活时仍保留组件实例，适用于内嵌浏览器、编辑器等有状态运行时。 */
 	keepAliveWhenAvailable?: PluginActivityTabContribution["keepAliveWhenAvailable"];
+	/** 独立模式下会话浮在这张卡上；没声明的为 undefined。 */
+	conversationDock?: PluginConversationDockOptions;
 	/** 按面板工作空间自报这一帧的 meta；缺省 = 静态 label/icon，按上栏记录显隐。 */
 	useMeta?: PluginActivityTabContribution["useMeta"];
 }

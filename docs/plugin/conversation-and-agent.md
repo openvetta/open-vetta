@@ -22,7 +22,7 @@ interface PluginContext {
 
 > **MCP 不在 `ctx` 上**：插件内聚 MCP 是 **清单声明式**（`agent.mcpServers`），由宿主聚合进会话，见 [mcp.md](./mcp.md)。
 
-所有对话 API 都作用于**当前活动会话**（桌面同时只展示一个）；插件不能枚举或持有任意会话句柄。
+`ctx.conversation.*` 都作用于**当前活动会话**；插件不能枚举会话。要在自己的界面里显示一个对话，用 [embedded-conversation](./embedded-conversation.md)。
 
 ## 对话：读状态
 
@@ -147,7 +147,7 @@ if (!cwd) await ctx.conversation.createSession(myWorkspaceCwd); // resolve 时�
 await ctx.conversation.sendPrompt("处理画布上新贴的备注");
 ```
 
-`createSession(cwd, { navigate })` 建完即设为活动会话，默认跳转到对话页（与用户手动发送的观感一致）；后台任务可传 `navigate: false` 留在当前路由。执行模式跟随宿主当前选择。它**不做复用判断**——已有活动会话时照样新建，要不要新开由插件按自己的语义决定。与 `official.sessions.create`（按 sessionId 显式寻址、与当前路由无关的后台编排）的分工是：`createSession` 仍然是「用户当前正在看的那个会话」这条线。
+`createSession(cwd, { navigate })` 建完即设为活动会话，默认跳转到对话页（与用户手动发送的观感一致）；后台任务可传 `navigate: false` 留在当前路由。传 `activate: false`（Plugin API `^2.26.0`）则只新建，不设为活动会话，配合[嵌入的对话](./embedded-conversation.md)使用。执行模式跟随宿主当前选择。它**不做复用判断**——已有活动会话时照样新建，要不要新开由插件按自己的语义决定。与 `official.sessions.create`（按 sessionId 显式寻址、与当前路由无关的后台编排）的分工是：`createSession` 仍然是「用户当前正在看的那个会话」这条线。
 
 ## 注册 Agent 工具
 

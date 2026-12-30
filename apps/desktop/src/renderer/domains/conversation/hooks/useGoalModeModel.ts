@@ -12,7 +12,7 @@ import {
 } from "@shared/store/atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import type { CodingAgentGoalState } from "@vetta/coding-agent/session-extensions";
-import { getDefaultStore, useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StartNewSessionGoal } from "../services/goal-mode-entry";
@@ -106,39 +106,38 @@ export function useGoalModeModel(startNewSessionGoal?: StartNewSessionGoal): Goa
 	const submitDraft = useCallback(
 		async (overrideText?: string): Promise<boolean> => {
 			if (!composing || busyRef.current) return false;
-			const defaultStore = getDefaultStore();
-			const rawDraft = defaultStore.get(inputValueAtom);
+			const rawDraft = store.get(inputValueAtom);
 			const hasOverride = typeof overrideText === "string" && overrideText.trim().length > 0;
 			const objective = (hasOverride ? overrideText : rawDraft).trim();
 			if (!objective) return false;
 
 			// Clear before opening/starting so navigating from the welcome page claims an empty draft
 			// instead of carrying the submitted prompt into the new conversation's composer.
-			const capturedDraft = hasOverride ? null : captureSessionInputDraft();
-			const draftKey = defaultStore.get(activeInputDraftKeyAtom);
-			if (!hasOverride) clearCurrentSessionInputDraft();
+			const capturedDraft = hasOverride ? null : captureSessionInputDraft(store);
+			const draftKey = store.get(activeInputDraftKeyAtom);
+			if (!hasOverride) clearCurrentSessionInputDraft(store);
 			setComposeDraft(false);
 
 			const started = await start(objective);
 			if (!started) {
 				setComposeDraft(true);
 				if (capturedDraft) {
-					const activeKey = defaultStore.get(activeInputDraftKeyAtom);
-					if (isSessionInputDraftEmpty(captureSessionInputDraft())) {
-						applySessionInputDraft(capturedDraft);
-						if (activeKey) persistSessionInputDraft(activeKey, capturedDraft);
+					const activeKey = store.get(activeInputDraftKeyAtom);
+					if (isSessionInputDraftEmpty(captureSessionInputDraft(store))) {
+						applySessionInputDraft(capturedDraft, store);
+						if (activeKey) persistSessionInputDraft(activeKey, capturedDraft, store);
 					} else if (draftKey && draftKey !== activeKey) {
-						persistSessionInputDraft(draftKey, capturedDraft);
+						persistSessionInputDraft(draftKey, capturedDraft, store);
 					}
 				}
 				return false;
 			}
 			if (!hasOverride) {
-				pushSessionInputHistory(defaultStore.get(activeInputDraftKeyAtom) ?? draftKey, rawDraft);
+				pushSessionInputHistory(store.get(activeInputDraftKeyAtom) ?? draftKey, rawDraft, store);
 			}
 			return true;
 		},
-		[composing, start],
+		[composing, start, store],
 	);
 	const pause = useCallback(
 		() => (state ? run(() => window.vetta.session.pauseGoal(runtimeId!, state.goalId)) : Promise.resolve(false)),

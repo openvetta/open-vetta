@@ -1,6 +1,6 @@
 {
 	"name": "@vetta/desktop",
-	"version": "0.6.80",
+	"version": "0.6.81",
 	"description": "Vetta Desktop App",
 	"author": "Vetta",
 	"desktopName": "vetta.desktop",
@@ -196,7 +196,8 @@
 		"gsap": "^3.15.0",
 		"i18next": "^26.3.2",
 		"ipaddr.js": "^2.5.0",
-		"jotai": "^2.15.1",
+		"jotai": "^2.20.1",
+		"jotai-scope": "^0.12.3",
 		"koffi": "^2.15.1",
 		"lexical": "^0.48.0",
 		"lucide-react": "^1.27.0",

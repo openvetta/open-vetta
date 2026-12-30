@@ -550,6 +550,61 @@ textarea:disabled,
 	border-right-color: color-mix(in srgb, var(--border) 60%, transparent);
 }
 
+/* 与系统窗口圆角同样大小：macOS 26 起约 16px，更早 10px，Windows 11 为 8px。 */
+:root {
+	--window-corner-radius: 8px;
+}
+:root[data-platform="mac"] {
+	--window-corner-radius: 16px;
+}
+:root[data-platform="mac"][data-window-corners="small"] {
+	--window-corner-radius: 10px;
+}
+
+/* 独立模式：内容区贴着侧边栏的上下两个角做成圆角，与窗口右侧两个角对称。
+   内容真的裁掉这两个角（用 clip 而不是 clip-path，浮窗等 fixed 元素不受影响），缺口由侧边栏的
+   ::before 连同整块底色一次画出来：半透明底分两块画，交界处会叠深或露出一条亮线。底色往分割线
+   底下和窗口上下边外各多伸 1px，界面缩放落在半个像素上时也不漏缝。分割线改由 ::after 画，跟着弧线走。 */
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) ~ .app-main-frame {
+	overflow: clip;
+	border-radius: var(--window-corner-radius) 0 0 var(--window-corner-radius);
+}
+
+:root .app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface {
+	border-right-color: transparent;
+}
+
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before {
+	--corner-cutout: transparent calc(var(--window-corner-radius) - 1px), #000 var(--window-corner-radius);
+	content: "";
+	position: absolute;
+	inset: 0 calc(-1px - var(--window-corner-radius)) 0 0;
+	pointer-events: none;
+	mask:
+		linear-gradient(#000, #000) left / calc(100% - var(--window-corner-radius) + 1px) 100% no-repeat,
+		radial-gradient(circle at 100% 100%, var(--corner-cutout)) right 0 top -1px / var(--window-corner-radius)
+			calc(var(--window-corner-radius) + 1px) no-repeat,
+		radial-gradient(circle at 100% 0, var(--corner-cutout)) right 0 bottom -1px / var(--window-corner-radius)
+			calc(var(--window-corner-radius) + 1px) no-repeat;
+}
+
+/* mac 的底色本来就画在 ::before 上（见下方毛玻璃一节），其余平台沿用面板自身的实色。 */
+:root:not([data-platform="mac"]) .app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before {
+	background-color: inherit;
+}
+
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::after {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	/* 骑在交界上，各占半像素：缩放取整后线与内容之间不会空出一列。 */
+	left: calc(100% + 0.5px);
+	width: var(--window-corner-radius);
+	border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+	border-radius: var(--window-corner-radius) 0 0 var(--window-corner-radius);
+	pointer-events: none;
+}
+
 /* 玻璃只在 macOS 上画，其余平台按扁平画：Windows / Linux 的窗口底是不透明平涂，没有 macOS 毛玻璃窗口
    那层透明与阴影做过渡，深色下的内高光、投影和背景模糊会显得突兀。组件本身不判断平台，这是应用层的取舍。 */
 :root:not([data-platform="mac"]) :is([data-slot="button-group"], [data-slot="glass-button"])[data-variant="glass"] {
@@ -790,12 +845,23 @@ textarea:disabled,
 :root[data-platform="mac"]
 	.sidebar-dock
 	.sidebar-surface {
+	background-color: transparent;
+	--accent: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+/* 底色画在 ::before 上而不是面板自身：独立模式要把它伸进内容区的圆角缺口，必须是同一块。 */
+:root[data-platform="mac"]
+	.sidebar-dock
+	.sidebar-surface::before {
+	content: "";
+	position: absolute;
+	inset: 0 -1px 0 0;
 	background-color: color-mix(
 		in srgb,
 		var(--background) var(--sidebar-vibrancy-tint, 60%),
 		transparent
 	);
-	--accent: color-mix(in srgb, var(--foreground) 10%, transparent);
+	pointer-events: none;
 	transition: background-color 240ms ease;
 }
 
@@ -816,7 +882,7 @@ textarea:disabled,
 
 :root[data-platform="mac"]:has(.overlay-backdrop)
 	.sidebar-dock:not([inert])
-	.sidebar-surface {
+	.sidebar-surface::before {
 	background-color: var(--background);
 	transition: none;
 }
@@ -863,7 +929,7 @@ textarea:disabled,
    否则会比页面动画早一步瞬变）；属性移除后按上面的 240ms 淡回半透明。 */
 :root[data-platform="mac"][data-theme-transition]
 	.sidebar-dock
-	.sidebar-surface {
+	.sidebar-surface::before {
 	background-color: var(--background);
 	transition: none;
 }
@@ -986,7 +1052,8 @@ textarea:focus {
 	content: "";
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"]) [data-message-visual="outgoingbubble"] {
+/* `[data-chat-dock-bubble]`：独立模式里浮在标签卡上的对话，气泡颜色由那张卡的插件指定，变量写在同一个元素上。 */
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble]) [data-message-visual="outgoingbubble"] {
 	background-color: var(--user-bubble-bg);
 	color: var(--user-bubble-fg);
 	/* Pending messages retain their ring without washing out the custom colors. */
@@ -994,63 +1061,63 @@ textarea:focus {
 }
 
 /* Rich Markdown panels have their own theme backgrounds and contrast. */
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] :where([data-md-table-frame], [data-md-code-frame]) {
 	color: var(--foreground);
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] .markdown-body
 	:where(.text-foreground, blockquote):not(:where([data-md-table-frame] *, [data-md-code-frame] *)) {
 	color: var(--user-bubble-fg);
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] .markdown-body
 	:where(.text-primary, .text-chart-2):not(:where([data-md-table-frame] *, [data-md-code-frame] *)) {
 	--primary: var(--user-bubble-fg);
 	--chart-2: var(--user-bubble-fg);
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] .markdown-body
 	:where(a, button).text-primary:hover:not(:where([data-md-table-frame] *, [data-md-code-frame] *)) {
 	/* A softer hover tint preserves white text contrast on the blue bubble. */
 	background-color: color-mix(in srgb, var(--user-bubble-fg) 15%, var(--user-bubble-bg));
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] .markdown-body
 	ol > li:not(:where([data-md-table-frame] *, [data-md-code-frame] *))::marker {
 	color: var(--user-bubble-fg);
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] .markdown-body
-	code.bg-muted:not(:where([data-md-table-frame] *, [data-md-code-frame] *)) {
+	code[data-md-inline-code]:not(:where([data-md-table-frame] *, [data-md-code-frame] *)) {
 	background-color: color-mix(in srgb, var(--user-bubble-fg) 12%, var(--user-bubble-bg));
 }
 
-:root[data-user-bubble-color]:not([data-user-bubble-color="default"])
+:is(:root[data-user-bubble-color]:not([data-user-bubble-color="default"]), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] [data-user-message-expand-fade] {
 	--secondary: var(--user-bubble-bg);
 }
 
 /* Use resolved theme surfaces so nested panels do not stack multiple translucent layers. */
-:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"]))
+:is(:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"])), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] {
 	--bubble-surface: var(--user-bubble-bg, var(--secondary));
 	--bubble-panel-background: color-mix(in srgb, var(--background) 88%, var(--bubble-surface));
 	--bubble-panel-muted: color-mix(in srgb, var(--muted) 88%, var(--bubble-surface));
 }
 
-:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"]))
+:is(:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"])), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] :where([data-md-table-frame], [data-md-code-frame]) {
 	--background: var(--bubble-panel-background);
 	--muted: var(--bubble-panel-muted);
 }
 
-:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"]))
+:is(:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"])), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] [data-user-message-expand-fade] button {
 	--expand-foreground: var(--user-bubble-fg, var(--foreground));
 	background-color: color-mix(in srgb, var(--expand-foreground) 8%, var(--bubble-surface));
@@ -1058,14 +1125,14 @@ textarea:focus {
 	color: var(--expand-foreground);
 }
 
-:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"]))
+:is(:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"])), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] [data-user-message-expand-fade] button:is(:hover, :focus-visible) {
 	background-color: color-mix(in srgb, var(--expand-foreground) 15%, var(--bubble-surface));
 	border-color: color-mix(in srgb, var(--expand-foreground) 55%, transparent);
 }
 
 /* Use the prose foreground for decorative lines drawn directly on a styled bubble. */
-:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"]))
+:is(:root:is([data-user-bubble-shape="chat"], [data-user-bubble-color]:not([data-user-bubble-color="default"])), [data-chat-dock-bubble])
 	[data-message-visual="outgoingbubble"] .markdown-body
 	:where(hr, blockquote, .md-bullet-list):not(:where([data-md-table-frame] *, [data-md-code-frame] *)) {
 	--md-bullet-line: color-mix(in srgb, var(--user-bubble-fg, var(--foreground)) 40%, transparent);

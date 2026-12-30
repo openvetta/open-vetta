@@ -63,6 +63,15 @@
 	--git-deleted: light-dark(#c9372c, #f2877d);
 	--git-note: light-dark(#946200, #e5c15c);
 	--git-ai: light-dark(#6d28d9, #a78bfa);
+	--git-diff-surface: var(--background);
+}
+
+/* 独立模式下面板与页面连成一片，不再单独有底色。改写 --panel 而不是去掉背景：
+   差异的吸顶标题、提交图圆点的描边都靠它盖住下面的内容。差异区原本用页面底色，
+   这时会与面板同色，换成卡片色。 */
+.git-panel[data-layout="standalone"] {
+	--panel: var(--background);
+	--git-diff-surface: var(--card);
 }
 
 /* 视图标签是幽灵按钮：平时没有底色，选中的有一层淡底。切换和滑动沿用宿主的 SegmentedControl。

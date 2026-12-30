@@ -67,6 +67,24 @@ export function ChatHeaderPanelAction({
 	);
 }
 
+/** 独立模式下占用活动面板开关的位置：点击回到分栏。 */
+export function ChatHeaderExitStandaloneAction({
+	onClick,
+	title,
+}: {
+	readonly onClick: () => void;
+	readonly title: string;
+}): JSX.Element {
+	return (
+		<ButtonGroupItem
+			title={title}
+			aria-label={title}
+			onClick={onClick}
+			icon={<span className="icon-[solar--quit-full-screen-linear] text-[14px]" />}
+		/>
+	);
+}
+
 export function ChatHeaderBottomPanelAction({
 	onClick,
 	open,
@@ -126,6 +144,7 @@ export const ChatHeaderActions = {
 	Export: ChatHeaderExportAction,
 	Pin: ChatHeaderPinAction,
 	Panel: ChatHeaderPanelAction,
+	ExitStandalone: ChatHeaderExitStandaloneAction,
 	BottomPanel: ChatHeaderBottomPanelAction,
 	Terminal: ChatHeaderTerminalAction,
 } as const;

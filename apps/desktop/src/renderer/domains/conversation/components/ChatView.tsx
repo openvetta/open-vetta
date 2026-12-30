@@ -1,12 +1,20 @@
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { memo, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	pageHeaderImmersiveAtom,
 	pageHeaderLeftActionsAtom,
 	pageHeaderLeftSlotAtom,
+	exitStandaloneModeAtom,
 	pageHeaderRightSlotAtom,
+	pageHeaderTitleHiddenAtom,
 } from "@shared/store/atoms";
+import {
+	selectStandaloneActivityTabAtom,
+	standaloneActivityActiveAtom,
+	standaloneModeAtom,
+} from "@shared/store/standalone-activity-atoms";
+import { StandaloneTabs } from "@domains/activity-panel/components/StandaloneTabs";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
@@ -21,6 +29,7 @@ import { BackgroundTasksBadge } from "./BackgroundTasksBadge";
 import { SandboxGrantsBadge } from "./SandboxGrantsBadge";
 import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 import { ChatHeaderNewSessionButton } from "./chat-view/ChatHeaderNewSessionButton";
+import { ChatDock } from "./chat-view/ChatDock";
 import { DefaultChatView, ChatComposer } from "./chat-view/DefaultChatView";
 import { SessionConversation } from "../session-conversation/SessionConversation";
 import { DefaultInputBarConnector } from "./input-bar/DefaultInputBarConnector";
@@ -60,6 +69,20 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 	const setHeaderLeftActions = useSetAtom(pageHeaderLeftActionsAtom);
 	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
 	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
+	const setHeaderTitleHidden = useSetAtom(pageHeaderTitleHiddenAtom);
+	const standaloneMode = useAtomValue(standaloneModeAtom);
+	const sessionCovered = useAtomValue(standaloneActivityActiveAtom) !== null;
+	const selectStandaloneTab = useSetAtom(selectStandaloneActivityTabAtom);
+	const exitStandaloneMode = useSetAtom(exitStandaloneModeAtom);
+	// 终端、底部面板在会话标签里：停在别的标签时先切回会话，按钮才有看得见的效果。
+	const openTerminal = useCallback(() => {
+		selectStandaloneTab(null);
+		terminal.open();
+	}, [selectStandaloneTab, terminal.open]);
+	const toggleBottomPanel = useCallback(() => {
+		selectStandaloneTab(null);
+		if (!sessionCovered || !bottomPanel.open) bottomPanel.toggle();
+	}, [bottomPanel, selectStandaloneTab, sessionCovered]);
 	const workspace = useMemo(
 		() =>
 			createActivityWorkspace(
@@ -105,20 +128,20 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 					: terminal.focused
 						? t("chatView.terminalButton.focused")
 						: t("chatView.terminalButton.open"),
-				active: terminal.focused,
+				active: terminal.focused && !sessionCovered,
 				disabled: !terminal.available,
 				icon: <span className="icon-[solar--programming-linear]" />,
-				behavior: { type: "click", onClick: terminal.open },
+				behavior: { type: "click", onClick: openTerminal },
 			},
 			{
 				key: "builtin:bottom-panel",
-				title: bottomPanel.open ? t("chatView.bottomPanelButton.open") : t("chatView.bottomPanelButton.closed"),
-				active: bottomPanel.open,
+				title: bottomPanel.open && !sessionCovered ? t("chatView.bottomPanelButton.open") : t("chatView.bottomPanelButton.closed"),
+				active: bottomPanel.open && !sessionCovered,
 				icon: <span className="icon-[solar--window-frame-linear]" />,
-				behavior: { type: "click", onClick: bottomPanel.toggle },
+				behavior: { type: "click", onClick: toggleBottomPanel },
 			},
 		],
-		[actions.openExport, bottomPanel, model.header, pin, t, terminal],
+		[actions.openExport, bottomPanel, model.header, openTerminal, pin, sessionCovered, t, terminal, toggleBottomPanel],
 	);
 	const headerActions = useMemo(
 		() => (
@@ -129,16 +152,35 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 					builtins={builtinHeaderActions}
 					cwd={model.cwd ?? null}
 					pinned={
-						<ChatHeaderActions.Panel
-							title={model.header.panelTitle}
-							open={model.header.panelOpen}
-							onClick={actions.togglePanel}
-						/>
+						// 独立模式没有右侧面板，它的开关换成退出独立模式。
+						standaloneMode ? (
+							<ChatHeaderActions.ExitStandalone
+								title={t("chatView.panelButton.exitStandalone")}
+								onClick={exitStandaloneMode}
+							/>
+						) : (
+							<ChatHeaderActions.Panel
+								title={model.header.panelTitle}
+								open={model.header.panelOpen}
+								onClick={actions.togglePanel}
+							/>
+						)
 					}
 				/>
 			</>
 		),
-		[actions.togglePanel, builtinHeaderActions, model.cwd, model.header.panelOpen, model.header.panelTitle, runtimeIds, workspace.id],
+		[
+			actions.togglePanel,
+			builtinHeaderActions,
+			exitStandaloneMode,
+			model.cwd,
+			model.header.panelOpen,
+			model.header.panelTitle,
+			runtimeIds,
+			standaloneMode,
+			t,
+			workspace.id,
+		],
 	);
 	const onAbort = useCallback(() => {
 		void props.onAbort();
@@ -157,10 +199,22 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 
 	// 标题前挂「项目 / 分支 /」：顶栏右侧已经挤满按钮，会话在哪个项目、哪个 worktree 跟标题放一起读。
 	const crumbCwd = model.cwd ?? null;
+	const sessionTitle = model.exportTitle;
 	useEffect(() => {
-		setHeaderLeftSlot(<SessionHeaderCrumb cwd={crumbCwd} />);
+		setHeaderLeftSlot(
+			<>
+				{standaloneMode ? null : <SessionHeaderCrumb cwd={crumbCwd} />}
+				<StandaloneTabs sessionTitle={sessionTitle} sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />} />
+			</>,
+		);
 		return () => setHeaderLeftSlot(null);
-	}, [crumbCwd, setHeaderLeftSlot]);
+	}, [crumbCwd, sessionTitle, setHeaderLeftSlot, standaloneMode]);
+
+	// 独立模式下，顶栏第一个标签写「项目 / 分支 / 对话」，不再单独画标题。
+	useEffect(() => {
+		setHeaderTitleHidden(standaloneMode);
+		return () => setHeaderTitleHidden(false);
+	}, [standaloneMode, setHeaderTitleHidden]);
 
 	useEffect(() => {
 		setHeaderLeftActions(<ChatHeaderNewSessionButton />);
@@ -171,17 +225,22 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 		<DefaultChatView
 			workspace={workspace}
 			workSurface={model.workSurface}
+			standaloneScope={model.sessionId || null}
 			rootClassName={model.rootClassName}
 			exportState={model.exporting ? { title: model.exportTitle, onFinished: actions.finishExport } : undefined}
 		>
-			<SessionFeed
-				workspace={workspace}
-				pendingLabel={model.pendingLabel}
-				sessionId={model.sessionId}
-				onSend={props.onSend}
-				onAbort={onAbort}
+			<ChatDock
+				feed={
+					<SessionFeed
+						workspace={workspace}
+						pendingLabel={model.pendingLabel}
+						sessionId={model.sessionId}
+						onSend={props.onSend}
+						onAbort={onAbort}
+					/>
+				}
+				composer={<DefaultChatComposer {...props} workSurface={model.workSurface} />}
 			/>
-			<DefaultChatComposer {...props} workSurface={model.workSurface} />
 		</DefaultChatView>
 	);
 }

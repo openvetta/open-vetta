@@ -1,10 +1,6 @@
 import { atom } from "jotai";
-import {
-	activityPanelOpenAtom,
-	activityPanelTabByProjectAtom,
-	hiddenActivityTabsAtom,
-	setActivityPanelWidthTabAtom,
-} from "./activity-atoms";
+import { hiddenActivityTabsAtom } from "./activity-atoms";
+import { openActivityTabAtom } from "./activity-tab-actions-atoms";
 import { activeSessionAtom } from "./chat-atoms";
 
 const BROWSER_TAB_KEY = "browser";
@@ -66,10 +62,6 @@ export const openUrlInActivityWorkspaceAtom = atom(null, (get, set, input: { wor
 		next.set(input.workspaceId, input.url);
 		return next;
 	});
-	// 先按浏览器这张卡定宽度再翻开面板：浏览器默认拉满（用户拖过就用拖过的），
-	// 两次写入落在同一帧，面板一步以最终宽度滑出。不改用户给别的卡定的宽度。
-	set(setActivityPanelWidthTabAtom, BROWSER_TAB_KEY);
-	set(activityPanelOpenAtom, true);
 	// 用户把浏览器页签关进「+」之后，链接/端口预览仍要能把它带回来：
 	// 否则这里把激活 tab 设成 browser，面板打开了却看不到这个 tab。
 	const hiddenMap = get(hiddenActivityTabsAtom);
@@ -82,7 +74,7 @@ export const openUrlInActivityWorkspaceAtom = atom(null, (get, set, input: { wor
 		);
 		set(hiddenActivityTabsAtom, next);
 	}
-	set(activityPanelTabByProjectAtom, (prev) => new Map(prev).set(input.workspaceId, BROWSER_TAB_KEY));
+	set(openActivityTabAtom, { workspaceId: input.workspaceId, key: BROWSER_TAB_KEY, syncWidth: true });
 });
 
 /** Ordinary-conversation adapter retained for callers that intentionally use activeSessionAtom. */

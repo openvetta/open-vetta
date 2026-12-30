@@ -45,6 +45,7 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
 | `ui.slot.composer-action` | `ctx.ui.registerComposerAction()` | [ui-slots](./ui-slots.md#输入框按钮-registercomposeraction) |
 | `conversation.draft.read` | 新会话上下文区的 `context.draft`；输入框按钮的 `draft.read()`（未授予恒为空串） | 同上 |
 | `conversation.draft.write` | 输入框按钮的 `draft.replace()`（未授予时忽略） | [ui-slots](./ui-slots.md#输入框按钮-registercomposeraction) |
+| `conversation.embed` | `<Conversation>` 一组组件（没有时不显示对话，`phase` 为 `failed`） | [embedded-conversation](./embedded-conversation.md) |
 | `ui.slot.message` | `ctx.ui.registerCardRenderer()` | [message-cards](./message-cards.md) |
 | `ui.slot.tool-call` | `ctx.ui.registerToolCallSlot()` | [ui-slots](./ui-slots.md#工具行内渲染-registertoolcallslot) |
 | `ui.slot.turn-card` | `ctx.ui.registerTurnCard()` | [ui-slots](./ui-slots.md#本轮-turn-卡-registerturncard) |

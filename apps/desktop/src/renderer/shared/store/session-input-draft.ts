@@ -14,6 +14,8 @@ import { selectedSpaceAtom } from "./spaces";
  * - 已有会话：`sessionPath`（与 input-action 持久化一致）
  * - 新会话页：`new:${cwd}`（尚无 sessionPath）
  *
+ * 各函数的 `store` 是输入框所在对话的 store（组件里用 `useStore()` 取），缺省为应用的默认 store。
+ *
  * 仅内存：跨进程/刷新不恢复。附件路径与 token 在长会话间足够用，不必进 localStorage。
  */
 
@@ -42,6 +44,8 @@ export {
 	isSessionInputDraftEmpty,
 	newSessionInputDraftKey,
 } from "./session-input-draft-logic";
+
+type JotaiStore = ReturnType<typeof getDefaultStore>;
 
 export interface SessionInputDraft {
 	captures?: BrowserCapture[];
@@ -83,8 +87,7 @@ export function emptySessionInputDraft(): SessionInputDraft {
 	return { text: "", segments: [], appshot: null };
 }
 
-export function captureSessionInputDraft(): SessionInputDraft {
-	const store = getDefaultStore();
+export function captureSessionInputDraft(store: JotaiStore = getDefaultStore()): SessionInputDraft {
 	return {
 		text: store.get(inputValueAtom),
 		captures: store.get(browserCapturesAtom),
@@ -95,8 +98,7 @@ export function captureSessionInputDraft(): SessionInputDraft {
 	};
 }
 
-export function applySessionInputDraft(draft: SessionInputDraft): void {
-	const store = getDefaultStore();
+export function applySessionInputDraft(draft: SessionInputDraft, store: JotaiStore = getDefaultStore()): void {
 	store.set(browserCapturesAtom, draft.captures ?? []);
 	store.set(messageNotesAtom, draft.notes ?? []);
 	store.set(inputSegmentsAtom, draft.segments ?? parseInputSegments(draft.text).segments);
@@ -115,9 +117,12 @@ export function applySessionInputDraft(draft: SessionInputDraft): void {
 }
 
 /** 写入 map；空草稿删键，避免 map 无限膨胀。 */
-export function persistSessionInputDraft(key: string, draft: SessionInputDraft): void {
+export function persistSessionInputDraft(
+	key: string,
+	draft: SessionInputDraft,
+	store: JotaiStore = getDefaultStore(),
+): void {
 	if (!key) return;
-	const store = getDefaultStore();
 	const prev = store.get(sessionInputDraftMapAtom);
 	if (isSessionInputDraftEmpty(draft)) {
 		if (!(key in prev)) return;
@@ -141,35 +146,34 @@ export function persistSessionInputDraft(key: string, draft: SessionInputDraft):
 	store.set(sessionInputDraftMapAtom, { ...prev, [key]: draft });
 }
 
-export function loadSessionInputDraft(key: string): SessionInputDraft {
+export function loadSessionInputDraft(key: string, store: JotaiStore = getDefaultStore()): SessionInputDraft {
 	if (!key) return emptySessionInputDraft();
-	return getDefaultStore().get(sessionInputDraftMapAtom)[key] ?? emptySessionInputDraft();
+	return store.get(sessionInputDraftMapAtom)[key] ?? emptySessionInputDraft();
 }
 
 /** 把当前工作集落到 active key（key 为空则 no-op）。 */
-export function persistCurrentSessionInputDraft(): void {
-	const key = getDefaultStore().get(activeInputDraftKeyAtom);
+export function persistCurrentSessionInputDraft(store: JotaiStore = getDefaultStore()): void {
+	const key = store.get(activeInputDraftKeyAtom);
 	if (!key) return;
-	persistSessionInputDraft(key, captureSessionInputDraft());
+	persistSessionInputDraft(key, captureSessionInputDraft(store), store);
 }
 
 /**
  * 切换草稿作用域：先落盘当前，再装入目标（无则空）。
  * 同 key 不重复装载，避免无谓重写编辑器。
  */
-export function switchSessionInputDraftScope(nextKey: string | null): void {
-	const store = getDefaultStore();
+export function switchSessionInputDraftScope(nextKey: string | null, store: JotaiStore = getDefaultStore()): void {
 	const prevKey = store.get(activeInputDraftKeyAtom);
 	if (prevKey === nextKey) return;
 
 	if (prevKey) {
-		persistSessionInputDraft(prevKey, captureSessionInputDraft());
+		persistSessionInputDraft(prevKey, captureSessionInputDraft(store), store);
 	}
 
 	if (nextKey) {
-		applySessionInputDraft(loadSessionInputDraft(nextKey));
+		applySessionInputDraft(loadSessionInputDraft(nextKey, store), store);
 	} else {
-		applySessionInputDraft(emptySessionInputDraft());
+		applySessionInputDraft(emptySessionInputDraft(), store);
 	}
 
 	// 开着的批注小窗属于上一个作用域；发送清空草稿不走这里，不会关掉正在写的批注。
@@ -181,12 +185,12 @@ export function switchSessionInputDraftScope(nextKey: string | null): void {
  * 打开「已有」会话：落盘当前工作集，装入目标 sessionPath 草稿。
  * sessionPath 为空时只落盘、不换 key（early open 尚未解析出路径）。
  */
-export function adoptExistingSessionInputDraft(sessionPath: string): void {
+export function adoptExistingSessionInputDraft(sessionPath: string, store: JotaiStore = getDefaultStore()): void {
 	if (!sessionPath) {
-		persistCurrentSessionInputDraft();
+		persistCurrentSessionInputDraft(store);
 		return;
 	}
-	switchSessionInputDraftScope(sessionPath);
+	switchSessionInputDraftScope(sessionPath, store);
 }
 
 /**
@@ -194,11 +198,14 @@ export function adoptExistingSessionInputDraft(sessionPath: string): void {
  * legacy Session path. Unlike a normal scope switch, it keeps the current
  * working set because both paths identify the same user-visible session.
  */
-export function claimExistingSessionInputDraft(sessionPath: string, sourceSessionPath: string): void {
+export function claimExistingSessionInputDraft(
+	sessionPath: string,
+	sourceSessionPath: string,
+	store: JotaiStore = getDefaultStore(),
+): void {
 	if (!sessionPath || sessionPath === sourceSessionPath) return;
-	const store = getDefaultStore();
-	const draft = captureSessionInputDraft();
-	persistSessionInputDraft(sessionPath, draft);
+	const draft = captureSessionInputDraft(store);
+	persistSessionInputDraft(sessionPath, draft, store);
 	store.set(activeInputDraftKeyAtom, sessionPath);
 	const map = store.get(sessionInputDraftMapAtom);
 	if (sourceSessionPath in map) {
@@ -212,16 +219,19 @@ export function claimExistingSessionInputDraft(sessionPath: string, sourceSessio
  * 新建会话首条落地真实 path：工作集保留给随后的 sendMessage，
  * 只改归属 key，并丢掉 `new:${cwd}` 上的挂起草稿（已迁到真实 path）。
  */
-export function claimNewSessionInputDraft(sessionPath: string, newSessionKey: string | null): void {
+export function claimNewSessionInputDraft(
+	sessionPath: string,
+	newSessionKey: string | null,
+	store: JotaiStore = getDefaultStore(),
+): void {
 	if (!sessionPath) return;
-	const store = getDefaultStore();
 	// 落盘一次当前工作集到旧 key（通常是 new:cwd），再挂到真实 path。
 	const prevKey = store.get(activeInputDraftKeyAtom);
 	if (prevKey) {
-		persistSessionInputDraft(prevKey, captureSessionInputDraft());
+		persistSessionInputDraft(prevKey, captureSessionInputDraft(store), store);
 	}
 	// 把当前内容也记到真实 path，发送清空后 path 下为空。
-	persistSessionInputDraft(sessionPath, captureSessionInputDraft());
+	persistSessionInputDraft(sessionPath, captureSessionInputDraft(store), store);
 	store.set(activeInputDraftKeyAtom, sessionPath);
 
 	if (newSessionKey && newSessionKey !== sessionPath) {
@@ -241,40 +251,44 @@ export function claimNewSessionInputDraft(sessionPath: string, newSessionKey: st
  * 草稿，先写好这里，页面恢复出来的就是这份预置内容；反过来「先跳转再写 inputValue」
  * 会被那次恢复覆盖。用户已在该 cwd 的新会话页上时作用域不会再切，所以这里同步应用一次。
  */
-export function prefillNewSessionInputDraft(cwd: string, text: string): void {
-	const store = getDefaultStore();
+export function prefillNewSessionInputDraft(cwd: string, text: string, store: JotaiStore = getDefaultStore()): void {
 	const key = newSessionInputDraftKeyImpl(cwd, store.get(selectedSpaceAtom));
 	const draft: SessionInputDraft = {
-		...loadSessionInputDraft(key),
+		...loadSessionInputDraft(key, store),
 		text,
 		segments: parseInputSegments(text).segments,
 	};
-	persistSessionInputDraft(key, draft);
-	if (store.get(activeInputDraftKeyAtom) === key) applySessionInputDraft(draft);
+	persistSessionInputDraft(key, draft, store);
+	if (store.get(activeInputDraftKeyAtom) === key) applySessionInputDraft(draft, store);
 }
 
 /** 发送成功后：清空工作集 + 当前 key 的 map 条目。 */
-export function clearCurrentSessionInputDraft(): void {
-	const store = getDefaultStore();
+export function clearCurrentSessionInputDraft(store: JotaiStore = getDefaultStore()): void {
 	const key = store.get(activeInputDraftKeyAtom);
-	applySessionInputDraft(emptySessionInputDraft());
+	applySessionInputDraft(emptySessionInputDraft(), store);
 	if (key) {
-		persistSessionInputDraft(key, emptySessionInputDraft());
+		persistSessionInputDraft(key, emptySessionInputDraft(), store);
 	}
 }
 
 // ─── 已发送历史（↑ / ↓） ───────────────────────────────────────────
 
-export function getSessionInputHistory(key: string | null | undefined): string[] {
+export function getSessionInputHistory(
+	key: string | null | undefined,
+	store: JotaiStore = getDefaultStore(),
+): string[] {
 	if (!key) return [];
-	return getDefaultStore().get(sessionInputHistoryMapAtom)[key] ?? [];
+	return store.get(sessionInputHistoryMapAtom)[key] ?? [];
 }
 
-export function pushSessionInputHistory(key: string | null | undefined, text: string): void {
+export function pushSessionInputHistory(
+	key: string | null | undefined,
+	text: string,
+	store: JotaiStore = getDefaultStore(),
+): void {
 	if (!key) return;
 	const trimmed = text.trim();
 	if (!trimmed) return;
-	const store = getDefaultStore();
 	const map = store.get(sessionInputHistoryMapAtom);
 	const prev = map[key] ?? [];
 	const next = appendInputHistoryEntry(prev, trimmed);
@@ -285,8 +299,8 @@ export function pushSessionInputHistory(key: string | null | undefined, text: st
 /**
  * 发送后推历史并清草稿。override 发送（建议气泡等）不碰草稿/历史。
  */
-export function recordSentInputAndClearDraft(text: string): void {
-	const key = getDefaultStore().get(activeInputDraftKeyAtom);
-	pushSessionInputHistory(key, text);
-	clearCurrentSessionInputDraft();
+export function recordSentInputAndClearDraft(text: string, store: JotaiStore = getDefaultStore()): void {
+	const key = store.get(activeInputDraftKeyAtom);
+	pushSessionInputHistory(key, text, store);
+	clearCurrentSessionInputDraft(store);
 }

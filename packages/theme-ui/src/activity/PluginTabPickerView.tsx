@@ -1,5 +1,11 @@
-import { useState, type JSX, type ReactNode } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@vetta-org/ui/popover";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuTrigger,
+} from "@vetta-org/ui/dropdown-menu";
+import type { JSX, ReactNode } from "react";
 import { cn } from "@vetta-org/ui/utils";
 
 export const DEFAULT_PLUGIN_TAB_ICON = "icon-[solar--widget-5-linear]";
@@ -27,6 +33,48 @@ export interface HiddenTabEntryView {
 	readonly icon?: ReactNode;
 	/** 可选副标题（如插件显示名）。 */
 	readonly subtitle?: string;
+}
+
+/** 标签卡菜单里的一项；分屏的下拉和独立模式的「+」共用。`stacked` 时副标题在标题下方，否则贴右。 */
+export function TabMenuItem({
+	entry,
+	stacked = false,
+	addable = false,
+	keepOpen = false,
+	onSelect,
+}: {
+	readonly entry: HiddenTabEntryView;
+	readonly stacked?: boolean;
+	/** 右侧带「添加」图标。 */
+	readonly addable?: boolean;
+	/** 选中后菜单不收起，方便连续操作。 */
+	readonly keepOpen?: boolean;
+	readonly onSelect: (key: string) => void;
+}): JSX.Element {
+	const subtitle = entry.subtitle && entry.subtitle !== entry.label ? entry.subtitle : null;
+	return (
+		<DropdownMenuItem
+			textValue={entry.label}
+			onSelect={(event) => {
+				if (keepOpen) event.preventDefault();
+				onSelect(entry.key);
+			}}
+		>
+			<TabIcon icon={entry.icon ?? DEFAULT_PLUGIN_TAB_ICON} className="text-muted-foreground" />
+			<span className="min-w-0 flex-1">
+				<span className="block truncate">{entry.label}</span>
+				{stacked && subtitle ? (
+					<span className="block truncate text-[11px] leading-tight text-muted-foreground">{subtitle}</span>
+				) : null}
+			</span>
+			{!stacked && subtitle ? (
+				<span className="max-w-[45%] shrink-0 truncate text-[11px] text-muted-foreground">{subtitle}</span>
+			) : null}
+			{addable ? (
+				<span aria-hidden className="icon-[solar--add-circle-linear] h-4 w-4 shrink-0 text-muted-foreground" />
+			) : null}
+		</DropdownMenuItem>
+	);
 }
 
 export interface PluginTabPickerViewLabels {
@@ -65,13 +113,12 @@ export function PluginTabPickerView({
 	onAttachPlugin,
 	labels,
 }: PluginTabPickerViewProps): JSX.Element {
-	const [open, setOpen] = useState(false);
 	const hasOverflow = overflowTabs.length > 0;
 	const hasAvailable = availablePluginTabs.length > 0;
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
 					title={labels.menu}
@@ -92,93 +139,33 @@ export function PluginTabPickerView({
 						}
 					/>
 				</button>
-			</PopoverTrigger>
-			<PopoverContent align="end" sideOffset={6} className="w-60 gap-0 p-1.5">
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" className="w-60">
 				{availablePluginTabs.length > 0 && onAttachPlugin && (
 					<>
-						<div className="px-2 pb-1.5 pt-1 text-[11px] font-medium text-muted-foreground">
-							{labels.availablePlugins}
-						</div>
+						<DropdownMenuLabel>{labels.availablePlugins}</DropdownMenuLabel>
 						{availablePluginTabs.map((tab) => (
-							<button
-								key={tab.key}
-								type="button"
-								onClick={() => {
-									onAttachPlugin(tab.key);
-									setOpen(false);
-								}}
-								className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
-							>
-								<TabIcon
-									icon={tab.icon ?? DEFAULT_PLUGIN_TAB_ICON}
-									className="text-muted-foreground"
-								/>
-								<span className="min-w-0 flex-1">
-									<span className="block truncate text-[13px] leading-tight text-foreground">
-										{tab.label}
-									</span>
-									{tab.subtitle && tab.subtitle !== tab.label ? (
-										<span className="mt-0.5 block truncate text-[11px] leading-tight text-muted-foreground/70">
-											{tab.subtitle}
-										</span>
-									) : null}
-								</span>
-								<span className="icon-[solar--add-circle-linear] h-4 w-4 shrink-0 text-muted-foreground" />
-							</button>
+							<TabMenuItem key={tab.key} entry={tab} stacked addable onSelect={onAttachPlugin} />
 						))}
 					</>
 				)}
 				{overflowTabs.length > 0 && (
 					<>
-						<div className="px-2 pb-1.5 pt-1 text-[11px] font-medium text-muted-foreground">
-							{labels.moreTabs}
-						</div>
+						<DropdownMenuLabel>{labels.moreTabs}</DropdownMenuLabel>
 						{overflowTabs.map((tab) => (
-							<button
-								key={tab.key}
-								type="button"
-								onClick={() => {
-									onSelectOverflow(tab.key);
-									setOpen(false);
-								}}
-								className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
-							>
-								<TabIcon
-									icon={tab.icon ?? DEFAULT_PLUGIN_TAB_ICON}
-									className="text-muted-foreground"
-								/>
-								<span className="min-w-0 flex-1 truncate text-[13px] leading-tight text-foreground">
-									{tab.label}
-								</span>
-							</button>
+							<TabMenuItem key={tab.key} entry={tab} onSelect={onSelectOverflow} />
 						))}
 					</>
 				)}
 				{hiddenTabs.length > 0 && (
 					<>
-						<div className="px-2 pb-1.5 pt-1 text-[11px] font-medium text-muted-foreground">
-							{labels.hiddenPanels}
-						</div>
+						<DropdownMenuLabel>{labels.hiddenPanels}</DropdownMenuLabel>
 						{hiddenTabs.map((tab) => (
-							<button
-								key={tab.key}
-								type="button"
-								onClick={() => onRestore(tab.key)}
-								className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
-							>
-								<TabIcon
-									icon={tab.icon ?? DEFAULT_PLUGIN_TAB_ICON}
-									className="text-muted-foreground"
-								/>
-								<span className="min-w-0 flex-1 truncate text-[13px] leading-tight text-foreground">
-									{tab.label}
-								</span>
-								<span className="icon-[solar--add-circle-linear] h-4 w-4 shrink-0 text-muted-foreground" />
-							</button>
+							<TabMenuItem key={tab.key} entry={tab} addable keepOpen onSelect={onRestore} />
 						))}
 					</>
 				)}
-			</PopoverContent>
-		</Popover>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

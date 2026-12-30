@@ -108,7 +108,7 @@ describe("startVettaPluginDevServer", () => {
 		expect(virtualLoggerText).toContain('__createPluginLogger({"id":"dev-server-test","version":"0.1.0"})');
 		expect(await pluginEntry.text()).toContain("/@vite/client");
 		const cssText = await cssModule.text();
-		expect(cssText).toContain("@scope ([data-vetta-plugin-root=dev-server-test])");
+		expect(cssText).toContain("@scope ([data-vetta-plugin-root=dev-server-test]) to ([data-vetta-host-surface])");
 		expect(cssText).toContain("__vite__updateStyle");
 		expect(rawCssModule.status).toBe(200);
 		const rawCssText = await rawCssModule.text();

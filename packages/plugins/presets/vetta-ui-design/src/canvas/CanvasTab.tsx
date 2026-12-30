@@ -44,7 +44,7 @@ function storageKey(cwd: string): string {
 }
 
 export function CanvasTab() {
-	const { cwd, active } = useActivityTab();
+	const { cwd, active, layout } = useActivityTab();
 	// 「打开画布」turn 卡据此隐藏：画布已在用户眼前就不必再引导。
 	useEffect(() => {
 		setCanvasVisibility(cwd, active);
@@ -472,6 +472,7 @@ export function CanvasTab() {
 								onToggleNotes={notesVisibility.toggle}
 								titleSlot={titleSlot}
 								modeToggle={modeToggle}
+								verticalToolbar={layout === "standalone"}
 								onRunInteraction={runInteraction}
 							/>
 						</div>

@@ -423,6 +423,7 @@ interface PluginActivityTabContribution {
   scope_use?: readonly ConversationScenario[]; // fail-closed
   initiallyVisible?: boolean;  // 缺省 true：注册即上栏；false = 出现条件由插件自己驱动
   retention?: "active-only" | "warm" | "pinned"; // 缺省 warm
+  conversationDock?: boolean | PluginConversationDockOptions; // 缺省 false；独立模式下把会话输入框浮在这张卡上（见下）
   /** @deprecated true=pinned，false=active-only */
   keepAliveWhenAvailable?: boolean;
   /** 按当前面板工作空间决定这一帧；null = 本帧不进入候选（见下「useMeta」） */
@@ -455,11 +456,51 @@ ctx.ui.registerActivityTab({
 import { useActivityTab } from "@vetta-org/plugin-sdk";
 
 function StatsPanel() {
-  const { cwd, active } = useActivityTab();
+  const { cwd, active, layout } = useActivityTab();
   // warm/pinned 会保留组件；昂贵的轮询或动画应在 active=false 时主动暂停。
   // ...
 }
 ```
+
+`layout` 说明这张标签卡此刻摆在哪里，变化时组件原地重渲染，不会重新挂载：
+
+| `layout` | 含义 |
+| --- | --- |
+| `"docked"` | 分栏：停靠在对话右侧的活动面板里，通常较窄 |
+| `"standalone"` | 会话页处于独立模式：没有右侧面板，标签卡与「对话」在顶栏并列，内容占满页面 |
+| `"floating"` | 被用户拖成了浮窗 |
+
+- 用它决定**这种布局该有什么**，例如独立模式下多显示一列文件树、收起「打开大图」按钮。只是排版要适应宽窄时，用容器查询或 `ResizeObserver` 量自己的容器：停靠面板可以被拖得很宽，独立模式也可能在小窗口里。
+- 它与 `active` 相互独立：独立模式下没被选中的标签卡，`layout` 仍是 `"standalone"`，`active` 为 `false`。
+- 切换布局时宿主会把面板的 DOM 搬到另一个容器。React 状态保留，但其中的 `iframe` 会重新加载，需要保留的内容请自己存。
+- 需要 Plugin API `^2.26.0`。更旧的宿主上是 `undefined`，想兼容旧版本就写 `layout ?? "docked"`。
+
+**`conversationDock`：在面板里直接对话**（Plugin API `^2.26.0`）。声明 `true` 后，会话页处于独立模式且这张卡在前台时，宿主把当前会话的输入框浮在卡片底部居中：上方的胶囊显示会话状态（在做什么、等用户回答或授权、重试、出错）；点开后消息与输入框合成一整块面板，也能收成一个小按钮，按标签卡记住。提问与审批也在这里弹出。
+
+- 适合「边看边让 agent 改」的面板，如设计画布；只是查看内容的面板不要声明，缺省不显示。
+- 输入框与消息流由宿主渲染，就是「对话」标签里那一份，插件不用也不能自己画。
+- 它盖在卡片底部一段，自己的工具条请避开，或用 `inset` 让它避开你的。分栏与浮窗里不起作用；旧宿主忽略这一项。
+
+传对象可以调整位置与外观，全部可选，超出范围在注册时报错：
+
+| 字段 | 含义 | 缺省 |
+| --- | --- | --- |
+| `align` | `"left"` / `"center"` / `"right"` | `"center"` |
+| `width` | 展开后面板的最大宽度，320–1600 px，放不下自动收窄 | `800` |
+| `composerWidth` | 输入框的最大宽度，320–1600 px（含左右各 16 的边距），展开前后不变 | `512` |
+| `height` | 展开后的高度，占卡片的比例，0.3–1 | `0.8` |
+| `inset` | `{ left?, right? }`，留给自己工具条的宽度，0–400 px | 不留 |
+| `defaultMode` | 用户没动过时的样子：`"composer"` / `"expanded"` / `"minimized"` | `"composer"` |
+| `radius` | 展开后上方两角的圆角，0–48 px | `20` |
+| `background` | 展开后的底色，CSS 颜色，可写主题变量 | 应用背景色 |
+| `bubble` | `{ background, foreground }`，用户气泡颜色 | 跟随用户设置 |
+
+```tsx
+// 右侧有一列竖排工具栏的画布
+conversationDock: { inset: { right: 60 }, background: "var(--card)" }
+```
+
+消息、工具卡片和流式动画的样式不开放：它们始终与「对话」标签一致。不要用 CSS 去覆盖宿主的内部元素，改版时会失效。
 
 ### useMeta（按工作空间决定这一帧）
 

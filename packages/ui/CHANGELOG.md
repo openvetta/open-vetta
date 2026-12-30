@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `./glass-button` 导出 `glassButtonSurfaceClass`：给没法直接用 `GlassButton` 的控件画成同一块材质。
+
 ## [0.1.8] — 2026-12-30
 
 ### Added

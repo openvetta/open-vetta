@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 活动面板拖到最宽后先停住，继续拉可以触发宿主的动作：`ActivityPanelRoot` 新增可选的 `onPullPastMax`，`ActivityPanelResizeHandle` 新增可选的 `pullHint`。`ResizeHandle` 的 `onResize` 可以返回 `false` 提前结束拖拽。不传时行为不变。
+
 ## [0.9.1] — 2026-12-30
 
 - `ComposerActionRowView` 的弹层改用与 `Tooltip` 同一套外观的点击气泡，尖角指向按钮，与顶栏动作一致；属性不变。

@@ -1,4 +1,5 @@
 import { Button } from "@vetta-org/ui/button";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { cn } from "@vetta-org/ui/utils";
 import type { JSX, ReactNode } from "react";
 import { TextCodeEditorView } from "./TextCodeEditorView";
@@ -96,38 +97,24 @@ export function TextFileEditorView({
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col bg-background">
-			<div className="flex min-h-9 shrink-0 items-center gap-1.5 border-b border-border/40 bg-card/30 px-2">
+			<div className="flex min-h-10 shrink-0 items-center gap-2 px-2">
 				{hasPreview ? (
-					<div className="flex items-center rounded-lg border border-border/40 bg-muted/40 p-0.5">
-						<Button
-							variant="ghost"
-							size="xs"
+					<ButtonGroup variant="flat" className="shrink-0">
+						<ButtonGroupItem
+							label={labels.edit}
+							icon={<span aria-hidden className="icon-[solar--pen-2-linear] size-3.5" />}
+							active={state.mode === "edit"}
 							aria-pressed={state.mode === "edit"}
-							className={
-								state.mode === "edit"
-									? "bg-background text-foreground shadow-xs hover:bg-background"
-									: "text-muted-foreground"
-							}
 							onClick={() => onModeChange("edit")}
-						>
-							<span className="icon-[solar--pen-2-linear] h-3 w-3" />
-							{labels.edit}
-						</Button>
-						<Button
-							variant="ghost"
-							size="xs"
+						/>
+						<ButtonGroupItem
+							label={labels.preview}
+							icon={<span aria-hidden className="icon-[solar--eye-linear] size-3.5" />}
+							active={state.mode === "preview"}
 							aria-pressed={state.mode === "preview"}
-							className={
-								state.mode === "preview"
-									? "bg-background text-foreground shadow-xs hover:bg-background"
-									: "text-muted-foreground"
-							}
 							onClick={() => onModeChange("preview")}
-						>
-							<span className="icon-[solar--eye-linear] h-3 w-3" />
-							{labels.preview}
-						</Button>
-					</div>
+						/>
+					</ButtonGroup>
 				) : null}
 				<div
 					className={`flex min-w-0 flex-1 items-center gap-1.5 ${state.dirty || state.saving ? "text-primary" : "text-muted-foreground"}`}
@@ -144,15 +131,15 @@ export function TextFileEditorView({
 					/>
 					<span className="truncate text-[11px]">{state.statusLabel}</span>
 				</div>
-				<Button
-					variant={state.dirty ? "primary" : "ghost"}
-					size="xs"
-					disabled={!state.dirty || state.saving || state.hasConflict}
-					onClick={onSave}
-				>
-					<span className="icon-[solar--diskette-linear] h-3 w-3" />
-					{labels.save}
-				</Button>
+				<ButtonGroup variant="ghost" className="shrink-0">
+					<ButtonGroupItem
+						label={labels.save}
+						icon={<span aria-hidden className="icon-[solar--diskette-linear] size-3.5" />}
+						className={state.dirty ? "text-primary hover:text-primary" : undefined}
+						disabled={!state.dirty || state.saving || state.hasConflict}
+						onClick={onSave}
+					/>
+				</ButtonGroup>
 			</div>
 
 			{state.hasConflict ? (

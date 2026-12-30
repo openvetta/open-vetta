@@ -5,7 +5,7 @@ import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
 import { isSubPath, pathBasename } from "@shared/lib/utils";
 import { activeSessionAtom, type MentionedFile, mentionedFilesAtom } from "@shared/store/atoms";
 import type { SessionDropZoneViewProps } from "@vetta-org/theme-ui/chat";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { insertFileToken, insertImageToken } from "../components/input-bar/editor/inputEditorHandle";
@@ -26,6 +26,7 @@ function detectKind(e: React.DragEvent): DragKind | null {
 export interface SessionDropZoneModel extends Omit<SessionDropZoneViewProps, "children"> {}
 
 export function useSessionDropZoneModel(cwdOverride?: string): SessionDropZoneModel {
+	const store = useStore();
 	const { t } = useTranslation("chat");
 	const activeSession = useAtomValue(activeSessionAtom);
 	const rootDirectory = cwdOverride ?? activeSession?.cwd ?? null;
@@ -86,13 +87,13 @@ export function useSessionDropZoneModel(cwdOverride?: string): SessionDropZoneMo
 				if (!ent.path || seen.has(ent.path)) continue;
 				seen.add(ent.path);
 				additions.push(ent);
-				if (isImagePath(ent.path)) insertImageToken(ent.path);
-				else insertFileToken(ent.path, ent.isDirectory);
+				if (isImagePath(ent.path)) insertImageToken(ent.path, undefined, store);
+				else insertFileToken(ent.path, ent.isDirectory, undefined, store);
 			}
 			if (additions.length === 0) return;
 			recordInputFilesAdded("drop", additions);
 		},
-		[mentionedFiles],
+		[mentionedFiles, store],
 	);
 
 	const handleDrop = useCallback(
@@ -156,7 +157,7 @@ export function useSessionDropZoneModel(cwdOverride?: string): SessionDropZoneMo
 			if (imageFiles.length > 0) {
 				// 先落盘拿到路径，才能插入行内缩略图 token。
 				const paths = await persistImageFiles(imageFiles, activeSession?.runtimeId ?? null, "drop");
-				for (const path of paths) insertImageToken(path);
+				for (const path of paths) insertImageToken(path, undefined, store);
 			}
 			pushMentioned(
 				await prepareLocalAttachments(otherEntries, {
@@ -165,7 +166,7 @@ export function useSessionDropZoneModel(cwdOverride?: string): SessionDropZoneMo
 				}),
 			);
 		},
-		[activeSession?.runtimeId, enabled, pushMentioned, resetDrag, rootDirectory],
+		[activeSession?.runtimeId, enabled, pushMentioned, resetDrag, rootDirectory, store],
 	);
 
 	return {

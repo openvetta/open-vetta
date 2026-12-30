@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"type": "plugin",
 	"slug": "git",
-	"version": "0.12.6",
+	"version": "0.12.7",
 	"detail": {
 		"blocks": [
 			{

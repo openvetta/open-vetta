@@ -127,8 +127,7 @@ describe("PasteImagePlugin", () => {
 		]);
 		expect(mocks.insertClipboardMessage).toHaveBeenCalledWith(
 			"before @C:/old/one.png after @C:/old/two.png",
-			["C:/persisted/one.png", "C:/persisted/two.png"],
-		);
+			["C:/persisted/one.png", "C:/persisted/two.png"], expect.anything());
 	});
 
 	it("persists non-Vetta image files through the fallback and inserts all paths as one batch", async () => {
@@ -150,7 +149,7 @@ describe("PasteImagePlugin", () => {
 			expect(mocks.insertClipboardMessage).toHaveBeenCalledWith("", [
 				"C:/persisted/one.png",
 				"C:/persisted/two.png",
-			]),
+			], expect.anything()),
 		);
 		expect(mocks.persistBase64Images).not.toHaveBeenCalled();
 	});
@@ -189,7 +188,7 @@ describe("PasteImagePlugin", () => {
 		expect(prevented).toBe(1);
 		// 整段调用序列一起断言：文件与文件夹按原路径、图片落盘后的路径，只插入一批。
 		await waitFor(() =>
-			expect(mocks.insertInputParts.mock.calls).toEqual([
+			expect(mocks.insertInputParts.mock.calls.map(([parts]) => [parts])).toEqual([
 				[
 					[
 						{ kind: "file", path: "/Users/me/adir", isDirectory: true },
@@ -251,7 +250,7 @@ describe("PasteImagePlugin", () => {
 		expect(mocks.handler?.(event)).toBe(true);
 
 		await waitFor(() =>
-			expect(mocks.insertInputParts.mock.calls).toEqual([
+			expect(mocks.insertInputParts.mock.calls.map(([parts]) => [parts])).toEqual([
 				[
 					[
 						{
@@ -283,7 +282,7 @@ describe("PasteImagePlugin", () => {
 		expect(mocks.handler?.(textPaste(json, () => defaultPrevented++))).toBe(true);
 		expect(defaultPrevented).toBe(1);
 		await waitFor(() =>
-			expect(mocks.insertInputParts.mock.calls).toEqual([
+			expect(mocks.insertInputParts.mock.calls.map(([parts]) => [parts])).toEqual([
 				[[{ kind: "file", path: "C:/cache/draft/pasted-1.txt", isDirectory: false }]],
 			]),
 		);
@@ -297,7 +296,7 @@ describe("PasteImagePlugin", () => {
 		expect(mocks.handler?.(textPaste('{"a": 1}', () => defaultPrevented++))).toBe(false);
 		expect(defaultPrevented).toBe(0);
 		expect(mocks.persistPastedText.mock.calls).toEqual([]);
-		expect(mocks.insertInputParts.mock.calls).toEqual([]);
+		expect(mocks.insertInputParts.mock.calls.map(([parts]) => [parts])).toEqual([]);
 	});
 
 	it("falls back to inserting the original text when saving it fails", async () => {
@@ -306,6 +305,6 @@ describe("PasteImagePlugin", () => {
 		const lines = Array.from({ length: 600 }, (_, index) => `line ${index}`).join("\n");
 
 		expect(mocks.handler?.(textPaste(lines))).toBe(true);
-		await waitFor(() => expect(mocks.insertInputParts.mock.calls).toEqual([[[{ kind: "text", text: lines }]]]));
+		await waitFor(() => expect(mocks.insertInputParts.mock.calls.map(([parts]) => [parts])).toEqual([[[{ kind: "text", text: lines }]]]));
 	});
 });

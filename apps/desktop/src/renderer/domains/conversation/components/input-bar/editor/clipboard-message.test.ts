@@ -31,11 +31,14 @@ describe("insertClipboardMessage", () => {
 		insertClipboardMessage("before @C:/old.png after", ["C:/new.png", "C:/extra.png"]);
 
 		expect(mocks.insertInputParts).toHaveBeenCalledOnce();
-		expect(mocks.insertInputParts).toHaveBeenCalledWith([
-			{ kind: "text", text: "before " },
-			{ kind: "image", path: "C:/new.png" },
-			{ kind: "text", text: "after" },
-			{ kind: "image", path: "C:/extra.png" },
-		]);
+		expect(mocks.insertInputParts).toHaveBeenCalledWith(
+			[
+				{ kind: "text", text: "before " },
+				{ kind: "image", path: "C:/new.png" },
+				{ kind: "text", text: "after" },
+				{ kind: "image", path: "C:/extra.png" },
+			],
+			undefined,
+		);
 	});
 });

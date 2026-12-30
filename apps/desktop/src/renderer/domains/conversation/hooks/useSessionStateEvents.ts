@@ -37,7 +37,7 @@ import {
 	readCodingAgentTodoObservation,
 } from "@vetta/coding-agent/session-extensions";
 import type { SessionEvent } from "@vetta/runtime-core";
-import { getDefaultStore, useSetAtom, useStore } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { type MutableRefObject, useCallback, useMemo } from "react";
 import { toChatErrorDetails, turnStatsCache } from "../services/chat-service";
 import { clearCachedContextComposition, writeCachedContextComposition } from "../services/context-composition-cache";
@@ -164,7 +164,6 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 				// Kernel queue snapshot (ADR-0060). Its disappearance never means consumption;
 				// conversation.message.appended alone decides when a queued message joins a Turn.
 				case "queue.changed": {
-					const store = getDefaultStore();
 					const items: QueuedMessage[] = event.entries.map((entry) => ({
 						id: entry.id,
 						displayText: entry.displayText,
@@ -195,7 +194,7 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 					return;
 				// Emitted per persisted assistant message.
 				case "usage.update": {
-					const startedAt = activeAssistantStartedAt(getDefaultStore().get(conversationFeedAtom).items);
+					const startedAt = activeAssistantStartedAt(store.get(conversationFeedAtom).items);
 					const elapsed = startedAt ? (Date.now() - startedAt) / 1000 : 0;
 					const turnStats = { outputSpeed: elapsed > 0 ? event.output / elapsed : 0, durationSeconds: elapsed };
 					setLastTurnUsage(turnStats);
@@ -230,7 +229,7 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 						}
 						if (
 							event.reason === "manual" &&
-							getQueueForSession(getDefaultStore().get(messageQueueBySessionAtom), runtimeId).length === 0
+							getQueueForSession(store.get(messageQueueBySessionAtom), runtimeId).length === 0
 						) {
 							syncDurableHistory(runtimeId, "compaction");
 						}
@@ -264,6 +263,7 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 			setLastTurnUsage,
 			setModelImageInputNotices,
 			setRetryProgress,
+			store,
 			syncDurableHistory,
 		],
 	);

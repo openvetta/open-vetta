@@ -13,6 +13,7 @@ import {
 	activityPanelWidthModeAtom,
 	activityTabOrderAtom,
 	attachedPluginTabsAtom,
+	enterStandaloneModeAtom,
 	type FloatingActivityTabPlacement,
 	hiddenActivityTabsAtom,
 	resetActivityPanelWidthAtom,
@@ -31,6 +32,7 @@ import type { ActivityTabDefinition, ActivityTabId, ActivityTabMeta, ResolvedAct
 import { mergeDockedTabOrder } from "../services/floating-activity-tab";
 import { useActivityTabResidency } from "./useActivityTabResidency";
 import { useFloatingActivityTabs } from "./useFloatingActivityTabs";
+import { useStandaloneActivityTabs } from "./useStandaloneActivityTabs";
 
 const EMPTY_FLOATING_TABS: readonly FloatingActivityTabPlacement[] = [];
 
@@ -51,6 +53,8 @@ export interface UseActivityPanelModelInput {
 	/** 已由外层解析的 cwd（与 Context 一致）。 */
 	cwd: string | null;
 	workspaceId: string;
+	/** 会话标识；为 null 时不提供独立模式。 */
+	standaloneScope?: string | null;
 }
 
 export function useActivityPanelModel({
@@ -59,8 +63,9 @@ export function useActivityPanelModel({
 	definitions,
 	metaById,
 	knowledgeHistory = false,
+	standaloneScope = null,
 }: UseActivityPanelModelInput): { actions: ActivityPanelActions; model: ActivityPanelModel } {
-	const [isOpen, setOpen] = useAtom(activityPanelOpenAtom);
+	const [dockOpen, setOpen] = useAtom(activityPanelOpenAtom);
 	const narrow = useNarrowScreen();
 	const [attachedPluginTabsMap, setAttachedPluginTabsMap] = useAtom(attachedPluginTabsAtom);
 	const [width, setWidth] = useAtom(activityPanelWidthAtom);
@@ -123,6 +128,16 @@ export function useActivityPanelModel({
 		[resolved.availablePlugins],
 	);
 
+	const standalone = useStandaloneActivityTabs({
+		scope: standaloneScope,
+		workspaceId,
+		tabItems,
+		restorableTabs,
+		availablePluginTabs,
+	});
+	// 独立模式没有右侧面板：宽度、侧边栏让位、停靠内容都按「面板关着」处理。
+	const isOpen = dockOpen && !standalone.enabled;
+
 	/** 解析后的可移除性（定义声明 ∪ 插件按工作空间声明的 pinned）。 */
 	const removableById = useMemo(() => {
 		const map = new Map<ActivityTabId, boolean>();
@@ -157,9 +172,18 @@ export function useActivityPanelModel({
 		panelWidth: width,
 		scopeKey: workspaceId,
 	});
-	const floatingKeys = useMemo(
-		() => (narrow ? new Set<ActivityTabKey>() : floating.model.floatingKeys),
-		[narrow, floating.model.floatingKeys],
+	// 浮窗按工作空间、独立模式按会话：同一张卡两边都有时，本会话的独立模式优先。
+	const floatingTabs = useMemo(
+		() =>
+			narrow
+				? EMPTY_FLOATING_TABS
+				: floating.model.floatingTabs.filter((placement) => !standalone.keys.has(placement.key)),
+		[narrow, floating.model.floatingTabs, standalone.keys],
+	);
+	const floatingKeys = useMemo(() => new Set(floatingTabs.map((placement) => placement.key)), [floatingTabs]);
+	const residentKeys = useMemo(
+		() => new Set<ActivityTabKey>([...floating.model.floatingKeys, ...standalone.keys]),
+		[floating.model.floatingKeys, standalone.keys],
 	);
 	const dockedTabItems = useMemo(
 		() => tabItems.filter((item) => !floatingKeys.has(item.key)),
@@ -209,6 +233,11 @@ export function useActivityPanelModel({
 		},
 		[setIsResizing, setWidth],
 	);
+	const onResizeCancel = useCallback(() => {
+		liveWidthRef.current = resizeStartWidthRef.current;
+		syncPreviewAvailability(resizeStartWidthRef.current);
+		setIsResizing(false);
+	}, [setIsResizing, syncPreviewAvailability]);
 	const resetWidth = useSetAtom(resetActivityPanelWidthAtom);
 	const onResizeReset = useCallback(() => resetWidth(), [resetWidth]);
 	const onClose = useCallback(() => setOpen(false), [setOpen]);
@@ -351,7 +380,7 @@ export function useActivityPanelModel({
 	const mountedTabs = useActivityTabResidency({
 		activeTab,
 		candidates: resolved.candidates,
-		floatingKeys: floating.model.floatingKeys,
+		floatingKeys: residentKeys,
 		scopeKey: workspaceId,
 		warmEligibleTabs: resolved.onBar,
 	});
@@ -430,6 +459,7 @@ export function useActivityPanelModel({
 				.map((item) => ({ key: item.key, label: item.label, icon: item.icon })),
 		[tabItems, overflowKeys],
 	);
+	const onEnterStandalone = useSetAtom(enterStandaloneModeAtom);
 	const showTabPicker =
 		!knowledgeHistory && (restorableTabs.length > 0 || overflowTabs.length > 0 || availablePluginTabs.length > 0);
 
@@ -437,6 +467,7 @@ export function useActivityPanelModel({
 		() => ({
 			onAttachPluginTab,
 			onClose,
+			onEnterStandalone,
 			onFloatingResize: floating.actions.onFloatingResize,
 			onFloatingResizeEnd: floating.actions.onFloatingResizeEnd,
 			onFloatingTabDragEnd: floating.actions.onFloatingTabDragEnd,
@@ -449,6 +480,7 @@ export function useActivityPanelModel({
 			onResizeStart,
 			onResize,
 			onResizeEnd,
+			onResizeCancel,
 			onResizeReset,
 			onRestoreTab,
 			onTabChange,
@@ -459,6 +491,7 @@ export function useActivityPanelModel({
 		[
 			onAttachPluginTab,
 			onClose,
+			onEnterStandalone,
 			floating.actions.onDockedTabDragEnd,
 			floating.actions.onDockedTabDragMove,
 			floating.actions.onFloatingResize,
@@ -472,6 +505,7 @@ export function useActivityPanelModel({
 			onResizeStart,
 			onResize,
 			onResizeEnd,
+			onResizeCancel,
 			onResizeReset,
 			onRestoreTab,
 			onTabChange,
@@ -488,7 +522,7 @@ export function useActivityPanelModel({
 			cwd,
 			workspaceId,
 			dockPreviewBounds: narrow ? null : floating.model.dockPreviewBounds,
-			floatingTabs: narrow ? EMPTY_FLOATING_TABS : floating.model.floatingTabs,
+			floatingTabs,
 			isOpen,
 			isResizing,
 			knowledgeHistory,
@@ -501,6 +535,7 @@ export function useActivityPanelModel({
 			panelRef,
 			restorableTabs,
 			showTabPicker,
+			standalone,
 			tabItems: dockedTabItems,
 			width,
 		},

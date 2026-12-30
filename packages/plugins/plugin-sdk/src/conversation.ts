@@ -68,6 +68,11 @@ export interface CreateSessionOptions {
 	 * 默认 true：与用户在新会话页手动发送的观感一致，发出去就进对话页。
 	 */
 	navigate?: boolean;
+	/**
+	 * false 时只创建，不设为当前会话，也不跳转：用户正在看的会话不受影响。
+	 * 返回值交给 `<Conversation session>` 显示。需要 Plugin API `^2.26.0`；旧宿主忽略它，会切走当前会话。
+	 */
+	activate?: boolean;
 }
 
 export interface PluginConversationApi {

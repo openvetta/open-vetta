@@ -85,7 +85,7 @@ export function DiffSection<A = undefined>({
 			{banner && <div className="px-3 pb-2 text-[12px] text-muted-foreground">{banner}</div>}
 			{!hideDiff && (
 				// 右边不留边距：滚动区一直为滚动条留着同样宽的一条，两侧看起来相等。
-				<div className="mb-2 ml-2 overflow-clip rounded-lg bg-background">
+				<div className="mb-2 ml-2 overflow-clip rounded-lg bg-[var(--git-diff-surface,var(--background))]">
 					{error ? (
 						<div className="whitespace-pre-wrap px-4 py-3 text-[12px] text-destructive">{error}</div>
 					) : patch === null ? (

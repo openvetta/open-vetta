@@ -104,6 +104,7 @@ export type {
 	PluginFilePreviewProps,
 	PluginFilePreviewContribution,
 	PluginActivityTabContribution,
+	PluginConversationDockOptions,
 	PluginActivityTabMeta,
 	PluginActivityTabMetaResult,
 	PluginActivityTabScope,
@@ -491,7 +492,7 @@ export type { PluginHostBridge } from "./host-bridge.js";
 export { __setPluginHostBridge } from "./host-bridge.js";
 
 // Activity tab context
-export type { ActivityTabContextValue } from "./activity-tab.js";
+export type { ActivityTabContextValue, ActivityTabLayout } from "./activity-tab.js";
 export { __ActivityTabContext, useActivityTab } from "./activity-tab.js";
 
 // Bottom panel context
@@ -518,6 +519,22 @@ export {
 	usePromptAttachment,
 	useSidebarState,
 } from "./hooks.js";
+
+// Host-rendered conversation, placed anywhere in plugin UI
+export type {
+	ConversationComposerProps,
+	ConversationMessagesProps,
+	ConversationProps,
+	ConversationStatus,
+	ConversationTarget,
+} from "./conversation-view.js";
+export {
+	__ConversationStatusContext,
+	Conversation,
+	ConversationComposer,
+	ConversationMessages,
+	useConversationStatus,
+} from "./conversation-view.js";
 
 // Host-rendered model picker (same component as the chat input bar)
 export type { PluginModelPickerProps, PluginModelPickerReasoning } from "./model-picker.js";

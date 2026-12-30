@@ -403,6 +403,16 @@
 		"hideTab": "隐藏标签页",
 		"menu": "标签页菜单"
 	},
+	"standalone": {
+		"enter": "独立模式",
+		"pullHint": "继续向左拖，进入独立模式",
+		"tabList": "会话标签",
+		"add": "添加标签",
+		"close": "关闭标签",
+		"session": "对话",
+		"sessionRunning": "会话正在运行",
+		"sessionWaiting": "会话在等你处理"
+	},
 	"tour": {
 		"sidebar": {
 			"projects": {

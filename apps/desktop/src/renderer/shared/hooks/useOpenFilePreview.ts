@@ -4,8 +4,8 @@ import { isSubPath, pathBasename } from "@shared/lib/utils";
 import {
 	activeSessionAtom,
 	activityPanelOpenAtom,
-	activityPanelTabByProjectAtom,
 	filePreviewAtom,
+	openActivityTabAtom,
 	openInlineFilePreviewAtom,
 } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
@@ -26,7 +26,7 @@ export function useOpenFilePreview(
 	const setFilePreview = useSetAtom(filePreviewAtom);
 	const openInlineFilePreview = useSetAtom(openInlineFilePreviewAtom);
 	const setActivityPanelOpen = useSetAtom(activityPanelOpenAtom);
-	const setActivityTabByProject = useSetAtom(activityPanelTabByProjectAtom);
+	const openActivityTab = useSetAtom(openActivityTabAtom);
 	const narrow = useNarrowScreen();
 
 	return useCallback(
@@ -34,10 +34,8 @@ export function useOpenFilePreview(
 			const resolved = resolveLocalFilePath(path, cwd);
 			const name = pathBasename(resolved);
 			if (preferInlinePreview && !narrow && cwd && isSubPath(resolved, cwd)) {
-				setActivityPanelOpen(true);
-				if (workspaceId) {
-					setActivityTabByProject((previous) => new Map(previous).set(workspaceId, "file"));
-				}
+				if (workspaceId) openActivityTab({ workspaceId, key: "file" });
+				else setActivityPanelOpen(true);
 				openInlineFilePreview({ name, path: resolved });
 				return;
 			}
@@ -51,7 +49,7 @@ export function useOpenFilePreview(
 			setFilePreview,
 			openInlineFilePreview,
 			setActivityPanelOpen,
-			setActivityTabByProject,
+			openActivityTab,
 		],
 	);
 }

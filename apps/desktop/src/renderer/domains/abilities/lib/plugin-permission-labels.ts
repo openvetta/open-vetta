@@ -22,6 +22,7 @@ export const PLUGIN_PERMISSION_LABEL_KEYS = {
 	"ui.shortcuts.register": "permission.uiShortcutsRegister",
 	"conversation.draft.read": "permission.conversationDraftRead",
 	"conversation.draft.write": "permission.conversationDraftWrite",
+	"conversation.embed": "permission.conversationEmbed",
 	"ui.file-explorer.decorations": "permission.uiFileExplorerDecorations",
 	"ui.file-explorer.context-menu": "permission.uiFileExplorerContextMenu",
 	"ui.file-explorer.toolbar": "permission.uiFileExplorerToolbar",
@@ -219,6 +220,13 @@ export const PLUGIN_PERMISSION_PRESENTATIONS = {
 		group: "projectData",
 		// 能改掉用户还没发出去的话；发送仍由用户决定，所以低于读取。
 		risk: "medium",
+		visual: "data",
+	},
+	"conversation.embed": {
+		descriptionKey: "permission.description.conversationEmbed",
+		group: "projectData",
+		// 对话画在插件自己的界面里，插件看得到其中的内容。
+		risk: "high",
 		visual: "data",
 	},
 	"ui.shortcuts.register": {

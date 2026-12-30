@@ -33,12 +33,15 @@ export function useSwarmComposer(sessionId: string | null | undefined): SwarmCom
 	const actions = useSwarmActions(sessionId ?? null);
 	const atItems = useMemo(() => swarmMentionItems(view), [view]);
 
-	const selectAtItem = useCallback((item: AtPanelItem) => {
-		if (item.kind !== SWARM_MENTION_KIND) return false;
-		const name = item.name.replace(/^@+/, "");
-		insertMemberToken(item.id, name, name, item.avatar, item.meta, { replaceTrigger: true });
-		return true;
-	}, []);
+	const selectAtItem = useCallback(
+		(item: AtPanelItem) => {
+			if (item.kind !== SWARM_MENTION_KIND) return false;
+			const name = item.name.replace(/^@+/, "");
+			insertMemberToken(item.id, name, name, item.avatar, item.meta, { replaceTrigger: true }, store);
+			return true;
+		},
+		[store],
+	);
 
 	const { directMessage } = actions;
 	const sendDirective = useCallback(async () => {
@@ -50,11 +53,11 @@ export function useSwarmComposer(sessionId: string | null | undefined): SwarmCom
 				title: t("direct.emptyTitle"),
 				message: t("direct.empty", { worker: directive.worker }),
 			});
-			focusInputEditor();
+			focusInputEditor(store);
 			return true;
 		}
-		if (await directMessage(directive.worker, directive.text)) replaceInputSegments([]);
-		focusInputEditor();
+		if (await directMessage(directive.worker, directive.text)) replaceInputSegments([], store);
+		focusInputEditor(store);
 		return true;
 	}, [directMessage, store, t]);
 

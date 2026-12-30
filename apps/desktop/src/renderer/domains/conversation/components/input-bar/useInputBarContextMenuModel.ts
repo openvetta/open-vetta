@@ -1,5 +1,6 @@
 import { recordInputImagesAdded } from "@shared/lib/app-monitor-events";
 import type { InputBarContextMenuViewProps } from "@vetta-org/theme-ui/chat";
+import { useStore } from "jotai";
 import type { MouseEvent } from "react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,6 +54,7 @@ export function useInputBarContextMenuModel({
 	activeRuntimeId?: string;
 	hasSession: boolean;
 }) {
+	const store = useStore();
 	const { t } = useTranslation("chat");
 	const [state, setState] = useState<ContextMenuState | null>(null);
 	const close = useCallback(() => setState(null), []);
@@ -60,27 +62,27 @@ export function useInputBarContextMenuModel({
 		(e: MouseEvent<HTMLDivElement>) => {
 			e.preventDefault();
 			if (!hasSession) return;
-			const selected = readSelectionText().length > 0;
+			const selected = readSelectionText(store).length > 0;
 			void clipboardHasText().then((canPaste) => {
 				setState({ ...clampPosition(e.clientX, e.clientY), canCopy: selected, canCut: selected, canPaste });
 			});
 		},
-		[hasSession],
+		[hasSession, store],
 	);
 	const onCopy = useCallback(() => {
 		close();
-		const segments = readSelectionSegments();
+		const segments = readSelectionSegments(store);
 		if (segments.length > 0)
 			void writeInputSegmentsToClipboard(segments).catch((error) => console.warn("[InputBar] copy failed", error));
-	}, [close]);
+	}, [close, store]);
 	const onCut = useCallback(() => {
 		close();
-		const segments = readSelectionSegments();
+		const segments = readSelectionSegments(store);
 		if (segments.length === 0) return;
 		void writeInputSegmentsToClipboard(segments).catch((error) => console.warn("[InputBar] cut failed", error));
-		removeSelection();
-		focusInputEditor();
-	}, [close]);
+		removeSelection(store);
+		focusInputEditor(store);
+	}, [close, store]);
 	const onPaste = useCallback(() => {
 		close();
 		if (!hasSession) return;
@@ -92,8 +94,9 @@ export function useInputBarContextMenuModel({
 					insertClipboardMessage(
 						rich.text,
 						rich.images.map((image) => image.path),
+						store,
 					);
-					focusInputEditor();
+					focusInputEditor(store);
 					return;
 				}
 			} catch (error) {
@@ -102,14 +105,14 @@ export function useInputBarContextMenuModel({
 			try {
 				const text = await navigator.clipboard.readText();
 				if (text) {
-					insertPlainText(text);
-					focusInputEditor();
+					insertPlainText(text, store);
+					focusInputEditor(store);
 				}
 			} catch (error) {
 				console.warn("[InputBar] paste clipboard read failed", error);
 			}
 		})();
-	}, [activeRuntimeId, close, hasSession]);
+	}, [activeRuntimeId, close, hasSession, store]);
 
 	const contextMenu: InputBarContextMenuViewProps | null = state
 		? {

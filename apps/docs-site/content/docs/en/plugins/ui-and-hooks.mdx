@@ -48,11 +48,36 @@ Import these from `@vetta-org/plugin-sdk` and call them only inside plugin compo
 | `usePromptAttachment()` | This plugin's attachment on the next prompt, or `null` | Cleared after sending, closing the capsule, or switching sessions |
 | `useSidebarState()` | `{ collapsed, narrow, visible }` | Sidebar state that re-renders on change; immersive workspace views use it to make room for the expand button in the top-left corner |
 | `useTranslation()` | `{ locale, t }` | Resolves this plugin's `locales/` strings in the host language and re-renders when it changes; `t` takes a bare key without `%` |
-| `useActivityTab()` | `{ cwd, active }` | The cwd scope of the activity panel and whether the tab is visible. Do not substitute `useActiveConversation().cwd`: on a project page, the panel cwd belongs to the project |
+| `useActivityTab()` | `{ cwd, active, layout }` | The cwd scope of the activity panel, whether the tab is visible, and the current layout: `docked` (beside the conversation), `standalone` (standalone mode, filling the page), or `floating`. Do not substitute `useActiveConversation().cwd`: on a project page, the panel cwd belongs to the project |
 | `useBottomPanel()` | Instance info plus `setMeta`, `setCloseGuard`, `openTerminal`, `revealInstance` | Only meaningful inside a bottom panel component; see [the bottom panel](/plugins/extension-points/) |
 | `usePluginShortcutScope(register, options)` | nothing | Mounts a shortcut scope for the component's lifetime; pass the `ctx.ui.registerShortcutScope` saved in `activate()` as `register` |
 
 Where hooks are unavailable (`activate()`, tool handlers, imperatively drawn canvases), use the imperative counterparts: `ctx.conversation.on`, `ctx.conversation.getGenerationMetrics` / `onGenerationMetrics`, and `ctx.ui.getSidebarState` / `onSidebarStateChanged`.
+
+## Show a conversation in your UI: Conversation
+
+`^2.26.0`, requires `conversation.embed`. Places the host's message feed and input box inside your own workspace view, activity tab, or overlay. Tool cards, streaming animation, attachments, model selection, questions, and approvals are the same as on the chat page. Your plugin decides which session it shows, where it sits, and what the frame looks like.
+
+```tsx
+import { Conversation, ConversationComposer, ConversationMessages } from "@vetta-org/plugin-sdk";
+
+function ChatColumn({ session }: { session: { cwd: string; sessionPath: string } | null }) {
+	return (
+		<aside className="flex h-full w-[420px] flex-col">
+			<Conversation session={session}>
+				<ConversationMessages />
+				<ConversationComposer />
+			</Conversation>
+		</aside>
+	);
+}
+```
+
+- Omit `session` to follow the conversation the user has open; pass `null` to show nothing. `ctx.conversation.createSession(cwd, { activate: false })` creates a session without switching away from the one the user is viewing.
+- The message feed fills its parent, which needs a definite height.
+- `useConversationStatus()` returns `phase` (`none`, `opening`, `ready`, `failed`), `error`, `activity`, and a `label` you can display as is. A session the user deleted reports `failed`, so offer a way to start over.
+- `ctx.conversation.sendPrompt` always goes to the conversation the user has open, never to an embedded one.
+- Rebuild with the latest `@vetta-org/plugin-vite` so your styles do not affect the embedded conversation.
 
 ## Let the user pick a model: ModelPicker
 

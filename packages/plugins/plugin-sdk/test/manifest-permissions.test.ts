@@ -44,6 +44,15 @@ describe("plugin manifest permissions", () => {
 		expect(manifest.permissions).toEqual([permission]);
 	});
 
+	it("accepts conversation.embed at Plugin API 2.26", () => {
+		const manifest = parsePluginManifest({
+			...baseManifest,
+			pluginApiVersion: "^2.26.0",
+			permissions: ["conversation.embed"],
+		});
+		expect(manifest.permissions).toEqual(["conversation.embed"]);
+	});
+
 	it("rejects permission strings the host does not know", () => {
 		expect(() => parsePluginManifest({ ...baseManifest, permissions: ["terminal.exec"] })).toThrow();
 	});

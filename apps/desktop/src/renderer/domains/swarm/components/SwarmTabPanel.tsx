@@ -4,12 +4,14 @@ import { useWindowActive } from "@shared/hooks/useMotionVisibility";
 import { resolveLocalFilePath } from "@shared/lib/resolve-local-file-path";
 import { pathBasename } from "@shared/lib/utils";
 import { activityPanelOpenAtom, filePreviewAtom } from "@shared/store/atoms";
+import { standaloneActivityActiveAtom } from "@shared/store/standalone-activity-atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { SWARM_COORDINATOR_ID, SwarmPanelView } from "@vetta-org/theme-ui/swarm";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useSwarmActions } from "../swarm-actions";
 import {
+	SWARM_ACTIVITY_TAB,
 	swarmPanelModeAtom,
 	useEarlierSwarm,
 	usePickedSwarm,
@@ -35,7 +37,9 @@ const PANEL_SURFACE = "[&_.swarm-surface]:[--swarm-surface:var(--panel)]";
 export function SwarmTabPanel(): JSX.Element | null {
 	const sessionId = useSwarmSessionId(useActivityRuntimeIds());
 	const tabActive = useActivityTabActivation();
-	const panelOpen = useAtomValue(activityPanelOpenAtom);
+	const standalone = useAtomValue(standaloneActivityActiveAtom) === SWARM_ACTIVITY_TAB;
+	// A standalone tab fills the main area whether or not the docked panel is open.
+	const panelOpen = useAtomValue(activityPanelOpenAtom) || standalone;
 	// Behind another tab or a closed panel there is nothing to see: catch up when shown again.
 	const latest = useWhileLive(useSwarmSession(sessionId), tabActive && panelOpen);
 	const [pickedId, setPickedId] = usePickedSwarm(sessionId, latest.view?.swarmId);

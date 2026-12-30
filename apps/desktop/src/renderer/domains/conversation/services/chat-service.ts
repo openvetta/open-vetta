@@ -25,6 +25,7 @@ import type { Usage } from "@vetta/ai";
 import type { HistoryEntry, PromptAttachmentRef, PromptResourceRef } from "@vetta/runtime-core";
 import { readMcpAppAttachment, selectMcpMediaCandidates } from "@vetta/runtime-mcp/browser";
 import type { CardDescriptor } from "@vetta-org/plugin-sdk";
+import { atom, getDefaultStore } from "jotai";
 import { BROWSER_CAPTURE_CONTEXT, parseBrowserCaptureContext } from "../../../../shared/browser-capture";
 import { MESSAGE_NOTES_CONTEXT, parseMessageNotesContext } from "../../../../shared/message-notes";
 import { parseCodemodeDetails } from "../../../shared/conversation/codemode-details";
@@ -1022,18 +1023,19 @@ export function setCurrentUnsubscribe(fn: (() => void) | null): void {
 	currentUnsubscribe = fn;
 }
 
-// 谁「拥有」全局唯一的聊天消息流（chatMessagesAtom）。
-// 必须是模块级：生产路径只在 RootLayout 挂一份 useSessionManager，但打开过程中
-// 仍可能有旧订阅尾事件；每份实例的 activeSessionRef 只记得「它自己最后打开的会话」，
+type JotaiStore = ReturnType<typeof getDefaultStore>;
+
+// 谁「拥有」一个对话的消息流（chatMessagesAtom）；同屏有几个对话时各在自己的 store 里记一份。
+// 不能只靠实例的 activeSessionRef：它只记得「它自己最后打开的会话」，打开过程中旧订阅仍可能有尾事件，
 // 代表不了用户当前看到的会话。
 // openSession 一进入就置空，直到新会话真正接管；这段窗口里上一个会话仍在飞的事件
 // （订阅拆除前的路由切换、已排期的 delta flush）就不会写进新会话的消息流。
-let chatStreamOwner: string | null = null;
-export function getChatStreamOwner(): string | null {
-	return chatStreamOwner;
+export const chatStreamOwnerAtom = atom<string | null>(null);
+export function getChatStreamOwner(store: JotaiStore = getDefaultStore()): string | null {
+	return store.get(chatStreamOwnerAtom);
 }
-export function setChatStreamOwner(runtimeId: string | null): void {
-	chatStreamOwner = runtimeId;
+export function setChatStreamOwner(runtimeId: string | null, store: JotaiStore = getDefaultStore()): void {
+	store.set(chatStreamOwnerAtom, runtimeId);
 }
 
 // 调用令牌：openSession 是一段串行 await，期间用户可能再次切换 session，

@@ -387,8 +387,6 @@
 		"showTree": "Show file tree",
 		"hideTree": "Hide file tree",
 		"locate": "Locate in file tree",
-		"previous": "Previous (←)",
-		"next": "Next (→)",
 		"downloadShort": "Download",
 		"refresh": "Refresh",
 		"close": "Close"
@@ -504,6 +502,25 @@
 	"chatExport": {
 		"defaultSessionName": "Vetta Session"
 	},
+	"embeddedConversation": {
+		"failed": "This conversation could not be opened"
+	},
+	"chatDock": {
+		"title": "Chat",
+		"replying": "Replying",
+		"expand": "Show conversation",
+		"collapse": "Hide conversation",
+		"minimize": "Minimize",
+		"restore": "Show input",
+		"waiting": "Waiting for you",
+		"question": "Has a question for you",
+		"planReview": "Plan ready for review",
+		"mcpRequest": "Needs some details from you",
+		"permission": "Needs your permission",
+		"compacting": "Compacting context",
+		"retrying": "Retrying",
+		"failed": "Last reply failed"
+	},
 	"chatView": {
 		"defaultSessionTitle": "Vetta Session",
 		"bottomPanelButton": {
@@ -523,7 +540,8 @@
 		},
 		"panelButton": {
 			"closed": "Open activity panel",
-			"open": "Close activity panel"
+			"open": "Close activity panel",
+			"exitStandalone": "Exit standalone mode"
 		},
 		"pinButton": {
 			"pinned": "Unpin window",

@@ -72,7 +72,7 @@ describe("@ a worker", () => {
 		const api = result.current.atItems[0]!;
 		expect(result.current.selectAtItem(api)).toBe(true);
 		expect(editor.insertMemberToken.mock.calls).toEqual([
-			["swarm:api", "api", "api", api.avatar, undefined, { replaceTrigger: true }],
+			["swarm:api", "api", "api", api.avatar, undefined, { replaceTrigger: true }, getDefaultStore()],
 		]);
 		expect(result.current.selectAtItem({ ...api, kind: "team-member" })).toBe(false);
 	});
@@ -87,7 +87,7 @@ describe("@ a worker", () => {
 		});
 		expect(routed).toBe(true);
 		expect(directMessage.mock.calls).toEqual([["runtime-1", "api", "keep the old column"]]);
-		expect(editor.replaceInputSegments.mock.calls).toEqual([[[]]]);
+		expect(editor.replaceInputSegments.mock.calls).toEqual([[[], getDefaultStore()]]);
 	});
 
 	it("leaves a draft without a worker to the coordinator", async () => {

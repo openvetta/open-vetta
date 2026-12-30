@@ -18,7 +18,6 @@ import {
 	persistCurrentSessionInputDraft,
 	persistSessionInputDraft,
 	type SessionInputDraft,
-	sessionInputDraftMapAtom,
 } from "@shared/store/atoms";
 import type { RecalledComposerDraft } from "@shared/store/message-queue-atoms";
 import type { RuntimeRecalledQueuedMessage } from "@vetta/runtime-core";
@@ -249,9 +248,7 @@ export function applyRecalledDraftToComposer(
 	store.set(appshotAttachmentAtom, draft.appshot);
 	store.set(browserCapturesAtom, draft.browserCaptures);
 	store.set(messageNotesAtom, draft.messageNotes);
-	if (store === getDefaultStore()) {
-		persistCurrentSessionInputDraft();
-	}
+	persistCurrentSessionInputDraft(store);
 	store.set(focusInputRequestAtom, (previous) => previous + 1);
 }
 
@@ -270,12 +267,7 @@ export function saveRecalledDraftToSession(
 		notes: draft.messageNotes,
 		attachedImages: draft.attachedImages.slice(),
 	};
-	if (store === getDefaultStore()) {
-		persistSessionInputDraft(draftKey, sessionDraft);
-		return;
-	}
-	const prev = store.get(sessionInputDraftMapAtom);
-	store.set(sessionInputDraftMapAtom, { ...prev, [draftKey]: sessionDraft });
+	persistSessionInputDraft(draftKey, sessionDraft, store);
 }
 
 /** 一步完成构建并写回当前输入框（适用于无竞态路径）。 */

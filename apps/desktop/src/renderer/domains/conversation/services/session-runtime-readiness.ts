@@ -6,18 +6,17 @@ import {
 } from "@shared/store/atoms";
 import { getDefaultStore } from "jotai";
 
+type JotaiStore = ReturnType<typeof getDefaultStore>;
 type SessionTransition = { kind: "creation"; interactionId: string } | { kind: "open"; interactionId: string };
 
-function getPendingTransition(): SessionTransition | null {
-	const store = getDefaultStore();
+function getPendingTransition(store: JotaiStore): SessionTransition | null {
 	const pendingOpen = store.get(pendingSessionOpenAtom);
 	if (pendingOpen) return { kind: "open", interactionId: pendingOpen.interactionId };
 	const pendingCreation = store.get(pendingSessionCreationAtom);
 	return pendingCreation ? { kind: "creation", interactionId: pendingCreation.interactionId } : null;
 }
 
-function transitionStillPending(transition: SessionTransition): boolean {
-	const store = getDefaultStore();
+function transitionStillPending(transition: SessionTransition, store: JotaiStore): boolean {
 	if (transition.kind === "open") {
 		return store.get(pendingSessionOpenAtom)?.interactionId === transition.interactionId;
 	}
@@ -32,9 +31,8 @@ function transitionStillPending(transition: SessionTransition): boolean {
  * supersedes it, the result is null so the old action cannot leak into the new
  * active session.
  */
-export function getSessionRuntimeWhenReady(): Promise<ActiveSession | null> {
-	const store = getDefaultStore();
-	const transition = getPendingTransition();
+export function getSessionRuntimeWhenReady(store: JotaiStore = getDefaultStore()): Promise<ActiveSession | null> {
+	const transition = getPendingTransition(store);
 	if (!transition) return Promise.resolve(store.get(activeSessionAtom));
 
 	return new Promise((resolve) => {
@@ -47,10 +45,10 @@ export function getSessionRuntimeWhenReady(): Promise<ActiveSession | null> {
 			resolve(session);
 		};
 		const check = (): void => {
-			if (transitionStillPending(transition)) return;
+			if (transitionStillPending(transition, store)) return;
 			// Another transition means the interaction's original target lost the
 			// newest-wins race. Never redirect the operation to that newer target.
-			if (getPendingTransition()) {
+			if (getPendingTransition(store)) {
 				finish(null);
 				return;
 			}

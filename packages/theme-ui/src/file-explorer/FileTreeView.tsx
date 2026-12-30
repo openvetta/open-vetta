@@ -30,9 +30,13 @@ import type {
 	FileExplorerNodeDecoration,
 	FileExplorerSelectOptions,
 } from "./types";
+import { attachScrollbarPresence } from "../shared/scrollbar-presence";
+import "../shared/presence-scrollbar.css";
 import { useFileTreeMarqueeSelection } from "./useFileTreeMarqueeSelection";
 
 export interface FileTreeViewProps {
+	/** Blank space scrolled together with the rows, below the last one (room for a floating toolbar). */
+	bottomInset?: number;
 	rootDir: string;
 	/** dir path → children */
 	cache: ReadonlyMap<string, readonly FileExplorerEntry[]>;
@@ -102,6 +106,7 @@ function readVirtuosoItemIndex(el: HTMLElement): number {
  * Flattened, virtualized file tree. Host owns cache / expand / rename path atoms.
  */
 export function FileTreeView({
+	bottomInset = 0,
 	rootDir,
 	cache,
 	expandedDirs,
@@ -201,12 +206,29 @@ export function FileTreeView({
 		},
 		[onSelectPaths],
 	);
+	// 组件引用必须稳定，否则 Virtuoso 每次渲染都会重挂 Footer。
+	const listComponents = useMemo(
+		() => (bottomInset > 0 ? { Footer: () => <div aria-hidden style={{ height: bottomInset }} /> } : undefined),
+		[bottomInset],
+	);
 	const { scrollRef, marquee, onMouseDown: onMarqueeMouseDown } = useFileTreeMarqueeSelection({
 		selectedPaths,
 		onMarqueeSelect: handleMarqueeSelect,
 		rows,
 		rowMetrics: rowHeights,
 	});
+
+	// 滚动条与会话页同款；滚动容器由 Virtuoso 创建，所以自己挂 presence 而不是用 ScrollArea。
+	const [scroller, setScroller] = useState<HTMLElement | null>(null);
+	const handleScrollerRef = useCallback(
+		(ref: HTMLElement | Window | null) => {
+			const element = toScrollerElement(ref);
+			scrollRef.current = element;
+			setScroller(element);
+		},
+		[scrollRef],
+	);
+	useEffect(() => (scroller ? attachScrollbarPresence(scroller) : undefined), [scroller]);
 
 	// Keyboard focus stays on the tree container (rows are recycled by the virtual list, so a
 	// focused row element would drop focus to <body> when it scrolls out). The active row is
@@ -385,15 +407,14 @@ export function FileTreeView({
 			<Virtuoso
 				ref={virtuosoRef}
 				data={rows}
+				components={listComponents}
 				defaultItemHeight={FILE_TREE_ROW_HEIGHT}
 				itemSize={measureItemSize}
 				overscan={FILE_TREE_OVERSCAN}
 				computeItemKey={(_index, row) => row.key}
-				scrollerRef={(ref) => {
-					scrollRef.current = toScrollerElement(ref);
-				}}
+				scrollerRef={handleScrollerRef}
 				itemContent={(index, row) => renderRow(index, row)}
-				className="h-full"
+				className="presence-scrollbar h-full [scrollbar-gutter:stable]"
 				style={{ height: "100%" }}
 			/>
 			{viewportMarquee ? (

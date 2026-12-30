@@ -25,7 +25,7 @@ describe("scopePluginCss", () => {
 			"demo-plugin",
 		);
 
-		expect(result).toContain("@scope ([data-vetta-plugin-root=demo-plugin])");
+		expect(result).toContain("@scope ([data-vetta-plugin-root=demo-plugin]) to ([data-vetta-host-surface])");
 		expect(result).toContain(":scope,:scope.dark");
 		expect(result).toContain(".panel button");
 		expect(result).not.toContain(":root");
@@ -61,7 +61,7 @@ describe("scopePluginCss", () => {
 		expect(parent && "name" in parent ? parent.name : undefined).toBe("layer");
 		expect(parent && "params" in parent ? parent.params : undefined).toBe("vetta-plugin-icons");
 		expect(parent?.parent).toBe(root);
-		expect(result).toContain("@scope ([data-vetta-plugin-root=demo-plugin])");
+		expect(result).toContain("@scope ([data-vetta-plugin-root=demo-plugin]) to ([data-vetta-host-surface])");
 	});
 
 	it("keeps hoisted Iconify rules inside their original cascade layer", () => {

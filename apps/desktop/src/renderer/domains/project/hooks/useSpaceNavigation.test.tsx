@@ -13,7 +13,8 @@ import {
 	sessionsMapAtom,
 } from "@shared/store/atoms";
 import { INITIAL_SPACES, spacesAtom } from "@shared/store/spaces";
-import { type SwitchSpaceOptions, useSpaceNavigation } from "./useSpaceNavigation";
+import { rememberWorktreeSessionProject } from "@shared/store/project-atoms";
+import { rememberSpaceLocation, type SwitchSpaceOptions, useSpaceNavigation } from "./useSpaceNavigation";
 
 const DEFAULT_CWD = "/test/default-conversations";
 const PROJECT_CWD = "/test/work-project";
@@ -124,6 +125,23 @@ describe("useSpaceNavigation", () => {
 		await switchToWork({ kind: "conversation", path: `${DEFAULT_CWD}/chat.jsonl`, cwd: DEFAULT_CWD }, cachedSessions());
 
 		expect(opened).toEqual([`${DEFAULT_CWD}|${DEFAULT_CWD}/chat.jsonl`]);
+	});
+
+	it("remembers a worktree session under the space of the project it belongs to", () => {
+		const runCwd = `${PROJECT_CWD}/.vetta/worktrees/feature`;
+		rememberWorktreeSessionProject(runCwd, PROJECT_CWD);
+		const store = createStore();
+		store.set(defaultConversationCwdAtom, DEFAULT_CWD);
+		store.set(spacesAtom, {
+			...INITIAL_SPACES,
+			spaces: [{ id: "work", name: "Work", icon: { kind: "solar", value: "code" } }],
+			projects: { [PROJECT_CWD]: "work" },
+		});
+		const location = { kind: "conversation", cwd: runCwd, path: "/test/worktree.jsonl" } as const;
+
+		rememberSpaceLocation(store, location);
+
+		expect(store.get(spacesAtom).locations).toEqual({ work: location });
 	});
 
 	it("falls back to the new conversation page when the saved session is gone", async () => {

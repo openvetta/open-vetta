@@ -386,8 +386,6 @@
 		"showTree": "显示文件树",
 		"hideTree": "隐藏文件树",
 		"locate": "在文件树中定位",
-		"previous": "上一个 (←)",
-		"next": "下一个 (→)",
 		"downloadShort": "下载",
 		"refresh": "刷新",
 		"close": "关闭"
@@ -503,6 +501,25 @@
 	"chatExport": {
 		"defaultSessionName": "Vetta 会话"
 	},
+	"embeddedConversation": {
+		"failed": "这个对话打不开"
+	},
+	"chatDock": {
+		"title": "对话",
+		"replying": "正在回复",
+		"expand": "展开对话",
+		"collapse": "收起对话",
+		"minimize": "收成按钮",
+		"restore": "显示输入框",
+		"waiting": "等你处理",
+		"question": "有问题等你回答",
+		"planReview": "计划等你确认",
+		"mcpRequest": "有信息等你填写",
+		"permission": "等你授权",
+		"compacting": "正在压缩上下文",
+		"retrying": "正在重试",
+		"failed": "上次回复出错"
+	},
 	"chatView": {
 		"defaultSessionTitle": "Vetta 会话",
 		"bottomPanelButton": {
@@ -522,7 +539,8 @@
 		},
 		"panelButton": {
 			"closed": "打开活动面板",
-			"open": "关闭活动面板"
+			"open": "关闭活动面板",
+			"exitStandalone": "退出独立模式"
 		},
 		"pinButton": {
 			"pinned": "取消窗口置顶",

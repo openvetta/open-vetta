@@ -4,7 +4,7 @@ import { recordInputFilesAdded, recordInputImagesAdded } from "@shared/lib/app-m
 import { isImagePath } from "@shared/lib/input-tokens";
 import { isLongPastedText, persistPastedText } from "@shared/lib/persist-pasted-text";
 import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { COMMAND_PRIORITY_CRITICAL, PASTE_COMMAND } from "lexical";
 import { useEffect } from "react";
 import { createClipboardInsertionParts } from "../clipboard-message-parts";
@@ -42,13 +42,14 @@ export function PasteImagePlugin({
 	readonly cwd?: string | null;
 } = {}): null {
 	const [editor] = useLexicalComposerContext();
+	const store = useStore();
 	const activeSession = useAtomValue(activeSessionAtom);
 	const effectiveRuntimeId = runtimeId === undefined ? activeSession?.runtimeId ?? null : runtimeId;
 
 	useEffect(() => {
 		const insert = (text: string, paths: readonly string[]): void => {
 			if (!local) {
-				insertClipboardMessage(text, paths);
+				insertClipboardMessage(text, paths, store);
 				return;
 			}
 			editor.update(() => $insertInputParts(createClipboardInsertionParts(text, paths)));
@@ -70,7 +71,7 @@ export function PasteImagePlugin({
 		const insertParts = (parts: readonly InputInsertionPart[]): void => {
 			if (parts.length === 0) return;
 			if (local) editor.update(() => $insertInputParts(parts));
-			else insertInputParts(parts);
+			else insertInputParts(parts, store);
 		};
 		const pasteLongText = (text: string): void => {
 			void persistPastedText(text, effectiveRuntimeId).then((path) => {

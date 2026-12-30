@@ -21,6 +21,7 @@ function ActivityPanelWithMeta({
 	metaById,
 	knowledgeHistory,
 	enablePluginTabs,
+	standaloneScope,
 }: {
 	cwd: string | null;
 	workspaceId: string;
@@ -28,6 +29,7 @@ function ActivityPanelWithMeta({
 	metaById: ReadonlyMap<ActivityTabId, ActivityTabMeta | null>;
 	knowledgeHistory: boolean;
 	enablePluginTabs: boolean;
+	standaloneScope: string | null;
 }): JSX.Element {
 	const { actions, model } = useActivityPanelModel({
 		cwd,
@@ -35,13 +37,14 @@ function ActivityPanelWithMeta({
 		definitions,
 		metaById,
 		knowledgeHistory,
+		standaloneScope,
 	});
 	const Frame = useThemeComponent("activity.panelFrame", ActivityPanelFrame);
 	return <ActivityPanelView actions={actions} Frame={Frame} model={model} />;
 }
 
 export function ActivityPanel(props: ActivityPanelProps): JSX.Element {
-	const { enablePluginTabs = true, knowledgeHistory = false, enabledBuiltinTabs, pluginScenario } = props;
+	const { enablePluginTabs = true, knowledgeHistory = false, enabledBuiltinTabs, pluginScenario, standaloneScope = null } = props;
 	const { workspace } = props;
 	const cwd = workspace.cwd;
 
@@ -66,6 +69,7 @@ export function ActivityPanel(props: ActivityPanelProps): JSX.Element {
 						metaById={metaById}
 						knowledgeHistory={knowledgeHistory}
 						enablePluginTabs={enablePluginTabs}
+						standaloneScope={standaloneScope}
 					/>
 				)}
 			</ActivityTabMetaHost>

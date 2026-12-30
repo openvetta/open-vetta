@@ -62,7 +62,7 @@
     },
     "apps/desktop": {
       "name": "@vetta/desktop",
-      "version": "0.6.80",
+      "version": "0.6.81",
       "dependencies": {
         "@dagrejs/dagre": "^3.0.0",
         "@fontsource-variable/geist": "^5.2.8",
@@ -123,7 +123,8 @@
         "gsap": "^3.15.0",
         "i18next": "^26.3.2",
         "ipaddr.js": "^2.5.0",
-        "jotai": "^2.15.1",
+        "jotai": "^2.20.1",
+        "jotai-scope": "^0.12.3",
         "koffi": "^2.15.1",
         "lexical": "^0.48.0",
         "lucide-react": "^1.27.0",
@@ -591,7 +592,7 @@
     },
     "packages/plugins/plugin-sdk": {
       "name": "@vetta-org/plugin-sdk",
-      "version": "0.3.31",
+      "version": "0.3.32",
       "dependencies": {
         "@sinclair/typebox": "^0.34.41",
         "@vetta-org/capability-sdk": "^0.2.0",
@@ -806,7 +807,6 @@
         "@types/react-dom": "^19.1.1",
         "@vetta-org/plugin-sdk": "workspace:*",
         "@vetta-org/plugin-vite": "workspace:*",
-        "@vetta-org/ui": "workspace:*",
         "jsdom": "26.1.0",
         "react": "19.1.1",
         "react-dom": "19.1.1",
@@ -3989,6 +3989,8 @@
     "jose": ["jose@6.2.3", "https://registry.npmmirror.com/jose/-/jose-6.2.3.tgz", {}, "sha512-YYVDInQKFJfR/xa3ojUTl8c2KoTwiL1R5Wg9YCydwH0x0B9grbzlg5HC7mMjCtUJjbQ/YnGEZIhI5tCgfTb4Hw=="],
 
     "jotai": ["jotai@2.20.1", "https://registry.npmmirror.com/jotai/-/jotai-2.20.1.tgz", { "peerDependencies": { "@babel/core": ">=7.0.0", "@babel/template": ">=7.0.0", "@types/react": ">=17.0.0", "react": ">=17.0.0" }, "optionalPeers": ["@babel/core", "@babel/template", "@types/react", "react"] }, "sha512-dnuKfU/GLi8B28RRMjQ3AfoN7kfzP8o41+AX2FmITZqEMY8PHnjABq+VkEooomLwYaGjda+pgy0yFSjaHX/ZPg=="],
+
+    "jotai-scope": ["jotai-scope@0.12.3", "", { "peerDependencies": { "jotai": ">=2.20.0 || >=3.0.0-alpha.0", "react": ">=16.0.0" } }, "sha512-wUqSF6HgeEGd+AqalPJnZs27SQLgNjCJjFhNaMDEhAo06r6YlkIlmzsNczR/QFoY41kJJCzf1qK0o2zbznDSWw=="],
 
     "js-tokens": ["js-tokens@10.0.0", "https://registry.npmmirror.com/js-tokens/-/js-tokens-10.0.0.tgz", {}, "sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q=="],
 
