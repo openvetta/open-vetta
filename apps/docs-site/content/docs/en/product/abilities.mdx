@@ -69,11 +69,18 @@ Select **Add ability** to choose one of these methods:
 
 | Method | Description |
 | --- | --- |
+| Install from GitHub | The address of a public repository, a folder in it, or a release |
 | Import skill archive | A local zip, tar.gz, or tgz |
 | Import plugin package | A local `.vettapkg`; a legacy zip containing `plugin.json` also works |
 | Add MCP manually | Configure a STDIO, HTTP, or SSE MCP server; see [MCP connectors](/product/mcp/) |
 
 Import files only from sources you trust.
+
+### Install from GitHub
+
+Paste an address and select **Look inside**. Vetta lists the plugins and skills it finds, and you choose what to install. It only reads files and never runs code from the repository, and each plugin asks you to review its permissions first. The repository needs no special label, and you can paste the address of a single folder. When the repository has new content, the Abilities page offers an update.
+
+If a plugin only has source code, select **Build with Vetta** to have the agent check the source and build a package in a conversation. Private repositories are not supported yet. These plugins are not reviewed, so only install those you trust.
 
 ## Install and share plugin packages
 

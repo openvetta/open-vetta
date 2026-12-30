@@ -144,10 +144,15 @@ Choose the path for development debugging or release installation:
   </Tab>
 </Tabs>
 
-## Publishing several abilities: a marketplace repository
+## Let others find your plugin
 
-When one repository ships several abilities (plugins, MCP servers, skills), scaffold a
-marketplace:
+[Publish it to the community](/plugins/publishing/) from your own public repository. One repository
+can hold several plugins.
+
+## Run your own marketplace
+
+The community lists plugins only. To distribute MCP servers and skills as well, or to share
+abilities within a team, create a marketplace repository that users add as a marketplace source:
 
 ```bash
 npx @vetta-org/plugin-cli init hub --name my-market \
@@ -178,6 +183,7 @@ npx @vetta-org/plugin-cli sync --check  # report only, non-zero exit — for CI
 ## Next steps
 
 <Cards>
+  <Card title="Publish a plugin" href="/plugins/publishing/" description="Publish from your own repository so every user can find it." />
   <Card title="Manifest and permissions" href="/plugins/manifest-and-permissions/" description="Align plugin.json fields, permissions, and release checks." />
   <Card title="Extension points" href="/plugins/extension-points/" description="Choose UI, file, message, Agent, or App Action extension points." />
 </Cards>

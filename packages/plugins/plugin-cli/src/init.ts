@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readAgentsGuideRevision, renderAgentsGuide } from "./agents-template.js";
 import { renderHubAgentsGuide, renderHubReadme, renderHubWorkflow } from "./hub-template.js";
+import { RELEASE_WORKFLOW_PATH, renderReleaseWorkflow } from "./release-template.js";
 
 /** 与脚手架一同落地的依赖范围；两个包各自独立发布，不要合成一个版本。 */
 export const DEFAULT_SDK_RANGE = "^0.3.2";
@@ -146,12 +147,26 @@ export default definePlugin({
 		"AGENTS.md": renderAgentsGuide({ pluginId: input.pluginId, displayName: input.displayName }),
 	};
 
-	mkdirSync(join(root, "src"), { recursive: true });
+	// GitHub only runs workflows at a repository's root. Inside another repository the author copies
+	// it there from the manual: one file covers every plugin, and init writes nothing outside its own directory.
+	if (!isInsideRepository(root)) files[RELEASE_WORKFLOW_PATH] = renderReleaseWorkflow();
+
 	for (const [relativePath, content] of Object.entries(files)) {
+		mkdirSync(dirname(join(root, relativePath)), { recursive: true });
 		writeFileSync(join(root, relativePath), content, "utf8");
 	}
 
 	return { root, pluginId: input.pluginId, files: Object.keys(files).sort() };
+}
+
+function isInsideRepository(root: string): boolean {
+	let current = dirname(root);
+	while (true) {
+		if (existsSync(join(current, ".git"))) return true;
+		const parent = dirname(current);
+		if (parent === current) return false;
+		current = parent;
+	}
 }
 
 export interface RefreshGuideOptions {

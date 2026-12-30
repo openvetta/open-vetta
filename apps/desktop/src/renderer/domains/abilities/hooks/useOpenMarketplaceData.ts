@@ -1,12 +1,13 @@
 import type { AddMarketplaceSourceInput, OpenMarketplaceCatalog, UpdateMarketplaceSourceInput } from "@preload/api";
 import { i18n } from "@shared/i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { installDevCommunityPreview, withDevCommunityPreview } from "../lib/dev-community-preview";
 
 const EMPTY_CATALOG: OpenMarketplaceCatalog = { sources: [], snapshots: [], abilities: [], failedSourceIds: [] };
 
 /** Owns GitHub catalog reads and mutations; all entry points share the same request ordering. */
 export function useOpenMarketplaceData() {
-	const [catalog, setCatalog] = useState<OpenMarketplaceCatalog>(EMPTY_CATALOG);
+	const [loadedCatalog, setCatalog] = useState<OpenMarketplaceCatalog>(EMPTY_CATALOG);
 	const [refreshing, setRefreshing] = useState(false);
 	const [loadFailed, setLoadFailed] = useState(false);
 	const generation = useRef(0);
@@ -115,6 +116,14 @@ export function useOpenMarketplaceData() {
 			void load(false).catch(() => undefined);
 		}
 	}, [load, refreshing]);
+
+	const [previewVersion, refreshPreview] = useReducer((version: number) => version + 1, 0);
+	useEffect(() => (import.meta.env.DEV ? installDevCommunityPreview(refreshPreview) : undefined), []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: previewVersion marks a change of the preview, which lives outside React.
+	const catalog = useMemo(
+		() => (import.meta.env.DEV ? withDevCommunityPreview(loadedCatalog) : loadedCatalog),
+		[loadedCatalog, previewVersion],
+	);
 
 	const failedSources = catalog.sources.filter(
 		(source) => source.enabled && catalog.failedSourceIds.includes(source.id),

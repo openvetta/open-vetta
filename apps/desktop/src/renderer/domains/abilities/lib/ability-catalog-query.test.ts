@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import type { PluginAbility, SkillAbility } from "../types";
+import type { AbilityItem, PluginAbility, SkillAbility } from "../types";
 import { countAbilitiesByType, filterAbilityCatalog, queryAbilityCatalog } from "./ability-catalog-query";
 import { buildMcpAbilities } from "./build-ability-items";
 
@@ -68,35 +68,36 @@ function pluginAbility(index: number, overrides: Partial<PluginAbility> = {}): P
 }
 
 describe("queryAbilityCatalog", () => {
-	it("paginates the in-memory catalog without changing the source", () => {
-		const items = Array.from({ length: 125 }, (_, index) => ability(index));
+	const community = (index: number, communityTrust: "verified" | "unreviewed" = "unreviewed"): AbilityItem =>
+		pluginAbility(index, {
+			communityTrust,
+			catalogSource: { kind: "github", id: "vetta-community", name: "c", repository: "r", community: true },
+		});
 
-		const page = queryAbilityCatalog(items, { scope: "discover", page: 2, pageSize: 60 });
+	it("shows official and builtin abilities in full and only limits the community, verified first", () => {
+		const items = [
+			...Array.from({ length: 80 }, (_, index) => ability(index)),
+			...Array.from({ length: 100 }, (_, index) => community(100 + index)),
+			community(999, "verified"),
+			ability(500, { catalogSource: { kind: "builtin", id: "builtin" }, isBuiltin: true, fromMarket: false }),
+		];
 
-		expect(page).toMatchObject({ total: 125, page: 2, pageSize: 60, pageCount: 3 });
-		expect(page.items).toHaveLength(60);
-		expect(page.items[0]?.slug).toBe("ability-060");
+		const first = queryAbilityCatalog(items, { scope: "discover", limit: 24 });
+		expect(first.items).toHaveLength(81 + 24);
+		expect(first.items[81]?.slug).toBe(community(999).slug);
+		expect(first.hiddenCount).toBe(77);
+
+		// 加载更多只在末尾追加，已显示的不动。
+		const next = queryAbilityCatalog(items, { scope: "discover", limit: 84 });
+		expect(next.items.slice(0, first.items.length)).toEqual(first.items);
+		expect(next.hiddenCount).toBe(17);
 	});
 
-	it("returns every builtin ability in discover regardless of the page window", () => {
-		const market = Array.from({ length: 80 }, (_, index) =>
-			ability(index, { downloadCount: 1000 - index, installed: true }),
-		);
-		const builtin = Array.from({ length: 12 }, (_, index) =>
-			ability(500 + index, {
-				category: "",
-				catalogSource: { kind: "builtin", id: "builtin" },
-				isBuiltin: true,
-				fromMarket: false,
-				installed: true,
-			}),
-		);
-
-		const page = queryAbilityCatalog([...market, ...builtin], { scope: "discover", page: 1, pageSize: 60 });
-
-		expect(page.total).toBe(92);
-		expect(page.items.filter((item) => item.isBuiltin)).toHaveLength(12);
-		expect(page.items.filter((item) => !item.isBuiltin)).toHaveLength(60);
+	it("finds community plugins that are not shown yet", () => {
+		const items = Array.from({ length: 100 }, (_, index) => community(index));
+		const last = items[99] as AbilityItem;
+		expect(queryAbilityCatalog(items, { scope: "discover", limit: 24 }).items).not.toContain(last);
+		expect(queryAbilityCatalog(items, { scope: "discover", limit: 24, keyword: last.slug }).items).toEqual([last]);
 	});
 
 	it("limits personal scope to universal skills and manually installed abilities, excluding market abilities and builtins", () => {
@@ -171,7 +172,7 @@ describe("queryAbilityCatalog", () => {
 			marketPlugin,
 		];
 
-		const personalPage = queryAbilityCatalog(allAbilities, { scope: "mine", page: 1, pageSize: 60 });
+		const personalPage = queryAbilityCatalog(allAbilities, { scope: "mine", limit: 60 });
 
 		// 个人：只展示通用 skill 和手动安装的能力（含本地插件、自定义 skill，排除市场能力与内置能力）
 		expect(personalPage.items.map((item) => item.id)).toEqual([
@@ -180,28 +181,29 @@ describe("queryAbilityCatalog", () => {
 			genericAgentSkill.id,
 		]);
 
-		const publicPage = queryAbilityCatalog(allAbilities, { scope: "discover", page: 1, pageSize: 60 });
+		const publicPage = queryAbilityCatalog(allAbilities, { scope: "discover", limit: 60 });
 
 		// 公开：展示市场能力（不论是否已安装）与 Vetta 内置能力，排除本地未上架的个人技能与手动插件
 		expect(publicPage.items.map((item) => item.id)).toEqual([
 			installedMarket.id,
 			uninstalledMarket.id,
-			marketPlugin.id,
 			builtinSkill.id,
+			marketPlugin.id,
 		]);
 	});
 
-	it("keeps own abilities on the first personal page however many universal skills there are", () => {
+	it("shows every own ability first however many universal skills there are", () => {
 		const local = { installed: true, fromMarket: false, catalogSource: { kind: "local", id: "local" } } as const;
 		const universal = Array.from({ length: 70 }, (_, index) =>
 			ability(index, { ...local, skillSource: "agents-user", title: `A ${index}` }),
 		);
 		const own = ability(100, { ...local, isCustom: true, title: "Z Own" });
 
-		const page = queryAbilityCatalog([...universal, own], { scope: "mine", page: 1, pageSize: 60 });
+		const page = queryAbilityCatalog([...universal, own], { scope: "mine", limit: 60 });
 
-		expect(page.items).toHaveLength(60);
 		expect(page.items[0]?.id).toBe(own.id);
+		expect(page.items).toHaveLength(61);
+		expect(page.hiddenCount).toBe(10);
 	});
 
 	it("filters locally by keyword, category, type and source", () => {
@@ -229,8 +231,7 @@ describe("queryAbilityCatalog", () => {
 			category: "Design",
 			types: ["skill"],
 			sourceIds: ["community"],
-			page: 1,
-			pageSize: 60,
+			limit: 60,
 		});
 
 		expect(page.items.map((item) => item.id)).toEqual([github.id]);
@@ -254,8 +255,7 @@ describe("queryAbilityCatalog", () => {
 
 		const page = queryAbilityCatalog([second, ability(3), first], {
 			scope: "mine",
-			page: 1,
-			pageSize: 60,
+			limit: 60,
 		});
 
 		expect(page.items.map((item) => item.id)).toEqual([first.id, second.id]);
@@ -278,7 +278,7 @@ describe("queryAbilityCatalog", () => {
 			t,
 		);
 
-		const page = queryAbilityCatalog(presets, { scope: "discover", page: 1, pageSize: 60 });
+		const page = queryAbilityCatalog(presets, { scope: "discover", limit: 60 });
 
 		expect(page.items).toEqual([]);
 	});
@@ -287,13 +287,13 @@ describe("queryAbilityCatalog", () => {
 		const popular = ability(1, { downloadCount: 100 });
 		const other = ability(2, { downloadCount: 10, installed: true, needsUpdate: true, setupRequired: true });
 
-		const before = queryAbilityCatalog([other, popular], { scope: "discover", page: 1, pageSize: 60 });
+		const before = queryAbilityCatalog([other, popular], { scope: "discover", limit: 60 });
 		const after = queryAbilityCatalog(
 			[
 				{ ...other, installed: false, needsUpdate: false, setupRequired: false },
 				{ ...popular, installed: true },
 			],
-			{ scope: "discover", page: 1, pageSize: 60 },
+			{ scope: "discover", limit: 60 },
 		);
 
 		expect(before.items.map((item) => item.id)).toEqual([popular.id, other.id]);
@@ -305,7 +305,7 @@ describe("queryAbilityCatalog", () => {
 		const skill = ability(1, { catalogSource, title: "A skill" });
 		const plugin = pluginAbility(2, { catalogSource, title: "B plugin", downloadCount: 103 });
 
-		const page = queryAbilityCatalog([plugin, skill], { scope: "discover", page: 1, pageSize: 60 });
+		const page = queryAbilityCatalog([plugin, skill], { scope: "discover", limit: 60 });
 
 		expect(page.items.map((item) => item.id)).toEqual([skill.id, plugin.id]);
 	});
@@ -318,21 +318,19 @@ describe("queryAbilityCatalog", () => {
 		const onlyPlugins = queryAbilityCatalog([skill, plugin, otherPlugin], {
 			scope: "discover",
 			types: ["plugin"],
-			page: 1,
-			pageSize: 60,
+			limit: 60,
 		});
 		const none = queryAbilityCatalog([skill, plugin, otherPlugin], {
 			scope: "discover",
 			types: [],
-			page: 1,
-			pageSize: 60,
+			limit: 60,
 		});
 
 		expect(onlyPlugins.items.map((item) => item.id).sort()).toEqual([otherPlugin.id, plugin.id].sort());
-		expect(none.total).toBe(3);
+		expect(none.items).toHaveLength(3);
 	});
 
-	it("filters discover by provenance while keeping builtins outside the page window", () => {
+	it("filters discover by provenance", () => {
 		const market = Array.from({ length: 70 }, (_, index) => ability(index, { downloadCount: 1000 - index }));
 		const builtin = Array.from({ length: 3 }, (_, index) =>
 			ability(500 + index, {
@@ -344,14 +342,14 @@ describe("queryAbilityCatalog", () => {
 		);
 		const all = [...market, ...builtin];
 
-		const onlyMarket = queryAbilityCatalog(all, { scope: "discover", provenance: "market", page: 1, pageSize: 60 });
-		const onlyBuiltin = queryAbilityCatalog(all, { scope: "discover", provenance: "builtin", page: 1, pageSize: 60 });
-		const unfiltered = queryAbilityCatalog(all, { scope: "discover", provenance: "all", page: 1, pageSize: 60 });
+		const onlyMarket = queryAbilityCatalog(all, { scope: "discover", provenance: "market", limit: 60 });
+		const onlyBuiltin = queryAbilityCatalog(all, { scope: "discover", provenance: "builtin", limit: 60 });
+		const unfiltered = queryAbilityCatalog(all, { scope: "discover", provenance: "all", limit: 60 });
 
-		expect(onlyMarket).toMatchObject({ total: 70 });
+		expect(onlyMarket.items).toHaveLength(70);
 		expect(onlyMarket.items.some((item) => item.isBuiltin)).toBe(false);
 		expect(onlyBuiltin.items.map((item) => item.id)).toEqual(builtin.map((item) => item.id));
-		expect(unfiltered.total).toBe(73);
+		expect(unfiltered.items).toHaveLength(73);
 	});
 
 	it("counts filtered abilities per type", () => {

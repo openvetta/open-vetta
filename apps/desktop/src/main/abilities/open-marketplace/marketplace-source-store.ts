@@ -7,8 +7,12 @@ import type {
 	MarketplaceSource,
 	UpdateMarketplaceSourceInput,
 } from "../../../preload/api-types/abilities.js";
-import { reconcileMarketplaceSources } from "./marketplace-source-policy.js";
+import { canDisableMarketplaceSource, reconcileMarketplaceSources } from "./marketplace-source-policy.js";
 import {
+	COMMUNITY_MARKETPLACE_NAME,
+	COMMUNITY_MARKETPLACE_REF,
+	COMMUNITY_MARKETPLACE_REPOSITORY,
+	COMMUNITY_MARKETPLACE_SOURCE_ID,
 	DEFAULT_MARKETPLACE_SOURCE_ID,
 	OFFICIAL_MARKETPLACE_NAME,
 	OFFICIAL_MARKETPLACE_REF,
@@ -114,8 +118,8 @@ function parseSource(value: unknown): MarketplaceSource | null {
 			repository,
 			archiveUrl: source.builtin ? source.archiveUrl : marketplaceArchiveUrl(repository, ref),
 			ref,
-			// 内置来源由发行方拥有：即使配置文件被改写也不接受停用状态。
-			enabled: source.builtin ? true : source.enabled,
+			// 官方来源由发行方拥有：即使配置文件被改写也不接受停用状态。
+			enabled: canDisableMarketplaceSource({ id: source.id, builtin: source.builtin }) ? source.enabled : true,
 			builtin: source.builtin,
 			autoUpdate: source.autoUpdate,
 			priority: source.priority,
@@ -150,6 +154,24 @@ function createDefaultSources(now: Date): MarketplaceSource[] {
 			createdAt: timestamp,
 			updatedAt: timestamp,
 		},
+		...(normalizedRepository === OFFICIAL_MARKETPLACE_REPOSITORY
+			? [
+					{
+						id: COMMUNITY_MARKETPLACE_SOURCE_ID,
+						name: COMMUNITY_MARKETPLACE_NAME,
+						type: "github" as const,
+						repository: COMMUNITY_MARKETPLACE_REPOSITORY,
+						archiveUrl: marketplaceArchiveUrl(COMMUNITY_MARKETPLACE_REPOSITORY, COMMUNITY_MARKETPLACE_REF),
+						ref: COMMUNITY_MARKETPLACE_REF,
+						enabled: true,
+						builtin: true,
+						autoUpdate: true,
+						priority: 200,
+						createdAt: timestamp,
+						updatedAt: timestamp,
+					},
+				]
+			: []),
 	];
 }
 
@@ -213,7 +235,7 @@ export class MarketplaceSourceStore {
 		if (current.builtin && (input.name !== undefined || input.ref !== undefined)) {
 			throw new Error("Built-in marketplace source configuration cannot be changed");
 		}
-		if (current.builtin && input.enabled === false) {
+		if (input.enabled === false && !canDisableMarketplaceSource(current)) {
 			throw new Error("Built-in marketplace sources cannot be disabled");
 		}
 		const ref = input.ref === undefined ? current.ref : validateRef(input.ref);

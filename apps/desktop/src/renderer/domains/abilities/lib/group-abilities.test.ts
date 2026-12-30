@@ -3,6 +3,8 @@ import {
 	ABILITY_CATEGORY_CONNECTORS,
 	ABILITY_CATEGORY_OTHER,
 	ABILITY_CATEGORY_VETTA_BUILTIN,
+	ABILITY_GROUP_COMMUNITY,
+	type AbilityItem,
 	type SkillAbility,
 } from "../types";
 import { groupAbilities } from "./group-abilities";
@@ -51,7 +53,7 @@ describe("groupAbilities", () => {
 		expect(items).toEqual(before);
 	});
 
-	it("lists connectors, then larger categories first, then other, with builtin abilities last", () => {
+	it("lists connectors, then larger categories first, then other, then builtin abilities", () => {
 		const groups = groupAbilities([
 			ability("builtin-skill", { category: "", isBuiltin: true, readonly: true, fromMarket: false }),
 			ability("local-skill", { category: "", fromMarket: false }),
@@ -100,5 +102,32 @@ describe("groupAbilities", () => {
 			[ABILITY_CATEGORY_OTHER, ["market-skill"]],
 			[ABILITY_CATEGORY_VETTA_BUILTIN, ["system-plugin"]],
 		]);
+	});
+});
+
+describe("community plugins", () => {
+	const community = (slug: string, communityTrust: string): AbilityItem =>
+		({
+			...ability(slug, { category: "Design" }),
+			type: "plugin",
+			catalogSource: { kind: "github", id: "vetta-community", name: "c", repository: "r", community: true },
+			communityTrust,
+		}) as unknown as AbilityItem;
+
+	it("come last and stay out of the official categories, while our own join them", () => {
+		const groups = groupAbilities([
+			ability("builtin", { isBuiltin: true, category: "" }),
+			community("stranger", "unreviewed"),
+			community("friend", "verified"),
+			community("ours", "official"),
+			ability("design", { category: "Design" }),
+		]);
+		expect(groups.map((group) => group.category)).toEqual([
+			"Design",
+			ABILITY_CATEGORY_VETTA_BUILTIN,
+			ABILITY_GROUP_COMMUNITY,
+		]);
+		expect(groups[2]?.items.map((item) => item.slug)).toEqual(["stranger", "friend"]);
+		expect(groups[0]?.items.map((item) => item.slug)).toEqual(["ours", "design"]);
 	});
 });

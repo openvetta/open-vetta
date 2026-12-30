@@ -30,7 +30,7 @@ function failedStatusKey(snapshot?: OpenMarketplaceSourceSnapshot): FailedStatus
 	}
 }
 
-/** 舞台里的一张来源卡片：上半是身份与启停，下半是自动更新与操作。内置来源不可停用或删除，但允许配置或清除访问凭据。 */
+/** 舞台里的一张来源卡片：上半是身份与启停，下半是自动更新与操作。官方来源不可停用或删除，社区来源可以停用；两者都允许配置或清除访问凭据。 */
 export function MarketplaceSourceRow({
 	source,
 	snapshot,
@@ -144,7 +144,7 @@ export function MarketplaceSourceRow({
 							</p>
 						)}
 					</div>
-					{source.builtin ? (
+					{source.builtin && !source.community ? (
 						<span
 							className="icon-[solar--lock-keyhole-minimalistic-linear] mt-0.5 size-4 shrink-0 text-muted-foreground/60"
 							role="img"

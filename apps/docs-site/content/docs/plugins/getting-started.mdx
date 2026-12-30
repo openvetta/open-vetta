@@ -1,7 +1,7 @@
 ---
 title: 创建第一个插件
 description: 创建、构建并安装一个最小 Vetta 桌面插件。
-seoDescription: 从零创建第一个 Vetta 桌面插件：用一条命令生成工程，配置 Vite 构建，编写入口代码，在本机加载调试，最后打包安装，或通过能力市场仓库发布多个能力。
+seoDescription: 从零创建第一个 Vetta 桌面插件：用一条命令生成工程，配置 Vite 构建，编写入口代码，在本机加载调试，最后打包安装，发布到社区，或自建能力市场。
 ---
 
 ## 前置条件
@@ -138,9 +138,13 @@ export default definePlugin({
   </Tab>
 </Tabs>
 
-## 发布多个能力：能力市场仓库
+## 让别人找到你的插件
 
-一个仓库要上架多个能力（插件、MCP、Skill）时，用市场骨架：
+把插件放在自己的公开仓库里就能[发布到社区](/plugins/publishing/)，一个仓库可以放多个插件。
+
+## 自建能力市场
+
+社区只收录插件。还要分发 MCP 和技能，或者只想给团队内部使用时，可以建自己的市场仓库，由用户在「市场来源」里添加：
 
 ```bash
 npx @vetta-org/plugin-cli init hub --name my-market \
@@ -169,6 +173,7 @@ npx @vetta-org/plugin-cli sync --check  # 只报不写，非零退出（CI 用�
 ## 下一步
 
 <Cards>
+  <Card title="发布插件" href="/plugins/publishing/" description="从自己的仓库发布，让所有用户都能找到。" />
   <Card title="清单与权限" href="/plugins/manifest-and-permissions/" description="对齐 plugin.json 字段、权限声明与发布前检查。" />
   <Card title="扩展点" href="/plugins/extension-points/" description="选择 UI、文件、消息、Agent 或 App Action 扩展点。" />
 </Cards>

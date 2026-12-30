@@ -4,12 +4,16 @@ import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { defaultConversationCwdAtom } from "@shared/store/project-atoms";
 import { CapabilitiesTour } from "@shared/tour";
+import { prefillGitHubBuildChat } from "../lib/github-build-request";
+import { useAtomValue } from "jotai";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
 import {
 	ABILITY_CATEGORY_CONNECTORS,
 	ABILITY_CATEGORY_OTHER,
 	ABILITY_CATEGORY_VETTA_BUILTIN,
+	ABILITY_GROUP_COMMUNITY,
 	ABILITY_GROUP_PERSONAL_SKILLS,
 	ABILITY_GROUP_PERSONAL_TOOLS,
 	ABILITY_GROUP_SWARM_SKILLS,
@@ -26,6 +30,7 @@ import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMen
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AbilityUpdatesStage } from "./AbilityUpdatesStage";
 import { AddAbilityMenu } from "./AddAbilityMenu";
+import { GitHubInstallStage } from "./GitHubInstallStage";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 import { SwarmSkillCard } from "./swarm/SwarmSkillCard";
 import { SwarmSkillStage, type SwarmSkillStageTarget } from "./swarm/SwarmSkillStage";
@@ -69,6 +74,8 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 	const skillFileInputRef = useRef<HTMLInputElement>(null);
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
+	const [gitHubStageOpen, setGitHubStageOpen] = useState(false);
+	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const [swarmStage, setSwarmStage] = useState<SwarmSkillStageTarget | null>(null);
 	const [swarmExpanded, setSwarmExpanded] = useState(false);
 	// 蜂巢技能组只露两行，其余折叠；列数跟着卡片网格的断点走。
@@ -101,6 +108,8 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 				return t("group.personalTools");
 			case ABILITY_GROUP_UNIVERSAL_SKILLS:
 				return t("group.universalSkills");
+			case ABILITY_GROUP_COMMUNITY:
+				return t("group.community");
 			case ABILITY_GROUP_SWARM_SKILLS:
 				return t("group.swarmSkills");
 			default:
@@ -226,6 +235,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 								/>
 								<AddAbilityMenu
 									importing={model.importing}
+									onInstallFromGitHub={() => setGitHubStageOpen(true)}
 									onImportSkill={() => {
 										model.setScope("mine");
 										skillFileInputRef.current?.click();
@@ -292,7 +302,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 												<div className="flex items-baseline gap-2 px-3">
 													<h2 className="text-[13px] font-semibold text-foreground/90">{groupLabel(group)}</h2>
 													<span className="text-[11px] tabular-nums text-muted-foreground/50">
-														{group.items.length}
+														{group.items.length + (group.hiddenCount ?? 0)}
 													</span>
 													{group.category === ABILITY_GROUP_UNIVERSAL_SKILLS && (
 														<span className="truncate font-mono text-[11px] text-muted-foreground/50">
@@ -341,15 +351,15 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 													</Button>
 												</div>
 											) : null}
+											{group.hiddenCount ? (
+												<div className="flex justify-center pt-2">
+													<Button variant="secondary" size="sm" onClick={model.loadMore}>
+														{t("actions.loadMore", { remaining: group.hiddenCount })}
+													</Button>
+												</div>
+											) : null}
 										</section>
 									))}
-									{model.hasMore && (
-										<div className="flex justify-center pt-2">
-											<Button variant="secondary" size="sm" onClick={model.loadMore}>
-												{t("actions.loadMore", { remaining: model.totalItems - model.items.length })}
-											</Button>
-										</div>
-									)}
 								</div>
 							)}
 						</div>
@@ -359,6 +369,23 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 
 			{model.batchUpdate.open ? <AbilityUpdatesStage model={model.batchUpdate} /> : null}
 			<AbilityMcpDialogs mcp={model.mcp} />
+			{gitHubStageOpen ? (
+				<GitHubInstallStage
+					onClose={() => setGitHubStageOpen(false)}
+					onInstalled={() => void model.refreshLocalInstallState().catch(() => undefined)}
+					onDone={() => {
+						setGitHubStageOpen(false);
+						// 装好的能力列在「我的」里。
+						model.setScope("mine");
+					}}
+					onAddSource={model.addMarketplaceSource}
+					onBuild={(request) => {
+						setGitHubStageOpen(false);
+						prefillGitHubBuildChat(conversationCwd, request);
+						void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
+					}}
+				/>
+			) : null}
 			{sourcesDialogOpen && (
 				<MarketplaceSourcesDialog
 					sources={model.marketplaceSources}

@@ -214,7 +214,11 @@ export function useAbilityActions({
 				setOperation?.("installing");
 				return "installed";
 			}
-			// 能力只能来自 GitHub 开放市场或本地目录；其它来源没有可安装的产物。
+			if (item.repositoryOrigin) {
+				await window.vetta.abilities.updateFromGitHub("skill", item.slug);
+				return "installed";
+			}
+			// 其它来源没有可安装的产物。
 			return "skipped";
 		},
 		[],
@@ -266,6 +270,11 @@ export function useAbilityActions({
 				if (!item.installed) setOperation?.("checkingSource");
 				await window.vetta.abilities.installOpenAbility("plugin", item.slug, item.origin.sourceId);
 				setOperation?.("installing");
+				await finishPluginInstall(item);
+				return "installed";
+			}
+			if (item.repositoryOrigin) {
+				await window.vetta.abilities.updateFromGitHub("plugin", item.slug);
 				await finishPluginInstall(item);
 				return "installed";
 			}
@@ -412,8 +421,9 @@ export function useAbilityActions({
 		async (item: AbilityItem): Promise<AbilityBatchOutcome> => {
 			let outcome: AbilityBatchOutcome = { status: "updated" };
 			await run(item.id, "updating", async (setOperation) => {
-				if (item.type === "plugin" && item.origin?.kind === "github-marketplace") {
-					await window.vetta.abilities.installOpenAbility("plugin", item.slug, item.origin.sourceId);
+				if (item.type === "plugin" && (item.origin?.kind === "github-marketplace" || item.repositoryOrigin)) {
+					if (item.repositoryOrigin) await window.vetta.abilities.updateFromGitHub("plugin", item.slug);
+					else await window.vetta.abilities.installOpenAbility("plugin", item.slug, item.origin?.sourceId);
 					const setup = await readPluginUpdateSetup(item);
 					// 只减不增的变更不需要用户点头：已有授权会自动收窄到新版本声明的范围。
 					if (setup && (setup.permissionChanges?.added.length || setup.commandChanges?.added.length)) {

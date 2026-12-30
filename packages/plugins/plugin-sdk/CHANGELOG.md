@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 手册新增 `publishing.md`：不用提 PR，把仓库打上 `vetta-plugin` topic 并在 Release 附上 `.vettapkg`，插件就会出现在 Vetta 的「社区」里；包含一个仓库多个插件的发版方式与没被收录时的排查。
+
+## [0.3.30] — 2026-12-29
+
 - 清单新增 `appIcons`，`themes[].pairing` 新增 `bubble` 与 `appIcon`，需要 Plugin API `^2.25.0`：插件可以携带应用图标，主题可以指定气泡颜色和图标，用户选中主题时一起换上。此前用户自选过气泡颜色的话，换上新主题后颜色对不上，只能手动再改；图标则完全带不进来。气泡颜色可写内置预设名或 `{ background, foreground? }`；图标是满铺的正方形 PNG，轮廓由宿主裁切。`@vetta-org/plugin-sdk/manifest` 同时导出 `assertPluginAppIconImage`。旧宿主会拒绝未知字段，用到它们的插件必须写 `^2.25.0`。
 - `ctx.ui.registerToolCallSlot` 新增可选的 `foldable`，需要 Plugin API `^2.24.0`：工具调用留在折叠的工作过程里，插件的视图就是其中那一行，没有再展开的一层，适合过程记录而不是交付物。这类工具不会多出 `md_intro` 参数，codemode 脚本仍可调用；手机端按普通工具行显示。缺省行为不变，旧宿主忽略这个选项。
 

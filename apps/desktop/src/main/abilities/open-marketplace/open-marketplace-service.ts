@@ -17,7 +17,7 @@ import { loadMarketplaceCatalog } from "./marketplace-catalog.js";
 import { isAppVersionCompatible, isValidAppVersion } from "./marketplace-compatibility.js";
 import { selectMarketplacePluginReleases } from "./marketplace-plugin-releases.js";
 import { type MarketplaceManifest, parseMarketplaceManifest } from "./marketplace-schema.js";
-import { DEFAULT_MARKETPLACE_SOURCE_ID } from "./official-marketplace-source.js";
+import { COMMUNITY_MARKETPLACE_SOURCE_ID, DEFAULT_MARKETPLACE_SOURCE_ID } from "./official-marketplace-source.js";
 
 const STATE_SCHEMA_VERSION = 1;
 const DEFAULT_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -278,6 +278,8 @@ function toOpenMarketplaceAbility(
 		config,
 		detail: { ...ability.detail, meta },
 		origin,
+		// Any repository can write this field; only the community index is entitled to it.
+		...(ability.trust && sourceId === COMMUNITY_MARKETPLACE_SOURCE_ID ? { trust: ability.trust } : {}),
 	};
 }
 
@@ -567,6 +569,8 @@ export class OpenMarketplaceService {
 			repository: active.manifest.repository,
 			syncedAt: active.state.syncedAt,
 			stale: !Number.isFinite(elapsed) || elapsed >= this.syncIntervalMs,
+			...(active.manifest.blocked ? { blocked: active.manifest.blocked } : {}),
+			...(active.manifest.blockedRepositories ? { blockedRepositories: active.manifest.blockedRepositories } : {}),
 		};
 	}
 

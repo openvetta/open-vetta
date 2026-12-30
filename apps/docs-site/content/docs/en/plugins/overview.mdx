@@ -13,7 +13,7 @@ Vetta plugins extend the desktop UI, file browser, conversations, and Agent capa
 - File, network, command, and model calls travel through the main process capability bus, where each one is re-checked against the grant list and constrained to this plugin's namespace.
 - A permission must be declared in `plugin.json`, approved during installation, and checked by the host at runtime.
 - Registration APIs return cleanup handles; dispose them during deactivate and reload.
-- Install only trusted sources and request the smallest capability set.
+- Anyone can [publish a plugin](/plugins/publishing/), and Vetta has not reviewed the ones marked Unreviewed under Community. Install only from authors you trust, and request the smallest capability set.
 
 ## What a plugin can extend
 
@@ -28,4 +28,4 @@ The host no longer provides a settings slot, so a plugin renders and persists it
 
 Choose a [skill](/product/abilities/) for instructions and workflows, [MCP](/product/mcp/) for an external tool or data service, and a plugin only when you need the Desktop host, UI, or full lifecycle.
 
-Continue with [plugin setup](/plugins/getting-started/), the [extension points](/plugins/extension-points/), and the [capability reference](/plugins/capabilities/).
+Continue with [plugin setup](/plugins/getting-started/), [publishing](/plugins/publishing/), the [extension points](/plugins/extension-points/), and the [capability reference](/plugins/capabilities/).

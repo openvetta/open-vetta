@@ -58,6 +58,15 @@ describe("createVettaPluginPackage", () => {
 		expect(result.outputPath).toBe(join(rootDir, "release", "pack-test-0.1.0.vettapkg"));
 	});
 
+	it("packages the plugin's README, which introduces it in the community index", async () => {
+		const rootDir = await createFederationFixture({ id: "readme-test", version: "0.1.0" });
+		await writeFile(join(rootDir, "README.md"), "# Readme test\n");
+
+		const result = await createVettaPluginPackage({ rootDir });
+
+		expect(result.files.map((file) => file.archivePath)).toContain("README.md");
+	});
+
 	it("packages a theme pack that has no code, and refuses a broken theme file", async () => {
 		const rootDir = await mkdtemp(join(fileURLToPath(new URL(".", import.meta.url)), "tmp-pack-"));
 		temporaryDirectories.push(rootDir);

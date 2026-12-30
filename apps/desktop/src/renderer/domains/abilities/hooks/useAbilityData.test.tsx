@@ -72,6 +72,7 @@ function deferred<T>() {
 
 let updated: () => void;
 const api = {
+	checkGitHubUpdates: async () => ({}),
 	getLedger: vi.fn(async () => ({})),
 	listLocalPresentations: vi.fn(async () => ({})),
 	getOpenMcpSetupStatus: vi.fn(async () => ({})),

@@ -24,6 +24,7 @@
 	"group": {
 		"connectors": "Connections",
 		"other": "Other",
+		"community": "Community",
 		"vettaBuiltin": "Built into Vetta",
 		"personalSkills": "My skills",
 		"personalTools": "My MCP servers and plugins",
@@ -40,6 +41,7 @@
 		"provenanceOption": {
 			"all": "All",
 			"market": "Marketplace",
+			"community": "Community",
 			"builtin": "Built-in"
 		},
 		"reset": "Clear filters"
@@ -51,10 +53,26 @@
 		"updateAvailable": "Update available",
 		"openSource": "Open source",
 		"sameName": "{{count}} with same name",
-		"builtin": "Built-in"
+		"builtin": "Built-in",
+		"blocked": "Blocked"
 	},
 	"card": {
 		"noDescription": "No description"
+	},
+	"community": {
+		"trust": {
+			"verified": "Verified",
+			"unreviewed": "Unreviewed"
+		},
+		"trustHint": {
+			"verified": "Vetta knows this author, but has not reviewed every version",
+			"unreviewed": "Published by its author; Vetta has not reviewed it"
+		},
+		"notice": {
+			"unreviewed": "GitHub user {{author}} published this plugin on their own, and Vetta has not reviewed it. Once enabled, its code runs directly in the app, and permissions cannot stop malicious code. Look at its repository first, and enable only plugins you trust.",
+			"verified": "This plugin is published by GitHub user {{author}}. Vetta knows this author, but has not reviewed every version. Once enabled, its code runs directly in the app; permissions are not a security sandbox."
+		},
+		"blocked": "Vetta has blocked the version you installed and turned it off. Remove it, or update once the author publishes a new version."
 	},
 	"operation": {
 		"processing": "Working…",
@@ -100,6 +118,8 @@
 	"add": {
 		"trigger": "Add ability",
 		"title": "Choose how to add",
+		"github": "Install from GitHub",
+		"githubHint": "Paste a repository or folder address to find the plugins and skills in it",
 		"importSkill": "Import skill archive",
 		"importSkillHint": "Install from a local zip, tar.gz or tgz archive",
 		"importPlugin": "Import plugin package",
@@ -108,6 +128,45 @@
 		"addMcpHint": "Configure a stdio or HTTP MCP server by hand",
 		"createSwarmSkill": "New swarm skill",
 		"createSwarmSkillHint": "Write a playbook for dispatching worker bees; run it with /"
+	},
+	"github": {
+		"title": "Install from GitHub",
+		"hint": "Paste a repository address and Vetta finds the plugins and skills you can install. It only reads files and never runs code from the repository.",
+		"selectHint": "Choose what to install. You confirm the permissions of each plugin before it is installed.",
+		"address": "GitHub address",
+		"placeholder": "Paste a GitHub repository, folder or release address",
+		"examples": "These addresses work:",
+		"results": "Found in this repository",
+		"inspect": "Look inside",
+		"inspecting": "Looking for plugins and skills…",
+		"downloading": "Reading the repository, {{size}} MB downloaded",
+		"install": "Install selected ({{count}})",
+		"skillsInstalled_one": "Installed {{count}} skill: {{names}}",
+		"skillsInstalled_other": "Installed {{count}} skills: {{names}}",
+		"empty": "No plugin or skill for Vetta was found. If it lives in a folder, or the author only published a pre-release, paste the address of that folder or release.",
+		"sourceOnly": "The author has not published a package yet, only source code.",
+		"build": "Build with Vetta",
+		"blocked": "Vetta has blocked this plugin.",
+		"skillConflict": "A skill with this name already exists. Remove it first to install this one.",
+		"skillReplace": "Already installed. It will be replaced with the latest content.",
+		"marketplace": "This repository is a marketplace",
+		"marketplaceHint": "Add it as a source to browse it here and keep receiving updates.",
+		"addSource": "Add source",
+		"sourceAdded": "Added",
+		"releasesSkipped": "GitHub is limiting requests for now, so packages in releases could not be checked and some results may be missing. Try again in a while.",
+		"notice": "This plugin comes from {{repository}} and has not been reviewed by Vetta. Once enabled, its code runs directly inside the app and permissions cannot stop malicious code. Look at its repository first and only enable plugins you trust.",
+		"buildPrompt": "Please build this Vetta plugin for me: {{name}}\nRepository: {{url}}\n\nClone the repository into a temporary folder, read the source and build scripts, and tell me about anything suspicious. Wait for my confirmation before installing dependencies and building. Then package it with `npx vetta-plugin pack` and tell me the path of the .vettapkg file. Do not install it.",
+		"buildPromptDirectory": "Please build this Vetta plugin for me: {{name}}\nRepository: {{url}}\nFolder: {{directory}}\n\nClone the repository into a temporary folder, read the source and build scripts in that folder, and tell me about anything suspicious. Wait for my confirmation before installing dependencies and building. Then package it with `npx vetta-plugin pack` and tell me the path of the .vettapkg file. Do not install it.",
+		"error": {
+			"invalid-address": "This is not a GitHub repository address. Paste the page address or write owner/repo.",
+			"not-found": "This repository, folder or version was not found. Check the address; private repositories are not supported yet.",
+			"rate-limited": "GitHub is limiting requests for now. Try again in a while.",
+			"too-large": "This repository is too large to look into. If the author publishes packages in releases, paste the address of that release.",
+			"blocked": "Vetta has blocked this repository, so nothing can be installed from it.",
+			"conflict": "This item cannot be installed right now. Look inside the repository again.",
+			"expired": "These results are no longer valid. Look inside the repository again.",
+			"network": "Could not connect to GitHub. Check your network and try again."
+		}
 	},
 	"updateAll": {
 		"trigger": "Update all",

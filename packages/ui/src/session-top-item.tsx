@@ -192,15 +192,15 @@ const POPOVER_WIDTH = {
 export type SessionTopPopoverSize = keyof typeof POPOVER_WIDTH;
 
 export interface SessionTopPopoverContentProps
-	extends Omit<PopoverBubbleContentProps, "side" | "shape" | "variant" | "blur" | "surfaceOpacity"> {
+	extends Omit<PopoverBubbleContentProps, "shape" | "variant" | "blur" | "surfaceOpacity"> {
 	/** 宽度档位：`sm` 约 16rem、`md` 默认、`lg` 约 32rem。 */
 	size?: SessionTopPopoverSize;
 }
 
 /**
- * 顶栏动作的点击气泡：顶栏按钮与收纳托盘里的图标共用，保证同一个插件声明到哪都长一样。
+ * 顶栏与输入栏动作的点击气泡：两处的按钮和顶栏收纳托盘里的图标共用，保证同一个插件声明到哪都长一样。
  *
- * 外观是 `PopoverBubbleContent`（与 `Tooltip` 同一套，尖角指向触发器），向下弹出，放不下时翻到上方。
+ * 外观是 `PopoverBubbleContent`（与 `Tooltip` 同一套，尖角指向触发器），默认向下弹出（输入栏传 `side="top"`），放不下时翻到另一侧。
  * 底色完全不透明（深色仍保留玻璃的投影与内阴影）：气泡里常是输入框和成排按钮，底下的会话内容不该透上来。
  *
  * 滚动放在内层：外壳要留给尖角和描边（同一条路径画出来的），外壳一滚动它们就会被裁掉。
@@ -208,6 +208,7 @@ export interface SessionTopPopoverContentProps
  */
 function SessionTopPopoverContent({
 	size = "md",
+	side = "bottom",
 	align = "center",
 	sideOffset = 6,
 	className,
@@ -216,7 +217,7 @@ function SessionTopPopoverContent({
 }: SessionTopPopoverContentProps) {
 	return (
 		<PopoverBubbleContent
-			side="bottom"
+			side={side}
 			align={align}
 			sideOffset={sideOffset}
 			surfaceOpacity={1}

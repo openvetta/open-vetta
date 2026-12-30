@@ -3,6 +3,7 @@ import type { MarketAbility } from "@shared/lib/api";
 import { describe, expect, it } from "vitest";
 import {
 	buildMarketAbilityId,
+	getCommunityTrust,
 	getMarketCatalogSource,
 	getOpenCatalogOrigin,
 	isMarketAbilityListed,
@@ -176,5 +177,16 @@ describe("mergeAbilityCatalogs", () => {
 
 		expect(getOpenCatalogOrigin(merged[0] as MarketAbility)?.sourceId).toBe("official");
 		expect(getOpenCatalogOrigin(merged[1] as MarketAbility)?.sourceId).toBe("community");
+	});
+
+	it("gives a trust mark only to entries of the community index", () => {
+		const base = snapshot("vetta-community", [openAbility("plain"), { ...openAbility("ours"), trust: "official" }]);
+		const community = { ...base, source: { ...base.source, community: true } };
+		const other = snapshot("other", [openAbility("else")]);
+		expect(mergeAbilityCatalogs([], [community, other]).map(getCommunityTrust)).toEqual([
+			"unreviewed",
+			"official",
+			undefined,
+		]);
 	});
 });

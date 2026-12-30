@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-vite` are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.6] — 2026-12-29
+
 ### Added
 
 - `validate` and `pack` include the images declared under `appIcons` and reject one that is not a square PNG between 512 and 2048 pixels. Such an icon would otherwise only show up as a blurry or stretched Dock icon on the user's machine. Requires `@vetta-org/plugin-sdk >=0.3.30`.

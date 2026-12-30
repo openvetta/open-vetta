@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `SessionTopPopoverContent` 新增可选的 `side`（默认 `bottom`），输入栏动作用它向上弹出同一款气泡。
+
 ## [0.1.7] — 2026-12-28
 
 ### Added
