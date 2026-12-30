@@ -195,6 +195,8 @@ export default definePlugin({
 bunx vite build      # 产出 dist/（mf-manifest.json + remoteEntry.js + style.css）
 ```
 
+想让别人在 Vetta 里搜到你的插件，见 [publishing.md](./publishing.md)。
+
 发布需要一个 **`.vettapkg` 插件包**。它使用 ZIP 容器，根目录放 `plugin.json`，其下 `dist/`。两种方式：
 
 - **自动**：`vettaPluginFederation({ ..., package: true })`，`vite build` 后自动产出 `release/<id>-<version>.vettapkg`（打包 `plugin.json` + `dist/` + 清单声明的 `styles` / `agent.promptPaths` / `agent.skillPaths`；存在 `ability.json` 时也打包它和 `presentation/`）。

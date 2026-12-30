@@ -19,6 +19,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [getting-started.md](./getting-started.md) | 环境、脚手架、Vite/Module Federation、构建、安装（含本地路径）、调试闭环 |
+| [publishing.md](./publishing.md) | **发布**：打 topic、发 Release 即被收录，一个仓库多个插件，收录规则与下架 |
 | [logging.md](./logging.md) | **插件持久化日志**：自动绑定插件身份、子作用域、结构化字段、隐私与版本要求 |
 | [ability-details.md](./ability-details.md) | **能力详情页**：`ability.json`、结构化区块、Markdown 文件引用、多语言、资源打包与限制 |
 | [guiding-the-agent.md](./guiding-the-agent.md) | **引导模型用好你的扩展**：三层心智模型、name/description 正反触发段、返回值引导、skill 渐进披露、执行边界、反模式与自检清单 |
@@ -113,6 +114,7 @@
 
 ## 信任模型
 
+- 社区里的插件由作者自行发布，Vetta 没有审核（见 [publishing.md](./publishing.md)）。
 - 插件按用户明确选择的**可信代码**处理，可以来自官方、市场或本地安装；宿主不把未知第三方代码自动提升为可信。
 - 插件跑在 renderer 进程内，经 Module Federation 与宿主**共享同一份 React / React DOM / `@vetta-org/plugin-sdk` 单例**；可选再共享 **`@vetta-org/ui`** 设计系统 primitives（见 [styling-and-pitfalls](./styling-and-pitfalls.md#可选vettaui-宿主-primitives)）。
 - SDK 提供宿主能力出口与权限门控，可同步传递 React 组件并读取宿主公开状态，**刻意不做** iframe/worker 沙箱与异步消息桥。
