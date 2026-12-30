@@ -34,9 +34,7 @@
   <tr>
     <td width="67%" valign="top">
       <sub>Sponsor</sub><br>
-      <a href="https://modelgo.ai/?utm_source=openvetta&amp;utm_medium=sponsorship&amp;utm_campaign=github&amp;utm_adgroup=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/modelgo-dark.svg"><img src="docs/assets/sponsors/modelgo-light.svg" alt="ModelGo" height="32"></picture></a><br><br>
-      ModelGo is an AI model platform for developers, teams and businesses. One API key gives you Claude, GPT, Gemini, DeepSeek and more, plus image, speech and video generation models. It is compatible with the OpenAI, Anthropic and Gemini protocols, and lets you check the cost of every call, follow usage trends and set spending limits.<br><br>
-      🎁 Sign up for 50% off the latest DeepSeek V4.1 Flash 1214, and get up to $25 in bonus credit on your first top-up!
+      <a href="https://modelgo.ai/?utm_source=openvetta&amp;utm_medium=sponsorship&amp;utm_campaign=github&amp;utm_adgroup=readme"><img src="docs/assets/sponsors/modelgo-en.webp" alt="ModelGo: one API key for 100+ models, 50% off DeepSeek V4.1 Flash 1214" width="100%"></a>
     </td>
     <td width="33%" align="center" valign="middle">
       <a href="https://www.openvetta.com/en/sponsor"><b>Become a sponsor</b></a><br><br>
@@ -292,7 +290,17 @@ Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capab
 - **You approve the permissions.** Each plugin declares what it needs. You grant permissions when you enable it and can review them later.
 - **Use your own sources.** Add a GitHub repository as an ability source, including private ones, or import a `.vettapkg` file.
 
-Git, Vetta Design, and the built-in browser are plugins too. To write your own, see [Build a plugin from any directory](#build-a-plugin-from-any-directory).
+Git, Vetta Design, and the built-in browser are plugins too. To set up a project yourself, see [Build a plugin from any directory](#build-a-plugin-from-any-directory).
+
+### Have your agent build a plugin
+
+Send this to Vetta or any other coding agent, and finish the sentence with what you want:
+
+```text
+Read https://raw.githubusercontent.com/openvetta/vetta-community/main/plugins/DEVELOPING.md and follow it to build a Vetta plugin that …
+```
+
+The guide covers everything from creating the project to publishing it from your own repository, with no pull request and no review queue. Prefer to read it yourself? See [Make and publish a plugin](https://github.com/openvetta/vetta-community/blob/main/plugins/DEVELOPING.md).
 
 ## Extension model
 
@@ -397,6 +405,8 @@ Questions and early ideas belong in [GitHub Discussions](https://github.com/open
 The documentation site also publishes [`llms.txt`](https://docs.openvetta.com/llms.txt), [`llms-full.txt`](https://docs.openvetta.com/llms-full.txt), and a Markdown representation of each page for Agent consumption.
 
 ## Community
+
+[**Vetta Community**](https://github.com/openvetta/vetta-community) is home to what people make and share for Vetta. Start there to publish a plugin of your own.
 
 Join Open Vetta on Discord to ask questions, share workflows, skills, plugins and themes, follow release news, and talk to the maintainers.
 
