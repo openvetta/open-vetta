@@ -44,7 +44,7 @@ seoDescription: Vetta 插件可以扩展哪些地方？按产品目标对比界�
 - `order`（`^2.6.0`）：在栏里的默认排位，用户拖动过就以用户为准。
 - `useMeta`（`^2.10.0`）：一个 React hook，按工作空间自报这一帧的可用性、标题和角标，可以只在满足条件的目录里上栏。
 - `defaultWidth`（`^2.14.0`）：这张卡一直需要的宽度，像素值或 `"max"`。面板宽度跟随选中的卡，用户在这张卡上拖出的宽度始终优先。
-- `conversationDock`（`^2.26.0`）：独立模式下，把当前会话的输入框浮在这张卡底部，用户边看边和 agent 对话。缺省不显示；传对象可调位置、宽高、边距和配色。
+- `conversationDock`（`^2.26.0`）：独立模式下，把当前会话的输入框浮在这张卡底部，用户边看边和 agent 对话。缺省不显示；传对象可调位置、宽高、边距和配色。面板可用 `useActivityTab()` 的 `setConversationDockVisible(false)` 临时隐藏它。
 
 `openActivityTab(tabId, { cwd, width, sessionId })` 是「用户此刻要看它」：上栏、激活并展开面板。工具 handler 和后台任务应传入自己会话的 `cwd` 与 `sessionId`（`^2.14.0`）：目标会话不在用户眼前时，宿主只把标签卡放到那个会话的栏里，不打开面板、不切换选中项也不改宽度。`setActivityTabVisible` 只决定「它该不该在栏里」，不激活也不展开。
 
