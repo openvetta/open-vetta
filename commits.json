@@ -3,6 +3,41 @@
   "byNo": {
     "1": [
       {
+        "hash": "78325f97192397103bb9de944183675b35fa27f5",
+        "date": "2026-12-30",
+        "subject": "chore(release): 合并 dev 发布 v0.6.82"
+      },
+      {
+        "hash": "250520000202f0ef5cd0453a39740ebfc57d9831",
+        "date": "2026-12-30",
+        "subject": "docs(release): 定稿 v0.6.82 的双语发布说明"
+      },
+      {
+        "hash": "9df6963ae3f72f440580df9469410c2f748c2d3c",
+        "date": "2026-12-30",
+        "subject": "fix(plugin-sdk): 临时隐藏悬浮对话的接口改记到 Plugin API 2.27.0"
+      },
+      {
+        "hash": "c858eb05ec962ba08977d360d1840d5cb0b262b6",
+        "date": "2026-12-30",
+        "subject": "Merge branch 'feat/activity-standalone' into dev"
+      },
+      {
+        "hash": "91d02f0559da73baeed31ea15e418d16693ef963",
+        "date": "2026-12-30",
+        "subject": "chore(release): 桌面端版本推进到 0.6.82"
+      },
+      {
+        "hash": "c8a3a7f705f50fefae69ba81bb6c0b2436d66c41",
+        "date": "2026-12-30",
+        "subject": "docs(release): v0.6.81 标记为已发布"
+      },
+      {
+        "hash": "55039bf677b625e5252fc73e277c6ef3217d19f9",
+        "date": "2026-12-30",
+        "subject": "chore(release): 定版 ui 0.1.9、theme-ui 0.10.0、plugin-sdk 0.3.32 与 plugin-vite 0.2.8"
+      },
+      {
         "hash": "c92f3b393693c5547daf6ce1f6dc9c449eb68e2d",
         "date": "2026-12-30",
         "subject": "chore(release): 合并 dev 发布 v0.6.81"
@@ -11,6 +46,51 @@
         "hash": "1d56b18ee79926f05ca3b953ab6dde886f5f1326",
         "date": "2026-12-30",
         "subject": "docs(release): 定稿 v0.6.81 的双语发布说明"
+      },
+      {
+        "hash": "be0bab4b9a97982ff3a4c1465cc7e35f677a78b0",
+        "date": "2026-12-30",
+        "subject": "chore(vetta-ui-design): 版本升到 0.8.10"
+      },
+      {
+        "hash": "f19759b9192cbbc19226204213e36745f486d79d",
+        "date": "2026-12-30",
+        "subject": "feat(vetta-ui-design): 独立模式下交互时不显示悬浮输入框"
+      },
+      {
+        "hash": "93066363170a4779f3b3feaf51a9f7bf9f419df3",
+        "date": "2026-12-30",
+        "subject": "feat(plugin-sdk): 面板可以临时隐藏独立模式的悬浮对话"
+      },
+      {
+        "hash": "e4b89a8352ef018372154b96c5d83e4fbb9a32b7",
+        "date": "2026-12-30",
+        "subject": "feat(activity-panel): 独立模式右上角改成菜单，避免误点退出"
+      },
+      {
+        "hash": "e9cb89077642091e5a54a0e0a0cb405c7204685c",
+        "date": "2026-12-30",
+        "subject": "feat(new-session): 新会话页也能进入独立模式"
+      },
+      {
+        "hash": "a031f1df7260d970d783d66debc3be1a5489c007",
+        "date": "2026-12-30",
+        "subject": "feat(settings): 外观设置可以选会话默认用分屏还是独立模式"
+      },
+      {
+        "hash": "e38e56910fae30fe6ff3aae2eeeda205d7f92bc6",
+        "date": "2026-12-30",
+        "subject": "feat(activity-panel): 独立模式下后台任务和端口映射改为左右布局"
+      },
+      {
+        "hash": "016e7793304cfa6999513057a6c49614158b3666",
+        "date": "2026-12-30",
+        "subject": "refactor(theme-ui): 拆出后台任务详情与端口列表的公共部分"
+      },
+      {
+        "hash": "f57645eb3aa26507086530093516bc02d159f99e",
+        "date": "2026-12-30",
+        "subject": "feat(swarm): 蜂群面板够宽时并排显示各视图"
       },
       {
         "hash": "f6f3bc034f1aa2d51ba79c1b1db10cdd1db96ff9",
@@ -421,86 +501,6 @@
         "hash": "e4f17946827667f8d93c4b08c954e652737212f7",
         "date": "2026-12-30",
         "subject": "fix(abilities): 社区插件排到最后，加载更多只在末尾追加"
-      },
-      {
-        "hash": "8a9b47ce04957e9fa768fe6352f1bc33fd767fa4",
-        "date": "2026-12-30",
-        "subject": "fix(abilities): 社区里的「未审核」不再用警告色"
-      },
-      {
-        "hash": "96c9288d2c5adbb42fb26037925fdafb376a101a",
-        "date": "2026-12-30",
-        "subject": "test(abilities): 假插件预览的测试改为检查显示结果"
-      },
-      {
-        "hash": "f93756d351c6898a648419f0e45c9d79141bb9d4",
-        "date": "2026-12-30",
-        "subject": "chore(abilities): 开发期可以往社区里放一批假插件"
-      },
-      {
-        "hash": "e3bd54dcf5de8c4e61bc251c14e14cf7f9f970a5",
-        "date": "2026-12-30",
-        "subject": "docs(docs-site): 新增发布插件页"
-      },
-      {
-        "hash": "e592ba59f65d5fb5cec1bfc1429ed23c21d7ba8d",
-        "date": "2026-12-30",
-        "subject": "docs: 贡献指南不再让插件作者提 PR"
-      },
-      {
-        "hash": "d6829a29016a3ac408a518f6b61cd8c6393feafa",
-        "date": "2026-12-30",
-        "subject": "fix(composer): 输入框插件按钮的弹层换成与 Tooltip 相同的气泡"
-      },
-      {
-        "hash": "58182972791c5d49fc186cbe0a7029f0dcefb3eb",
-        "date": "2026-12-30",
-        "subject": "fix(plugin-vite): 打包时带上插件自己的 README"
-      },
-      {
-        "hash": "799a77364b6dc539dfeefbd805fe0ef301a2cf50",
-        "date": "2026-12-30",
-        "subject": "feat(abilities): 新渠道分发的官方插件进入正常分类"
-      },
-      {
-        "hash": "3b44fccfbbe40f8e66fa3a77a626f3bdf3689f77",
-        "date": "2026-12-30",
-        "subject": "docs(docs-site): 说明社区插件没有经过审核"
-      },
-      {
-        "hash": "529b252caecebace142eb961060fbc92d35fa9e6",
-        "date": "2026-12-30",
-        "subject": "feat(abilities): 能力页可以找到并安装社区插件"
-      },
-      {
-        "hash": "ffb4bfc0561ce959e701d636d0037cf15bb0cb37",
-        "date": "2026-12-30",
-        "subject": "feat(plugin-cli): 新建的插件工程推 tag 就能发布"
-      },
-      {
-        "hash": "6a2955bd3ae6c39f5f438110885ce78c263ae91f",
-        "date": "2026-12-30",
-        "subject": "chore(release): 桌面端版本推进到 0.6.79"
-      },
-      {
-        "hash": "ff9aa6e7c43bf334b8aaeeb76de64f4ff35a202b",
-        "date": "2026-12-30",
-        "subject": "docs(release): v0.6.78 标记为已发布"
-      },
-      {
-        "hash": "4b0483c838b6021e9c5e60ead933b140890c77d1",
-        "date": "2026-12-29",
-        "subject": "chore(release): 定版 plugin-sdk 0.3.30、plugin-vite 0.2.6、plugin-cli 0.1.13 与 theme-ui 0.9.0"
-      },
-      {
-        "hash": "e228823978878eacd9e4da75a9e5df31c4abe17e",
-        "date": "2026-12-29",
-        "subject": "test(plugin-cli): 上架检查漏带应用图标的情况有测试覆盖"
-      },
-      {
-        "hash": "1c5552d7ed6f5c100fe39db92009cb59df5ec97d",
-        "date": "2026-12-29",
-        "subject": "chore(release): 合并 dev 发布 v0.6.78"
       }
     ],
     "2": [
