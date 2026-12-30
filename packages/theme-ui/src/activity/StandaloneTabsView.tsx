@@ -1,4 +1,5 @@
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { glassButtonSurfaceClass } from "@vetta-org/ui/glass-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@vetta-org/ui/popover";
 import { cn } from "@vetta-org/ui/utils";
 import { type JSX, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
@@ -53,17 +54,33 @@ function TabIcon({ icon }: { readonly icon: ReactNode }): JSX.Element {
 }
 
 /**
- * 标签是幽灵态的 ButtonGroup：没有容器底，只有选中 / 悬停的标签自己有底色，相邻标签之间一条细竖线。
+ * 标签是幽灵态的 ButtonGroup：没有容器底，当前标签是一颗 GlassButton 的样子，其余悬停才有底色，相邻标签之间一条细竖线。
  * 当前标签两侧不画线，底色已经把它和邻居分开。用 ::after 是因为幽灵态会关掉子项的 ::before。
  * 一格里有「切换」和「关闭」两个按钮，ButtonGroupItem 只能是单个按钮，所以格子自己画同一套状态。
  */
-const TAB_SHELL_CLASS =
-	"group/tab relative flex shrink-0 rounded-full transition-colors hover:bg-foreground/[0.07] data-[active]:bg-foreground/[0.1]";
+const TAB_SHELL_CLASS = "group/tab relative flex shrink-0 rounded-full transition-colors";
+
+/** 标签底：当前标签用 GlassButton 的材质（顶栏底是纯色，不需要模糊），其余平时没有底。 */
+function tabSurface(active: boolean): {
+	readonly className: string;
+	readonly "data-active"?: true;
+	readonly "data-slot"?: string;
+	readonly "data-variant"?: string;
+} {
+	if (!active) return { className: "hover:bg-foreground/[0.07]" };
+	return {
+		className: glassButtonSurfaceClass("glass", false),
+		"data-active": true,
+		"data-slot": "glass-button",
+		"data-variant": "glass",
+	};
+}
+
 const TAB_DIVIDER_CLASS =
 	"after:pointer-events-none after:absolute after:top-1/2 after:-left-[4.5px] after:h-3.5 after:w-px after:-translate-y-1/2 after:bg-foreground/15";
 /** 拖起来的标签浮在别的标签上面，底色必须不透明。 */
 const TAB_DRAGGING_CLASS =
-	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-lg transition-none hover:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] data-[active]:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))]";
+	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-lg transition-none";
 
 /** 32px：与旁边玻璃按钮组的外框等高（28px 按钮加上下各 2px 内边距）；幽灵组的内边距看不见，一律去掉。 */
 const TAB_BUTTON_CLASS =
@@ -191,7 +208,11 @@ export function StandaloneTabsView({
 	return (
 		<div ref={rootRef} className="group/standalone-tabs no-drag flex min-w-0 items-center gap-1">
 			<ButtonGroup variant="ghost" role="tablist" aria-label={labels.tabList} className="min-w-0 p-0">
-				<div ref={sessionRef} data-active={active === null || undefined} className={TAB_SHELL_CLASS}>
+				<div
+					ref={sessionRef}
+					{...tabSurface(active === null)}
+					className={cn(TAB_SHELL_CLASS, tabSurface(active === null).className)}
+				>
 					{/* 按钮的点击范围铺满整格，点项目名也是切回对话；分支徽标自己开回点击，菜单照常可用。 */}
 					<div
 						ref={crumbRef}
@@ -248,9 +269,11 @@ export function StandaloneTabsView({
 						<div
 							key={tab.key}
 							data-tabkey={tab.key}
-							data-active={active === tab.key || undefined}
+							{...tabSurface(active === tab.key)}
 							className={cn(
 								TAB_SHELL_CLASS,
+								// 拖起来的底要不透明，不叠玻璃的半透明底。
+								drag?.key !== tab.key && tabSurface(active === tab.key).className,
 								"max-w-[180px]",
 								// 前一格是会话标签或上一张；拖动时格子在错位，竖线全部收起。
 								!drag && active !== tab.key && active !== (tabs[index - 1]?.key ?? null) && TAB_DIVIDER_CLASS,
