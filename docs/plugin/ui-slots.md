@@ -423,6 +423,7 @@ interface PluginActivityTabContribution {
   scope_use?: readonly ConversationScenario[]; // fail-closed
   initiallyVisible?: boolean;  // 缺省 true：注册即上栏；false = 出现条件由插件自己驱动
   retention?: "active-only" | "warm" | "pinned"; // 缺省 warm
+  conversationDock?: boolean; // 缺省 false；独立模式下把会话输入框浮在这张卡上（见下）
   /** @deprecated true=pinned，false=active-only */
   keepAliveWhenAvailable?: boolean;
   /** 按当前面板工作空间决定这一帧；null = 本帧不进入候选（见下「useMeta」） */
@@ -473,6 +474,12 @@ function StatsPanel() {
 - 它与 `active` 相互独立：独立模式下没被选中的标签卡，`layout` 仍是 `"standalone"`，`active` 为 `false`。
 - 切换布局时宿主会把面板的 DOM 搬到另一个容器。React 状态保留，但其中的 `iframe` 会重新加载，需要保留的内容请自己存。
 - 需要 Plugin API `^2.26.0`。更旧的宿主上是 `undefined`，想兼容旧版本就写 `layout ?? "docked"`。
+
+**`conversationDock`：在面板里直接对话**（Plugin API `^2.26.0`）。声明 `true` 后，会话页处于独立模式且这张卡在前台时，宿主把当前会话的输入框浮在卡片底部居中：上方一行显示 agent 正在做什么，点开能看完整对话，也能收成一个小按钮，按标签卡记住。提问与审批也在这里弹出。
+
+- 适合「边看边让 agent 改」的面板，如设计画布；只是查看内容的面板不要声明，缺省不显示。
+- 输入框与消息流由宿主渲染，就是「对话」标签里那一份，插件不用也不能自己画。
+- 它盖在卡片底部中间一段，自己的底部工具条请避开。分栏与浮窗里不起作用；旧宿主忽略这一项。
 
 ### useMeta（按工作空间决定这一帧）
 

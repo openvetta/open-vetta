@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { activeSessionAtom, chatMessagesAtom, pendingSessionSendAtom } from "@shared/store/atoms";
-import type { ActiveSession, ChatConversationItem } from "@shared/store/atoms";
+import { activeSessionAtom, chatMessagesAtom, pendingSessionSendAtom, pluginActivityTabsAtom } from "@shared/store/atoms";
+import type { ActiveSession, ChatConversationItem, RegisteredActivityTab } from "@shared/store/atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import {
 	selectStandaloneActivityTabAtom,
@@ -19,20 +19,30 @@ vi.mock("react-i18next", () => {
 
 import { ChatDock } from "./ChatDock";
 
+const CANVAS = "plugin:design:canvas" as const;
+const BOARD = "plugin:design:board" as const;
+
 function setup() {
 	const store = createStore();
+	store.set(
+		pluginActivityTabsAtom,
+		["canvas", "board"].map(
+			(tabId) => ({ pluginId: "design", tabId, conversationDock: true }) as unknown as RegisteredActivityTab,
+		),
+	);
 	store.set(standaloneActivityHostAtom, {
 		scope: "session-a",
 		workspaceId: "/work",
 		tabs: [
 			{ key: "file", label: "Files" },
-			{ key: "browser", label: "Browser" },
+			{ key: CANVAS, label: "Canvas" },
+			{ key: BOARD, label: "Board" },
 		],
 		offBar: [],
 	});
 	store.set(
 		standaloneActivityByScopeAtom,
-		new Map([["session-a", { enabled: true, keys: ["file" as const, "browser" as const], active: null }]]),
+		new Map([["session-a", { enabled: true, keys: ["file" as const, CANVAS, BOARD], active: null }]]),
 	);
 	store.set(activeSessionAtom, { runtimeId: "r1", sessionPath: "/s/a.jsonl", cwd: "/work" } as unknown as ActiveSession);
 	render(
@@ -40,7 +50,7 @@ function setup() {
 			<ChatDock feed={<p>messages</p>} composer={<textarea aria-label="draft" />} />
 		</Provider>,
 	);
-	const show = (key: "file" | "browser" | null) => act(() => store.set(selectStandaloneActivityTabAtom, key));
+	const show = (key: "file" | typeof CANVAS | typeof BOARD | null) => act(() => store.set(selectStandaloneActivityTabAtom, key));
 	return { store, show, user: userEvent.setup() };
 }
 
@@ -51,6 +61,16 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe("ChatDock", () => {
+	it("stays away from panels that did not ask for the conversation", () => {
+		const { show } = setup();
+		show("file");
+		expect(screen.queryByRole("button")).toBeNull();
+		show(CANVAS);
+		expect(screen.getByTitle("chatDock.expand")).toBeTruthy();
+		show("file");
+		expect(screen.queryByRole("button")).toBeNull();
+	});
+
 	it("keeps the same input and draft when moving between the chat and a panel", async () => {
 		const { show, user } = setup();
 		const input = screen.getByLabelText("draft") as HTMLTextAreaElement;
@@ -58,7 +78,7 @@ describe("ChatDock", () => {
 		expect(feedInert()).toBe(false);
 		await user.type(input, "half a thought");
 
-		show("file");
+		show(CANVAS);
 		expect(screen.getByLabelText("draft")).toBe(input);
 		expect(input.value).toBe("half a thought");
 		expect(composerHidden()).toBe(false);
@@ -71,7 +91,7 @@ describe("ChatDock", () => {
 
 	it("shows and hides the conversation over the panel", async () => {
 		const { show, user } = setup();
-		show("file");
+		show(CANVAS);
 		await user.click(screen.getByTitle("chatDock.expand"));
 		expect(feedInert()).toBe(false);
 		await user.click(screen.getByTitle("chatDock.collapse"));
@@ -80,12 +100,12 @@ describe("ChatDock", () => {
 
 	it("remembers being minimized per panel, but comes back when the agent needs an answer", async () => {
 		const { store, show, user } = setup();
-		show("file");
+		show(CANVAS);
 		await user.click(screen.getByRole("button", { name: "chatDock.minimize" }));
 		expect(composerHidden()).toBe(true);
-		show("browser");
+		show(BOARD);
 		expect(composerHidden()).toBe(false);
-		show("file");
+		show(CANVAS);
 		expect(composerHidden()).toBe(true);
 
 		act(() => store.set(pendingInteractionPathsAtom, new Map([["/s/a.jsonl", 1]])));
@@ -98,7 +118,7 @@ describe("ChatDock", () => {
 
 	it("says what the agent is doing while it works", () => {
 		const { store, show } = setup();
-		show("file");
+		show(CANVAS);
 		expect(screen.getByTitle("chatDock.expand").textContent).toBe("chatDock.title");
 		const reply = (blocks: unknown[]) =>
 			act(() =>

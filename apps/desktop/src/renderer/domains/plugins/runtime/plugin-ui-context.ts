@@ -446,6 +446,7 @@ export function createPluginUiApi({
 			initiallyVisible: contribution.initiallyVisible,
 			retention: contribution.retention,
 			keepAliveWhenAvailable: contribution.keepAliveWhenAvailable,
+			conversationDock: contribution.conversationDock === true,
 			useMeta: contribution.useMeta,
 		};
 		activityTabs.push(normalized);

@@ -84,7 +84,7 @@ function ChatDockBar({ mode, onModeChange }: { readonly mode: ChatDockMode; read
 }
 
 /**
- * 会话列里的消息流与输入框。会话在前台时照常铺满；独立模式切到别的标签时，同一份输入框浮在标签内容底部，
+ * 会话列里的消息流与输入框。会话在前台时照常铺满；独立模式切到要了对话的标签时，同一份输入框浮在标签内容底部，
  * 消息流按需展开成卡片。两者始终挂在原处、只换样式，草稿、附件、滚动位置和流式输出都不中断。
  */
 export function ChatDock({ feed, composer }: { readonly feed: ReactNode; readonly composer: ReactNode }): JSX.Element {

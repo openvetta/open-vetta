@@ -6,6 +6,7 @@ import { cn } from "@shared/lib/utils";
 import { PerfSendProfiler } from "@shared/lib/perf-send";
 import { chatMessagesAtom, type ChatConversationItem } from "@shared/store/atoms";
 import { CHAT_BACKGROUND_COMPONENTS } from "@shared/theme/chat-background";
+import { chatDockModeAtom } from "@shared/store/chat-dock-atoms";
 import { standaloneActivityActiveAtom } from "@shared/store/standalone-activity-atoms";
 import type { ActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
@@ -111,6 +112,7 @@ export function DefaultChatView({
 }: DefaultChatViewProps): JSX.Element {
 	const { background } = useChatBackground();
 	const covered = useAtomValue(standaloneActivityActiveAtom) !== null;
+	const docked = useAtomValue(chatDockModeAtom) !== null;
 	const Backdrop = background.kind === "builtin" ? CHAT_BACKGROUND_COMPONENTS[background.id] : null;
 
 	return (
@@ -146,14 +148,16 @@ export function DefaultChatView({
 					 * 而消息流本身仍然需要被裁住。
 					 */}
 					{/*
-					 * 独立模式切到别的标签时，这一列浮到标签内容（z-10）上面、自己不接鼠标，只有 ChatDock
-					 * 露出的输入框和消息卡片接。始终不卸载，流式输出、滚动位置和草稿都不受影响。
+					 * 独立模式切到别的标签时，会话只是看不见：保持尺寸与挂载，流式输出、滚动位置和草稿都不受影响。
+					 * 标签要了对话（docked）时，这一列浮到标签内容（z-10）上面、自己不接鼠标，只有 ChatDock
+					 * 露出的输入框和消息卡片接。
 					 */}
 					<div
 						data-chat-column=""
+						inert={covered && !docked}
 						className={cn(
 							"relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-clip [overflow-clip-margin:16px] [[data-header-overlay=true]_&]:-mt-11",
-							covered && "pointer-events-none z-20",
+							covered && (docked ? "pointer-events-none z-20" : "invisible"),
 						)}
 					>
 						{/*
