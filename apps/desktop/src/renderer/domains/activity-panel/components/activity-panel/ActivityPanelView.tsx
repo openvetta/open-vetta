@@ -132,8 +132,8 @@ export function ActivityPanelView({
 							: "hidden"
 					}
 				>
-					{/* 四边都贴着窗口或侧边栏，只留顶栏下面那条分界线。 */}
-					<Frame className="rounded-none border-l-0">
+					{/* 与顶栏标签连成一整块：不画边线，底色取页面底色而不是面板色。 */}
+					<Frame className="rounded-none border-0 bg-background">
 						<div ref={registerStandaloneOutlet} className="flex min-h-0 flex-1 flex-col" />
 					</Frame>
 				</div>
