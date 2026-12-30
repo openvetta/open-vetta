@@ -47,6 +47,8 @@ export interface PresetProviderRowViewLabels {
 	readonly managedNotConnected: string;
 	/** 外部管理的行右侧按钮,打开接入说明。 */
 	readonly managedGuide: string;
+	/** 弹窗里去服务商官网领取 Key 的链接。 */
+	readonly getApiKey: string;
 }
 
 export interface PresetProviderRowViewProps {
@@ -64,6 +66,8 @@ export interface PresetProviderRowViewProps {
 	readonly onCopyApiKey: () => void;
 	/** 外部管理的行(如 Magpie)打开接入说明;不传则不显示按钮。 */
 	readonly onOpenManagedGuide?: () => void;
+	/** 打开服务商官网；不传则不显示领取 Key 的链接。 */
+	readonly onOpenWebsite?: () => void;
 	readonly icon: ReactNode;
 	readonly modelsList?: ReactNode;
 }
@@ -82,6 +86,7 @@ export function PresetProviderRowView({
 	onRefreshModels,
 	onCopyApiKey,
 	onOpenManagedGuide,
+	onOpenWebsite,
 	icon,
 	modelsList,
 }: PresetProviderRowViewProps): JSX.Element {
@@ -249,6 +254,16 @@ export function PresetProviderRowView({
 								</Button>
 							)}
 						</div>
+						{onOpenWebsite && (
+							<button
+								type="button"
+								onClick={onOpenWebsite}
+								className="inline-flex items-center gap-1 self-start rounded-sm text-[12px] text-primary outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring"
+							>
+								{labels.getApiKey}
+								<span className="icon-[mdi--open-in-new] h-3 w-3" />
+							</button>
+						)}
 					</div>
 					<DialogFooter>
 						<Button variant="ghost" size="sm" onClick={onToggleEditor} disabled={saving}>

@@ -1643,6 +1643,7 @@
   "modelsCount": "{{count}} models",
   "collapse": "Collapse",
   "changeKey": "Replace API Key",
+  "getApiKey": "Get an API key",
   "copyApiKey": "Copy API Key",
   "toggleProvider": "Enable or disable {{provider}}",
   "managedByMagpie": "Managed by Magpie",

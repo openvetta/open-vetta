@@ -35,6 +35,7 @@ export function PresetProviderRow({
 	onCopyApiKey: (row: PresetProviderRowModel) => Promise<void>;
 	onOpenManagedGuide: () => void;
 }): JSX.Element {
+	const { websiteUrl } = row;
 	return (
 		<PresetProviderRowView
 			row={row}
@@ -50,6 +51,7 @@ export function PresetProviderRow({
 			onRefreshModels={() => void onRefreshModels(row)}
 			onCopyApiKey={() => void onCopyApiKey(row)}
 			onOpenManagedGuide={row.managedBy ? onOpenManagedGuide : undefined}
+			onOpenWebsite={websiteUrl ? () => void window.vetta.shell.openExternal(websiteUrl) : undefined}
 			icon={<ProviderIcon symbol={row.icon} className="h-7 w-7 shrink-0" />}
 			modelsList={<PresetProviderModelsList row={row} labels={labels} />}
 		/>

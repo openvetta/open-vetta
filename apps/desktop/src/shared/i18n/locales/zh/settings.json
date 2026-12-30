@@ -1643,6 +1643,7 @@
   "modelsCount": "{{count}} 个模型",
   "collapse": "收起",
   "changeKey": "替换 API Key",
+  "getApiKey": "获取 API Key",
   "copyApiKey": "复制 API Key",
   "toggleProvider": "启用或停用 {{provider}}",
   "managedByMagpie": "由 Magpie 管理",

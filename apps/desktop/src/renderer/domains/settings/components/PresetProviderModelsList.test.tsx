@@ -43,6 +43,7 @@ const labels: PresetProvidersSectionLabels = {
 	managedConnected: "Managed by Magpie",
 	managedNotConnected: "Not connected · switch Vetta on in Magpie",
 	managedGuide: "How to connect",
+	getApiKey: "获取 API Key",
 };
 
 const row: PresetProviderRow = {
