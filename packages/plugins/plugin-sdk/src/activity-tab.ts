@@ -31,7 +31,7 @@ export interface ActivityTabContextValue {
 	 * e.g. while the panel is in a mode where the input would be in the way.
 	 * Shown by default and again whenever the panel mounts; the host still brings
 	 * it up while the agent waits for the user's answer or approval. No effect on
-	 * tabs without a dock. Needs Plugin API `^2.26.0`; undefined on older hosts.
+	 * tabs without a dock. Needs Plugin API `^2.27.0`; undefined on older hosts.
 	 */
 	setConversationDockVisible: (visible: boolean) => void;
 }

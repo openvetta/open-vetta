@@ -480,7 +480,7 @@ function StatsPanel() {
 - 适合「边看边让 agent 改」的面板，如设计画布；只是查看内容的面板不要声明，缺省不显示。
 - 输入框与消息流由宿主渲染，就是「对话」标签里那一份，插件不用也不能自己画。
 - 它盖在卡片底部一段，自己的工具条请避开，或用 `inset` 让它避开你的。分栏与浮窗里不起作用；旧宿主忽略这一项。
-- 面板切到不需要对话的模式时（如画布的「交互」试用），用 `useActivityTab()` 的 `setConversationDockVisible(false)` 临时隐藏，切回来再传 `true`。面板重新挂载时恢复显示；agent 在等用户回答或授权时仍会露出来。要兼容旧宿主就写 `setConversationDockVisible?.(…)`。
+- 面板切到不需要对话的模式时（如画布的「交互」试用），用 `useActivityTab()` 的 `setConversationDockVisible(false)`（Plugin API `^2.27.0`）临时隐藏，切回来再传 `true`。面板重新挂载时恢复显示；agent 在等用户回答或授权时仍会露出来。要兼容旧宿主就写 `setConversationDockVisible?.(…)`。
 
 传对象可以调整位置与外观，全部可选，超出范围在注册时报错：
 

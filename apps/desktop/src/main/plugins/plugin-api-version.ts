@@ -38,11 +38,11 @@
  * - 2.25.0：清单 `appIcons`：插件携带应用图标；`themes[].pairing` 新增 `bubble`（气泡颜色）与 `appIcon`。
  * - 2.26.0：`useActivityTab()` 的 `layout`：标签卡此刻停靠在右侧、在独立模式里占满页面，还是浮窗；
  *   `registerActivityTab` 的 `conversationDock`：独立模式下把会话输入框浮在这张卡上，
- *   面板可用 `setConversationDockVisible` 临时隐藏它；
  *   `Conversation` 一组组件与 `conversation.embed`：把任意会话放进插件自己的界面；
  *   `createSession` 的 `activate: false`：只新建会话，不切走当前会话。
+ * - 2.27.0：`useActivityTab()` 的 `setConversationDockVisible`：标签卡临时隐藏自己声明的悬浮对话。
  *
  * 清单校验对未知字段 fail-closed。作者把 `pluginApiVersion` 写成用到的那一档，
  * 旧宿主才能给出明确的版本错误。
  */
-export const PLUGIN_API_VERSION = "2.26.0";
+export const PLUGIN_API_VERSION = "2.27.0";

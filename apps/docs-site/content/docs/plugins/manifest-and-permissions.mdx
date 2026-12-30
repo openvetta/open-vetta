@@ -130,7 +130,7 @@ seoDescription: Vetta 插件清单 plugin.json 详解：声明身份、入口、
 
 ## Plugin API 版本
 
-当前桌面宿主实现的 Plugin API 是 `2.26.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
+当前桌面宿主实现的 Plugin API 是 `2.27.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
 
 | 版本 | 新增 |
 | --- | --- |
@@ -159,6 +159,7 @@ seoDescription: Vetta 插件清单 plugin.json 详解：声明身份、入口、
 | `2.24.0` | 插件视图作为一行留在折叠的工作过程里（`registerToolCallSlot` 的 `foldable`） |
 | `2.25.0` | 清单 `appIcons`：携带应用图标；`themes[].pairing` 可搭配气泡颜色与应用图标 |
 | `2.26.0` | 活动面板标签卡能知道自己在分栏、独立模式还是浮窗里（`useActivityTab()` 的 `layout`）；`registerActivityTab` 的 `conversationDock` 在独立模式里把会话输入框浮在标签卡上；`Conversation` 一组组件与 `conversation.embed` 把对话放进插件界面；`createSession` 的 `activate: false` |
+| `2.27.0` | 活动面板标签卡可以临时隐藏自己用 `conversationDock` 声明的悬浮对话（`useActivityTab()` 的 `setConversationDockVisible`） |
 
 ## Skill 展示策略
 

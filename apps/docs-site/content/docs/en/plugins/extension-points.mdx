@@ -43,7 +43,7 @@ Components use the host's shared React runtime and design tokens. Registration f
 - `order` (`^2.6.0`): its default position in the tab bar; a user's own reordering wins.
 - `useMeta` (`^2.10.0`): a React hook that reports this frame's availability, title, and badge per workspace, so a tab can appear only in directories where it applies.
 - `defaultWidth` (`^2.14.0`): the width this tab always wants, in pixels or `"max"`. The panel width follows the selected tab, and a width the user dragged on this tab always wins.
-- `conversationDock` (`^2.26.0`): in standalone mode, float the current conversation's input box over the bottom of this tab so the user can talk to the agent while looking at it. Off by default; pass an object to adjust its position, size, insets, and colors. Call `setConversationDockVisible(false)` from `useActivityTab()` to hide it temporarily.
+- `conversationDock` (`^2.26.0`): in standalone mode, float the current conversation's input box over the bottom of this tab so the user can talk to the agent while looking at it. Off by default; pass an object to adjust its position, size, insets, and colors. Call `setConversationDockVisible(false)` (`^2.27.0`) from `useActivityTab()` to hide it temporarily.
 
 `openActivityTab(tabId, { cwd, width, sessionId })` means "the user wants to see this now": it attaches, selects, and opens the panel. Tool handlers and background work should pass their own session's `cwd` and `sessionId` (`^2.14.0`). When that session is not the one in front of the user, the host only adds the tab to that session's tab bar; it does not open the panel, switch tabs, or resize it. `setActivityTabVisible` only decides whether the tab belongs in the bar and neither selects nor opens it.
 
