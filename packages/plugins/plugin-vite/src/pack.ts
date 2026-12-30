@@ -236,6 +236,11 @@ async function collectRuntimeFiles(
 
 	addFile(manifestPath);
 
+	// The community index shows this as the plugin's introduction. Without it, every plugin of a
+	// repository that holds several is introduced by the repository's own README.
+	const readmePath = resolve(rootDir, "README.md");
+	if (existsSync(readmePath)) addFile(readmePath);
+
 	// 插件详情跟随插件包发布；ability.json 缺省兼容，存在时必须与 plugin.json 身份一致。
 	const abilityDescriptorPath = resolve(rootDir, "ability.json");
 	if (existsSync(abilityDescriptorPath)) {

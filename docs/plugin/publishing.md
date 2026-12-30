@@ -105,7 +105,7 @@ jobs:
 - **`pluginApiVersion`**：写成 `^2.0.0` 这种形式，版本取你实际用到的最低版本。
 - **包大小**：不超过 50 MB。
 
-卡片上的名称和描述取自 `plugin.json`，写成 `%key%` 并提供 `locales/en.json`、`locales/zh.json` 就能跟随界面语言。介绍优先用包内的 `README.md`，没有就用仓库的；作者显示为仓库所属的 GitHub 账号。
+卡片上的名称和描述取自 `plugin.json`，写成 `%key%` 并提供 `locales/en.json`、`locales/zh.json` 就能跟随界面语言。介绍优先用包内的 `README.md`（与 `plugin.json` 同目录，打包时自动带上），没有就用仓库的；作者显示为仓库所属的 GitHub 账号。
 
 ## 标记与封禁
 
