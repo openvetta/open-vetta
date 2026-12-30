@@ -1,11 +1,8 @@
 import type { JSX, ReactNode } from "react";
-import { Button } from "@vetta-org/ui";
+import { cn } from "@vetta-org/ui";
 import { SettingSection, type SettingSectionMeta, settingRowDividerClass } from "./SettingChrome";
 
 const SECTION: SettingSectionMeta = { id: "models-sponsored-providers" };
-
-/** 赞助介绍完整换行显示，配置里的换行保留。 */
-export const SPONSOR_INTRO_CLASS = "leading-relaxed whitespace-pre-line break-words";
 
 /** 「赞助供应商」：版式与预设服务商一致，行由调用方给出。 */
 export function SponsoredProvidersSectionView({
@@ -39,21 +36,58 @@ export function SponsoredProviderLinkRowView({
 	readonly onOpenLink: () => void;
 }): JSX.Element {
 	return (
-		<div className={`relative flex items-start gap-3 px-4 py-3 ${settingRowDividerClass}`}>
-			{/* 占住可展开行的箭头位置，图标才能与它们对齐。 */}
-			<span aria-hidden className="h-4 w-4 shrink-0" />
-			{icon}
-			<div className="min-w-0 flex-1">
-				<div className="truncate text-[13px] font-medium text-foreground">{name}</div>
-				<div className={`mt-0.5 text-[11px] text-muted-foreground ${SPONSOR_INTRO_CLASS}`}>{description}</div>
+		<div className={cn("relative", settingRowDividerClass)}>
+			<div className="flex min-h-14 items-center gap-3 px-4 py-3">
+				{/* 占住可展开行的箭头位置，图标才能与它们对齐。 */}
+				<span aria-hidden className="h-4 w-4 shrink-0" />
+				{icon}
+				<div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-foreground">
+					<span className="truncate">{name}</span>
+					<ProviderLink label={linkLabel} onClick={onOpenLink} />
+				</div>
 			</div>
-			<ProviderLinkButton label={linkLabel} onClick={onOpenLink} />
+			<ProviderIntro text={description} />
 		</div>
 	);
 }
 
-/** 行右侧的快捷链接，在浏览器里打开服务商网站。 */
-export function ProviderLinkButton({
+/** 赞助介绍：在名称行下面独立成块，从图标左缘一直排到卡片右边，长短都完整显示；每个换行是一段。 */
+export function ProviderIntro({ text }: { readonly text: string }): JSX.Element {
+	return (
+		<div className="-mt-1 space-y-1.5 pr-4 pb-4 pl-11 text-[12px] leading-[1.7] break-words text-muted-foreground select-text">
+			{text.split("\n").map((paragraph) => (
+				<p key={paragraph}>{paragraph}</p>
+			))}
+		</div>
+	);
+}
+
+/** 铺满所在区域的展开按钮。按钮里不能再放按钮，所以它与内容并列、盖在上面，行内链接再浮到它之上。 */
+export function RowToggle({
+	label,
+	expanded,
+	title,
+	onToggle,
+}: {
+	readonly label: string;
+	readonly expanded: boolean;
+	readonly title?: string;
+	readonly onToggle: () => void;
+}): JSX.Element {
+	return (
+		<button
+			type="button"
+			aria-label={label}
+			aria-expanded={expanded}
+			title={title}
+			onClick={onToggle}
+			className="absolute inset-0 rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring"
+		/>
+	);
+}
+
+/** 名称右边的快捷链接，在浏览器里打开服务商网站。 */
+export function ProviderLink({
 	label,
 	onClick,
 }: {
@@ -61,14 +95,13 @@ export function ProviderLinkButton({
 	readonly onClick: () => void;
 }): JSX.Element {
 	return (
-		<Button
-			variant="ghost"
-			size="sm"
+		<button
+			type="button"
 			onClick={onClick}
-			className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-muted-foreground hover:text-foreground"
+			className="relative z-10 inline-flex shrink-0 items-center gap-0.5 rounded-sm text-[11px] font-normal text-primary outline-none transition-colors hover:text-primary/80 focus-visible:ring-1 focus-visible:ring-ring"
 		>
 			{label}
-			<span className="icon-[mdi--arrow-top-right] h-3.5 w-3.5" />
-		</Button>
+			<span aria-hidden className="icon-[mdi--arrow-top-right] h-3 w-3" />
+		</button>
 	);
 }

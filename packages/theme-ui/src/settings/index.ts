@@ -234,7 +234,6 @@ export type {
 } from "./SpacesSettingsView";
 export { SpacesSettingsView } from "./SpacesSettingsView";
 export {
-	ProviderLinkButton,
 	SponsoredProviderLinkRowView,
 	SponsoredProvidersSectionView,
 } from "./SponsoredProvidersSectionView";
