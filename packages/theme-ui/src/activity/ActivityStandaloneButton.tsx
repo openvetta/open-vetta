@@ -6,7 +6,7 @@ export interface ActivityStandaloneButtonProps {
 }
 
 /**
- * 活动面板标签栏上「添加」左侧的全屏按钮。悬浮标签栏（ActivityPanel.Header 的
+ * 活动面板标签栏上「添加」左侧、进入独立模式的按钮。悬浮标签栏（ActivityPanel.Header 的
  * `group/activity-tabs`）或键盘聚焦时才出现；始终占位，出现时标签不挪动。
  */
 export function ActivityStandaloneButton({ label, onClick }: ActivityStandaloneButtonProps): JSX.Element {

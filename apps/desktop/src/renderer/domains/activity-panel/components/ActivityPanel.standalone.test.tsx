@@ -3,11 +3,11 @@
 import {
 	activityPanelOpenAtom,
 	activityPanelPreviewAvailableAtom,
+	hiddenActivityTabsAtom,
 	openActivityTabAtom,
 	openUrlInActivityWorkspaceAtom,
 } from "@shared/store/atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
-import { standaloneActivityActiveAtom } from "@shared/store/standalone-activity-atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -67,95 +67,122 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+const enter = () => screen.getByRole("button", { name: "standalone.enter" });
+const addFromMenu = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+	await user.click(header().getByRole("button", { name: "standalone.add" }));
+	await user.click(await screen.findByRole("button", { name }));
+};
+
 describe("activity panel standalone mode", () => {
-	it("moves the selected tab into the header, switches with the session and docks back on close", async () => {
+	it("switches the whole page to tabs and back to the split layout without losing content", async () => {
 		const { user } = setup();
 		expect(headerTabs()).toEqual([]);
 		const content = await screen.findByLabelText("file body");
 		await user.type(content, "draft");
 
-		await user.click(screen.getByRole("button", { name: "standalone.enter" }));
+		await user.click(enter());
 		expect(headerTabs()).toEqual(["title session-a", FILE_TAB]);
 		expect(selectedHeaderTab()).toBe(FILE_TAB);
 		expect(stage()?.contains(content)).toBe(true);
-		expect(dock().hasAttribute("inert")).toBe(true);
-		expect(within(dock()).queryByText(FILE_TAB)).toBeNull();
 
+		// 会话标签里只有对话，右侧面板不在。
 		await user.click(header().getByRole("tab", { name: "title session-a" }));
 		expect(stage()?.className).toBe("hidden");
-		expect(dock().hasAttribute("inert")).toBe(false);
-		expect(header().queryByRole("button", { name: /standalone.exit: title/ })).toBeNull();
+		expect(dock().dataset.activityPanelDock).toBe("closed");
+		expect(within(dock()).queryAllByRole("tab")).toEqual([]);
+		expect(header().queryByRole("button", { name: /standalone.close: title/ })).toBeNull();
 
-		await user.click(header().getByRole("button", { name: `standalone.exit: ${FILE_TAB}` }));
+		await user.click(header().getByRole("tab", { name: FILE_TAB }));
+		await user.click(header().getByRole("button", { name: "standalone.exit" }));
 		expect(headerTabs()).toEqual([]);
-		expect(stage()).toBeNull();
-		// 同一个实例搬回停靠面板并选中，输入过的内容还在。
+		expect(dock().dataset.activityPanelDock).toBe("open");
+		// 同一个实例搬回右侧面板，输入过的内容还在。
 		expect(dock().contains(content)).toBe(true);
 		expect((content as HTMLInputElement).value).toBe("draft");
 		expect(within(dock()).getByRole("tab", { selected: true }).textContent).toBe(FILE_TAB);
 	});
 
-	it("remembers the layout per session within one project", async () => {
-		const { user, switchTo } = setup();
-		await user.click(screen.getByRole("button", { name: "standalone.enter" }));
-
-		switchTo("session-b");
-		expect(headerTabs()).toEqual([]);
-		expect(dock().hasAttribute("inert")).toBe(false);
-		expect(within(dock()).getByRole("tab", { selected: true }).textContent).toBe(FILE_TAB);
-
-		switchTo("session-a");
-		expect(selectedHeaderTab()).toBe(FILE_TAB);
-		await user.click(header().getByRole("tab", { name: "title session-a" }));
-		switchTo("session-b");
-		switchTo("session-a");
-		expect(headerTabs()).toEqual(["title session-a", FILE_TAB]);
-		expect(selectedHeaderTab()).toBe("title session-a");
-	});
-
-	it("keeps several tabs and falls back to the left neighbour when the front one closes", async () => {
-		const { user, store } = setup();
-		await user.click(screen.getByRole("button", { name: "standalone.enter" }));
-		// 停靠面板被盖住时，打开链接的结果也要看得见。
-		act(() => store.set(openUrlInActivityWorkspaceAtom, { workspaceId: PROJECT, url: "https://example.com" }));
+	it("adds further tabs from the plus menu and stays in tabs after closing them all", async () => {
+		const { user } = setup();
+		await user.click(enter());
+		await addFromMenu(user, "browser.tab");
 		expect(headerTabs()).toEqual(["title session-a", FILE_TAB, "browser.tab"]);
 		expect(selectedHeaderTab()).toBe("browser.tab");
 
-		await user.click(header().getByRole("button", { name: "standalone.exit: browser.tab" }));
+		await user.click(header().getByRole("button", { name: "standalone.close: browser.tab" }));
 		expect(selectedHeaderTab()).toBe(FILE_TAB);
+		await user.click(header().getByRole("button", { name: `standalone.close: ${FILE_TAB}` }));
+		expect(headerTabs()).toEqual(["title session-a"]);
+		expect(dock().dataset.activityPanelDock).toBe("closed");
+
+		await addFromMenu(user, FILE_TAB);
+		expect(headerTabs()).toEqual(["title session-a", FILE_TAB]);
 	});
 
-	it("opens tabs in the dock while the session is in front, and reuses a standalone one", async () => {
+	it("adds a tab the user had hidden from the panel", async () => {
 		const { user, store } = setup();
-		await user.click(screen.getByRole("button", { name: "standalone.enter" }));
-		await user.click(header().getByRole("tab", { name: "title session-a" }));
-		act(() => store.set(activityPanelOpenAtom, false));
+		act(() => store.set(hiddenActivityTabsAtom, new Map([[PROJECT, ["browser"]]])));
+		await user.click(enter());
+		await addFromMenu(user, "browser.tab");
+		expect(selectedHeaderTab()).toBe("browser.tab");
+	});
 
-		act(() => store.set(openActivityTabAtom, { workspaceId: PROJECT, key: "file" }));
-		expect(selectedHeaderTab()).toBe(FILE_TAB);
-		expect(store.get(activityPanelOpenAtom)).toBe(false);
+	it("remembers layout, tabs and selection per session within one project", async () => {
+		const { user, switchTo } = setup();
+		await user.click(enter());
+		await addFromMenu(user, "browser.tab");
 
+		switchTo("session-b");
+		expect(headerTabs()).toEqual([]);
+		expect(dock().dataset.activityPanelDock).toBe("open");
+
+		switchTo("session-a");
+		expect(headerTabs()).toEqual(["title session-a", FILE_TAB, "browser.tab"]);
+		expect(selectedHeaderTab()).toBe("browser.tab");
 		await user.click(header().getByRole("tab", { name: "title session-a" }));
-		act(() => store.set(openActivityTabAtom, { workspaceId: PROJECT, key: "browser" }));
-		expect(store.get(standaloneActivityActiveAtom)).toBeNull();
-		expect(store.get(activityPanelOpenAtom)).toBe(true);
+		switchTo("session-b");
+		switchTo("session-a");
+		expect(selectedHeaderTab()).toBe("title session-a");
+	});
+
+	it("restores earlier tabs when entering again", async () => {
+		const { user } = setup();
+		await user.click(enter());
+		await addFromMenu(user, "browser.tab");
+		await user.click(header().getByRole("button", { name: "standalone.exit" }));
+		expect(within(dock()).getByRole("tab", { selected: true }).textContent).toBe("browser.tab");
+		await user.click(enter());
+		expect(headerTabs()).toEqual(["title session-a", FILE_TAB, "browser.tab"]);
+	});
+
+	it("opens links as a tab, and leaves the conversation in front for unattended opens", async () => {
+		const { user, store } = setup();
+		await user.click(enter());
+		await user.click(header().getByRole("tab", { name: "title session-a" }));
+
+		act(() => store.set(openActivityTabAtom, { workspaceId: PROJECT, key: "browser", focus: false }));
+		expect(headerTabs()).toEqual(["title session-a", FILE_TAB, "browser.tab"]);
+		expect(selectedHeaderTab()).toBe("title session-a");
+
+		act(() => store.set(openUrlInActivityWorkspaceAtom, { workspaceId: PROJECT, url: "https://example.com" }));
+		expect(selectedHeaderTab()).toBe("browser.tab");
 	});
 
 	it("allows file previews at full width regardless of the dock width", async () => {
 		const { user, store } = setup();
 		expect(store.get(activityPanelPreviewAvailableAtom)).toBe(false);
-		await user.click(screen.getByRole("button", { name: "standalone.enter" }));
+		await user.click(enter());
 		expect(store.get(activityPanelPreviewAvailableAtom)).toBe(true);
 	});
 
 	it("shows on the session tab that the hidden session is waiting for the user", async () => {
 		const { user, store } = setup();
-		await user.click(screen.getByRole("button", { name: "standalone.enter" }));
+		await user.click(enter());
 		act(() => store.set(pendingInteractionPathsAtom, new Map([["session-a", 1]])));
 		expect(header().getByRole("img", { name: "standalone.sessionWaiting" })).toBeTruthy();
 	});
 
-	it("offers no full-screen button on pages without a session tab", () => {
+	it("offers no standalone mode on pages without a session", () => {
 		setup(null);
 		expect(screen.queryByRole("button", { name: "standalone.enter" })).toBeNull();
 	});

@@ -23,7 +23,7 @@ export interface DefaultChatViewProps {
 	readonly messages?: readonly ChatConversationItem[];
 	readonly workspace: ActivityWorkspace;
 	readonly workSurface: WorkSurfaceScope | null;
-	/** 会话标识；给出时活动面板的标签卡可以放大成顶栏的独立标签。 */
+	/** 会话标识；给出时页面可以切到独立模式（见 standalone-activity-atoms）。 */
 	readonly standaloneScope?: string | null;
 	readonly rootClassName?: string;
 	readonly exportState?: {
@@ -145,7 +145,7 @@ export function DefaultChatView({
 					 * 窗口边缘，右边得越过这一行的 gap-2 再加 AppFrame 的 p-2（共 16px），
 					 * 而消息流本身仍然需要被裁住。
 					 */}
-					{/* 独立标签在前台时会话只是看不见：保持尺寸与挂载，流式输出、滚动位置和草稿都不受影响。 */}
+					{/* 独立模式切到别的标签时会话只是看不见：保持尺寸与挂载，流式输出、滚动位置和草稿都不受影响。 */}
 					<div
 						data-chat-column=""
 						inert={covered}

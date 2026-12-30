@@ -106,7 +106,6 @@ describe("ActivityTabSurface", () => {
 		const shared = {
 			actions: surfaceActions,
 			outlet: dockedOutlet,
-			isCovered: false,
 			Frame: frame,
 			removeLabel: "Hide tab",
 			tab,
@@ -189,7 +188,6 @@ describe("ActivityTabSurface", () => {
 		const shared = {
 			actions: actions(),
 			outlet: dockedOutlet,
-			isCovered: false,
 			Frame: frame,
 			floating: null,
 			removeLabel: "Hide tab",

@@ -13,6 +13,7 @@ import {
 	activityPanelWidthModeAtom,
 	activityTabOrderAtom,
 	attachedPluginTabsAtom,
+	enterStandaloneModeAtom,
 	type FloatingActivityTabPlacement,
 	hiddenActivityTabsAtom,
 	resetActivityPanelWidthAtom,
@@ -64,7 +65,7 @@ export function useActivityPanelModel({
 	knowledgeHistory = false,
 	standaloneScope = null,
 }: UseActivityPanelModelInput): { actions: ActivityPanelActions; model: ActivityPanelModel } {
-	const [isOpen, setOpen] = useAtom(activityPanelOpenAtom);
+	const [dockOpen, setOpen] = useAtom(activityPanelOpenAtom);
 	const narrow = useNarrowScreen();
 	const [attachedPluginTabsMap, setAttachedPluginTabsMap] = useAtom(attachedPluginTabsAtom);
 	const [width, setWidth] = useAtom(activityPanelWidthAtom);
@@ -127,6 +128,16 @@ export function useActivityPanelModel({
 		[resolved.availablePlugins],
 	);
 
+	const standalone = useStandaloneActivityTabs({
+		scope: standaloneScope,
+		workspaceId,
+		tabItems,
+		restorableTabs,
+		availablePluginTabs,
+	});
+	// 独立模式没有右侧面板：宽度、侧边栏让位、停靠内容都按「面板关着」处理。
+	const isOpen = dockOpen && !standalone.enabled;
+
 	/** 解析后的可移除性（定义声明 ∪ 插件按工作空间声明的 pinned）。 */
 	const removableById = useMemo(() => {
 		const map = new Map<ActivityTabId, boolean>();
@@ -161,7 +172,6 @@ export function useActivityPanelModel({
 		panelWidth: width,
 		scopeKey: workspaceId,
 	});
-	const standalone = useStandaloneActivityTabs({ scope: standaloneScope, workspaceId, tabItems });
 	// 浮窗按工作空间、独立模式按会话：同一张卡两边都有时，本会话的独立模式优先。
 	const floatingTabs = useMemo(
 		() =>
@@ -170,17 +180,14 @@ export function useActivityPanelModel({
 				: floating.model.floatingTabs.filter((placement) => !standalone.keys.has(placement.key)),
 		[narrow, floating.model.floatingTabs, standalone.keys],
 	);
-	const undockedKeys = useMemo(
-		() => new Set<ActivityTabKey>([...floatingTabs.map((placement) => placement.key), ...standalone.keys]),
-		[floatingTabs, standalone.keys],
-	);
+	const floatingKeys = useMemo(() => new Set(floatingTabs.map((placement) => placement.key)), [floatingTabs]);
 	const residentKeys = useMemo(
 		() => new Set<ActivityTabKey>([...floating.model.floatingKeys, ...standalone.keys]),
 		[floating.model.floatingKeys, standalone.keys],
 	);
 	const dockedTabItems = useMemo(
-		() => tabItems.filter((item) => !undockedKeys.has(item.key)),
-		[tabItems, undockedKeys],
+		() => tabItems.filter((item) => !floatingKeys.has(item.key)),
+		[tabItems, floatingKeys],
 	);
 
 	const reconcileSidebarForWidth = useCallback(
@@ -435,10 +442,10 @@ export function useActivityPanelModel({
 	);
 	const onReorderTabs = useCallback(
 		(keys: ActivityTabKey[]) => {
-			const merged = mergeDockedTabOrder(allTabKeys, undockedKeys, keys);
+			const merged = mergeDockedTabOrder(allTabKeys, floatingKeys, keys);
 			onTabOrderChange(merged);
 		},
-		[allTabKeys, undockedKeys, onTabOrderChange],
+		[allTabKeys, floatingKeys, onTabOrderChange],
 	);
 	const overflowTabs = useMemo(
 		() =>
@@ -447,15 +454,7 @@ export function useActivityPanelModel({
 				.map((item) => ({ key: item.key, label: item.label, icon: item.icon })),
 		[tabItems, overflowKeys],
 	);
-	const enterStandalone = standalone.enter;
-	const onEnterStandalone = useCallback(
-		(key: ActivityTabKey) => {
-			enterStandalone(key);
-			// 窄屏的面板是盖在会话上的抽屉，放大后收起，回到会话时才看得见对话。
-			if (narrow) setOpen(false);
-		},
-		[enterStandalone, narrow, setOpen],
-	);
+	const onEnterStandalone = useSetAtom(enterStandaloneModeAtom);
 	const showTabPicker =
 		!knowledgeHistory && (restorableTabs.length > 0 || overflowTabs.length > 0 || availablePluginTabs.length > 0);
 

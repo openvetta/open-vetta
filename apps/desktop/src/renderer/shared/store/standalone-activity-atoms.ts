@@ -3,33 +3,43 @@ import { atom } from "jotai";
 import type { ReactNode } from "react";
 
 /**
- * 独立模式：活动面板的标签卡占满主内容区，与会话并列成为顶栏标签。
+ * 会话页的两种布局：分栏（对话 + 右侧活动面板）与独立模式（没有右侧面板，
+ * 对话和各张标签卡在顶栏里并列成标签，一次看一张）。
  *
- * 按**会话**记忆（面板其余状态按工作空间，同项目的会话共用）：切到别的会话是普通布局，
- * 切回来恢复原样。只存内存，重启后回到普通布局。
+ * 按**会话**记忆（面板其余状态按工作空间，同项目的会话共用）。只存内存，重启后回到分栏。
  */
 export interface StandaloneActivityState {
-	/** 顶栏里会话标签之后的顺序，即进入独立模式的先后。 */
+	readonly enabled: boolean;
+	/** 会话标签之后的顺序。回到分栏后仍保留，再次进入时原样恢复。 */
 	readonly keys: readonly ActivityTabKey[];
 	/** 正在前台的标签卡；null 表示会话在前台。 */
 	readonly active: ActivityTabKey | null;
 }
 
-export const EMPTY_STANDALONE_ACTIVITY: StandaloneActivityState = { keys: [], active: null };
+export const EMPTY_STANDALONE_ACTIVITY: StandaloneActivityState = { enabled: false, keys: [], active: null };
 
-/** 会话标识 → 独立模式状态。 */
+/** 会话标识 → 布局状态。 */
 export const standaloneActivityByScopeAtom = atom<ReadonlyMap<string, StandaloneActivityState>>(new Map());
 
-export function enterStandalone(state: StandaloneActivityState, key: ActivityTabKey): StandaloneActivityState {
-	if (state.active === key) return state;
-	return { keys: state.keys.includes(key) ? state.keys : [...state.keys, key], active: key };
+/** 加一张标签（已有则不重复），`focus` 决定是否切过去。 */
+export function addStandaloneTab(
+	state: StandaloneActivityState,
+	key: ActivityTabKey,
+	focus: boolean,
+): StandaloneActivityState {
+	return {
+		enabled: state.enabled,
+		keys: state.keys.includes(key) ? state.keys : [...state.keys, key],
+		active: focus ? key : state.active,
+	};
 }
 
-/** 关掉前台标签时落到它左边那一个，左边没有就回到会话。 */
-export function leaveStandalone(state: StandaloneActivityState, key: ActivityTabKey): StandaloneActivityState {
+/** 关掉前台标签时落到它左边那一个，左边没有就回到会话。关光了仍留在独立模式。 */
+export function removeStandaloneTab(state: StandaloneActivityState, key: ActivityTabKey): StandaloneActivityState {
 	const index = state.keys.indexOf(key);
 	if (index < 0) return state;
 	return {
+		enabled: state.enabled,
 		keys: state.keys.filter((item) => item !== key),
 		active: state.active === key ? (state.keys[index - 1] ?? null) : state.active,
 	};
@@ -42,52 +52,84 @@ export interface StandaloneActivityTab {
 	readonly badge?: number;
 }
 
-/** 挂载中的活动面板上报：哪个会话、哪个工作空间、有哪些标签卡此刻可用。 */
+/** 「+」菜单里的一项。 */
+export interface StandaloneAddableTab {
+	readonly key: string;
+	readonly label: string;
+	readonly icon?: ReactNode;
+	readonly subtitle?: string;
+}
+
+/** 挂载中的活动面板上报：哪个会话、哪个工作空间、有哪些标签卡此刻可用或可添加。 */
 export interface StandaloneActivityHost {
 	readonly scope: string;
 	readonly workspaceId: string;
 	readonly tabs: readonly StandaloneActivityTab[];
+	/** 不在面板标签栏上的：用户收起的，以及还没添加的插件标签卡。 */
+	readonly offBar: readonly StandaloneAddableTab[];
 }
 
 export const standaloneActivityHostAtom = atom<StandaloneActivityHost | null>(null);
 
 export interface StandaloneActivityView {
+	readonly enabled: boolean;
 	readonly tabs: readonly StandaloneActivityTab[];
 	readonly active: ActivityTabKey | null;
 }
 
-const EMPTY_VIEW: StandaloneActivityView = { tabs: [], active: null };
+const SPLIT_VIEW: StandaloneActivityView = { enabled: false, tabs: [], active: null };
 
 /**
- * 实际显示的独立标签。记录里暂时不可用的卡（插件重载、待办清空）只是不显示，记录保留，
+ * 实际显示的标签。记录里暂时不可用的卡（插件重载、待办清空）只是不显示，记录保留，
  * 恢复可用时原样回来；前台那张不可用时先显示会话。
  */
 export function resolveStandaloneView(
 	state: StandaloneActivityState | undefined,
 	available: readonly StandaloneActivityTab[],
 ): StandaloneActivityView {
-	if (!state || state.keys.length === 0) return EMPTY_VIEW;
+	if (!state?.enabled) return SPLIT_VIEW;
 	const tabs = state.keys.flatMap((key) => available.find((tab) => tab.key === key) ?? []);
-	if (tabs.length === 0) return EMPTY_VIEW;
-	return { tabs, active: tabs.some((tab) => tab.key === state.active) ? state.active : null };
+	return { enabled: true, tabs, active: tabs.some((tab) => tab.key === state.active) ? state.active : null };
 }
 
 export const standaloneActivityViewAtom = atom<StandaloneActivityView>((get) => {
 	const host = get(standaloneActivityHostAtom);
-	if (!host) return EMPTY_VIEW;
+	if (!host) return SPLIT_VIEW;
 	return resolveStandaloneView(get(standaloneActivityByScopeAtom).get(host.scope), host.tabs);
 });
 
-/** 前台的独立标签；单独成 atom，角标之类的变化不会让会话页跟着重渲。 */
+/** 当前会话是否在独立模式、前台是谁；单独成 atom，角标之类的变化不会让会话页跟着重渲。 */
+export const standaloneModeAtom = atom((get) => get(standaloneActivityViewAtom).enabled);
 export const standaloneActivityActiveAtom = atom((get) => get(standaloneActivityViewAtom).active);
-export const hasStandaloneActivityAtom = atom((get) => get(standaloneActivityViewAtom).tabs.length > 0);
 
-/** 切换当前会话的前台标签；null 回到会话。 */
-export const selectStandaloneActivityTabAtom = atom(null, (get, set, key: ActivityTabKey | null) => {
-	const scope = get(standaloneActivityHostAtom)?.scope;
-	const map = get(standaloneActivityByScopeAtom);
-	const state = scope ? map.get(scope) : undefined;
-	if (!scope || !state || state.active === key) return;
-	if (key !== null && !state.keys.includes(key)) return;
-	set(standaloneActivityByScopeAtom, new Map(map).set(scope, { ...state, active: key }));
+/** 「+」菜单：还没成为标签的全部标签卡。 */
+export const standaloneAddableTabsAtom = atom<readonly StandaloneAddableTab[]>((get) => {
+	const host = get(standaloneActivityHostAtom);
+	if (!host) return [];
+	const opened = new Set<string>(get(standaloneActivityViewAtom).tabs.map((tab) => tab.key));
+	return [...host.tabs, ...host.offBar].filter((tab) => !opened.has(tab.key));
+});
+
+/** 改写当前会话的布局状态。 */
+export const updateStandaloneActivityAtom = atom(
+	null,
+	(get, set, update: (state: StandaloneActivityState) => StandaloneActivityState) => {
+		const scope = get(standaloneActivityHostAtom)?.scope;
+		if (!scope) return;
+		const map = get(standaloneActivityByScopeAtom);
+		const state = map.get(scope) ?? EMPTY_STANDALONE_ACTIVITY;
+		const next = update(state);
+		if (next !== state) set(standaloneActivityByScopeAtom, new Map(map).set(scope, next));
+	},
+);
+
+/** 切换前台标签；null 回到会话。 */
+export const selectStandaloneActivityTabAtom = atom(null, (_get, set, key: ActivityTabKey | null) => {
+	set(updateStandaloneActivityAtom, (state) =>
+		state.active === key || (key !== null && !state.keys.includes(key)) ? state : { ...state, active: key },
+	);
+});
+
+export const closeStandaloneActivityTabAtom = atom(null, (_get, set, key: ActivityTabKey) => {
+	set(updateStandaloneActivityAtom, (state) => removeStandaloneTab(state, key));
 });

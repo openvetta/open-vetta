@@ -29,7 +29,10 @@ export function ActivityPanelView({
 	const renderDockedPanel = model.isOpen;
 	// Let the dock's entrance finish before mounting expensive content such as lazy plugin tabs.
 	const surfaceRef = useRef<HTMLDivElement>(null);
-	const dockedContentReady = useDockedContentReady(model.isOpen, model.narrowSheet, surfaceRef);
+	const dockedContentReady = useDockedContentReady(
+		// 独立模式切回分栏时内容已经在场，直接搬回来；等滑出过渡会先卸载，丢掉里面的状态。
+		model.isOpen || model.standalone.enabled,
+		model.narrowSheet, surfaceRef);
 	const mountDockedContent = renderDockedPanel && dockedContentReady;
 	const tabBar =
 		renderDockedPanel &&
@@ -65,7 +68,6 @@ export function ActivityPanelView({
 	const [dockedOutlet, registerDockedOutlet] = useDockedOutlet();
 	const [standaloneOutlet, registerStandaloneOutlet] = useDockedOutlet();
 	const { standalone } = model;
-	const dockCovered = standalone.active !== null;
 	const standaloneButton =
 		standalone.available && model.tabItems.some((item) => item.key === model.activeTab) ? (
 			<ActivityStandaloneButton
@@ -109,8 +111,6 @@ export function ActivityPanelView({
 			>
 				<ActivityPanelPrimitive.Desktop
 					present={!model.narrowSheet}
-					className={dockCovered ? "invisible" : undefined}
-					inert={dockCovered}
 					data-activity-panel-dock={model.isOpen ? "open" : "closed"}
 				>
 					<ActivityPanelPrimitive.Surface ref={surfaceRef}>
@@ -118,16 +118,16 @@ export function ActivityPanelView({
 						<ActivityPanelPrimitive.ResizeHandle />
 					</ActivityPanelPrimitive.Surface>
 				</ActivityPanelPrimitive.Desktop>
-				<ActivityPanelPrimitive.Sheet present={model.bottomSheet && !dockCovered}>
+				<ActivityPanelPrimitive.Sheet present={model.bottomSheet}>
 					{panelBody}
 				</ActivityPanelPrimitive.Sheet>
 			</ActivityPanelPrimitive.Root>
-			{standalone.keys.size > 0 && (
-				// 盖住整行（会话列与停靠面板），由 DefaultChatView 的内容行定位；会话在前台时藏起但不卸载。
+			{standalone.enabled && (
+				// 盖住会话列，由 DefaultChatView 的内容行定位；会话在前台时藏起但不卸载。
 				<div
 					data-activity-standalone-stage=""
 					className={
-						dockCovered
+						standalone.active !== null
 							? "absolute inset-0 z-10 flex min-w-0 flex-col [[data-header-overlay=true]_&]:top-11"
 							: "hidden"
 					}
@@ -164,7 +164,6 @@ export function ActivityPanelView({
 						isSelected={
 							floating === null && tab.id === (isStandalone ? standalone.active : model.activeTab)
 						}
-						isCovered={!isStandalone && dockCovered}
 						removeLabel={removeLabel}
 						tab={tab}
 					/>

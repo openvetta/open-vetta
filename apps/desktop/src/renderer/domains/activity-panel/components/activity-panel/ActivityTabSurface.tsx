@@ -17,8 +17,6 @@ export interface ActivityTabSurfaceProps {
 	floating: FloatingActivityTabPlacement | null;
 	/** 是否是所在容器里被选中的那张。 */
 	isSelected: boolean;
-	/** 所在容器此刻被盖住：内容保持挂载，但按未激活处理。 */
-	isCovered: boolean;
 	removeLabel: string;
 	tab: ResolvedActivityTab;
 }
@@ -29,7 +27,6 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 	Frame,
 	floating,
 	isSelected,
-	isCovered,
 	removeLabel,
 	tab,
 }: ActivityTabSurfaceProps): JSX.Element {
@@ -65,7 +62,7 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 		),
 		[Content],
 	);
-	const active = floating !== null || (isSelected && !isCovered);
+	const active = floating !== null || isSelected;
 	const contentPortal = createPortal(
 		<ActivityTabActivationContextProvider value={active}>
 			{content}

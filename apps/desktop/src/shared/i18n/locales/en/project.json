@@ -380,9 +380,11 @@
 		"menu": "Tab menu"
 	},
 	"standalone": {
-		"enter": "Full screen",
-		"tabList": "Header tabs",
-		"exit": "Exit full screen",
+		"enter": "Standalone mode",
+		"tabList": "Session tabs",
+		"add": "Add tab",
+		"close": "Close tab",
+		"exit": "Exit standalone mode",
 		"sessionRunning": "Session is running",
 		"sessionWaiting": "Session is waiting for you"
 	},

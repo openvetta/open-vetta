@@ -4,6 +4,7 @@ import type { FloatingActivityTabPlacement } from "@shared/store/atoms";
 import type { ActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import type { RefObject } from "react";
+import type { StandaloneActivityTabs } from "../../hooks/useStandaloneActivityTabs";
 import type { ResolvedActivityTab } from "../../registry/types";
 import type { ActivityTabBounds, ActivityTabPoint } from "../../services/floating-activity-tab";
 import type { HiddenTabEntry } from "../PluginTabPicker";
@@ -16,8 +17,8 @@ export interface ActivityPanelProps {
 	enabledBuiltinTabs?: readonly string[];
 	pluginScenario?: ConversationScenario;
 	/**
-	 * 会话标识。给出时标签卡可以放大成顶栏的独立标签，状态按它记忆；
-	 * 不给（项目详情、新会话等没有会话标签的页面）则不提供独立模式。
+	 * 会话标识。给出时页面可以在分栏与独立模式之间切换，布局按它记忆；
+	 * 不给（项目详情、新会话等没有会话的页面）则只有分栏。
 	 */
 	standaloneScope?: string | null;
 }
@@ -37,8 +38,8 @@ export interface ActivityPanelModel {
 	maxWidth: number;
 	mainTabListRef: RefObject<HTMLDivElement | null>;
 	minWidth: number;
-	/** 独立模式：可用时才有入口；tabs 是占满主内容区的标签卡，active 为 null 时会话在前台。 */
-	standalone: { available: boolean; keys: ReadonlySet<ActivityTabKey>; active: ActivityTabKey | null };
+	/** 独立模式：面板不再停靠在右侧（isOpen 恒为 false），keys 是顶栏里的标签卡，active 为 null 时会话在前台。 */
+	standalone: StandaloneActivityTabs;
 	/** 当前需挂载的 tab：激活项、浮动项、独立项及显式 keepAlive 项。 */
 	mountedTabs: ResolvedActivityTab[];
 	narrowSheet: boolean;

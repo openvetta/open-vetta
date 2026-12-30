@@ -219,6 +219,8 @@ function openPluginActivityTab(
 		workspaceId: scopeKey,
 		key: `plugin:${key}` as ActivityTabKey,
 		syncWidth: isForegroundActivityScope(scopeKey),
+		// 插件调用分不清是用户点的还是回合里自己打开的，用浏览器记录的「刚有过用户操作」判断。
+		focus: navigator.userActivation?.isActive ?? true,
 	});
 	console.debug(
 		`[activity-tab-debug] open ${JSON.stringify({

@@ -10,6 +10,7 @@ import {
 	standaloneActivityActiveAtom,
 	standaloneActivityByScopeAtom,
 	standaloneActivityHostAtom,
+	standaloneModeAtom,
 } from "@shared/store/standalone-activity-atoms";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -98,8 +99,9 @@ function setup() {
 		scope: "session-a",
 		workspaceId: "/work",
 		tabs: [{ key: "file", label: "Files" }],
+		offBar: [],
 	});
-	store.set(standaloneActivityByScopeAtom, new Map([["session-a", { keys: ["file" as const], active: "file" as const }]]));
+	store.set(standaloneActivityByScopeAtom, new Map([["session-a", { enabled: true, keys: ["file" as const], active: "file" as const }]]));
 	const noop = vi.fn(async () => undefined);
 	render(
 		<Provider store={store}>
@@ -115,7 +117,7 @@ afterEach(cleanup);
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
 describe("ChatView header in standalone mode", () => {
-	it("turns the title into the session tab and restores the plain title when no tab is left", () => {
+	it("turns the title into the session tab and restores the plain title in the split layout", () => {
 		const { store } = setup();
 		expect(screen.getByRole("tab", { name: "My session" })).toBeTruthy();
 		expect(store.get(pageHeaderTitleHiddenAtom)).toBe(true);
@@ -143,10 +145,10 @@ describe("ChatView header in standalone mode", () => {
 		expect(pressed("builtin:bottom-panel")).toBe("false");
 	});
 
-	it("reveals the docked panel from a standalone tab", async () => {
+	it("goes back to the split layout from the panel button", async () => {
 		const { store, user } = setup();
 		await user.click(screen.getByRole("button", { name: "chatView.panelButton.closed" }));
-		expect(store.get(standaloneActivityActiveAtom)).toBeNull();
+		expect(store.get(standaloneModeAtom)).toBe(false);
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
 	});
 });
