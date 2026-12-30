@@ -1,6 +1,6 @@
 import { useActivityTab, useTranslation } from "@vetta-org/plugin-sdk";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
 	type EngineProgress,
 	startDesignServer,
@@ -44,7 +44,7 @@ function storageKey(cwd: string): string {
 }
 
 export function CanvasTab() {
-	const { cwd, active, layout } = useActivityTab();
+	const { cwd, active, layout, setConversationDockVisible } = useActivityTab();
 	// 「打开画布」turn 卡据此隐藏：画布已在用户眼前就不必再引导。
 	useEffect(() => {
 		setCanvasVisibility(cwd, active);
@@ -76,6 +76,8 @@ export function CanvasTab() {
 	 * 之后常驻：路径、滚动位置和表单输入都留着，画布也一直挂着，切回来缩放平移选中原样。
 	 */
 	const [interacting, setInteracting] = useState(false);
+	// 交互模式是在试用设计，悬浮的输入框会挡住页面底部；只在画布上显示。旧宿主没有这个方法。
+	useLayoutEffect(() => setConversationDockVisible?.(!interacting), [interacting, setConversationDockVisible]);
 	const [interactionMounted, setInteractionMounted] = useState(false);
 	const enterInteraction = useCallback((): void => {
 		setInteractionMounted(true);
