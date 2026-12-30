@@ -3,6 +3,21 @@
   "byNo": {
     "1": [
       {
+        "hash": "02af1b93fbbb710bf9f22e2ddf0d4a3586ffc7b5",
+        "date": "2026-12-30",
+        "subject": "chore: 合并 dev 的 README 更新"
+      },
+      {
+        "hash": "ff0133963aced3099f7dcd3eefd2f5df21b39c1b",
+        "date": "2026-12-30",
+        "subject": "docs(readme): ModelGo 的展示改为海报"
+      },
+      {
+        "hash": "c3ff8047957e5ff646bda041ff3be645e6cdcfc7",
+        "date": "2026-12-30",
+        "subject": "docs(readme): 引导用 Agent 做插件，并链接社区仓库"
+      },
+      {
         "hash": "b461bfc5971598e0d15bae23e5e38665286b9878",
         "date": "2026-12-30",
         "subject": "chore(release): 合并 dev 发布 v0.6.80"
@@ -486,21 +501,6 @@
         "hash": "3a1b2c2b9a771a06a040143d8761c0d94873483b",
         "date": "2026-12-29",
         "subject": "fix(quality): 改动源码只被本次改到的测试覆盖时，不再误报缺少测试"
-      },
-      {
-        "hash": "fb63ffb1fd8493ac5adde17aa66603dd973300f5",
-        "date": "2026-12-29",
-        "subject": "style(sidebar): 「回到顶部」「去底部」统一成浮在列表两端的小按钮"
-      },
-      {
-        "hash": "2d995b5ea27df22329c8d810c45788d81ae74b9f",
-        "date": "2026-12-29",
-        "subject": "fix(sidebar): 底部玻璃按钮上的字不再和后面的会话标题叠在一起"
-      },
-      {
-        "hash": "fde07a90cd8ab47f96fa91fec3db69b2aa786932",
-        "date": "2026-12-29",
-        "subject": "feat(ui-design): 直接说出设计资源里的风格名就能用上那套风格"
       }
     ],
     "2": [
