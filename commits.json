@@ -3,6 +3,111 @@
   "byNo": {
     "1": [
       {
+        "hash": "2430d432e06852128574222b058f84ff958bcfc4",
+        "date": "2026-12-30",
+        "subject": "chore(release): 合并 dev 发布 v0.6.79"
+      },
+      {
+        "hash": "4aa4dbc9664ee9c6fab8aa2c5fbfae8fa3544527",
+        "date": "2026-12-30",
+        "subject": "docs(release): 定稿 v0.6.79 的双语发布说明"
+      },
+      {
+        "hash": "5d7ef56d9293f24c44669e8eedd95f517bd91e6c",
+        "date": "2026-12-30",
+        "subject": "docs(docs-site): 说明从 GitHub 地址安装"
+      },
+      {
+        "hash": "f09b880b3ce0d0e971742906acc70b8ad13ce9ad",
+        "date": "2026-12-30",
+        "subject": "feat(abilities): 粘贴 GitHub 地址就能安装插件和技能"
+      },
+      {
+        "hash": "ab9e2b797f05b311d0f7e66f87c2fe148cacca28",
+        "date": "2026-12-30",
+        "subject": "refactor(skills): 技能压缩包导入抽成独立函数"
+      },
+      {
+        "hash": "e4f17946827667f8d93c4b08c954e652737212f7",
+        "date": "2026-12-30",
+        "subject": "fix(abilities): 社区插件排到最后，加载更多只在末尾追加"
+      },
+      {
+        "hash": "8a9b47ce04957e9fa768fe6352f1bc33fd767fa4",
+        "date": "2026-12-30",
+        "subject": "fix(abilities): 社区里的「未审核」不再用警告色"
+      },
+      {
+        "hash": "96c9288d2c5adbb42fb26037925fdafb376a101a",
+        "date": "2026-12-30",
+        "subject": "test(abilities): 假插件预览的测试改为检查显示结果"
+      },
+      {
+        "hash": "f93756d351c6898a648419f0e45c9d79141bb9d4",
+        "date": "2026-12-30",
+        "subject": "chore(abilities): 开发期可以往社区里放一批假插件"
+      },
+      {
+        "hash": "e3bd54dcf5de8c4e61bc251c14e14cf7f9f970a5",
+        "date": "2026-12-30",
+        "subject": "docs(docs-site): 新增发布插件页"
+      },
+      {
+        "hash": "e592ba59f65d5fb5cec1bfc1429ed23c21d7ba8d",
+        "date": "2026-12-30",
+        "subject": "docs: 贡献指南不再让插件作者提 PR"
+      },
+      {
+        "hash": "d6829a29016a3ac408a518f6b61cd8c6393feafa",
+        "date": "2026-12-30",
+        "subject": "fix(composer): 输入框插件按钮的弹层换成与 Tooltip 相同的气泡"
+      },
+      {
+        "hash": "58182972791c5d49fc186cbe0a7029f0dcefb3eb",
+        "date": "2026-12-30",
+        "subject": "fix(plugin-vite): 打包时带上插件自己的 README"
+      },
+      {
+        "hash": "799a77364b6dc539dfeefbd805fe0ef301a2cf50",
+        "date": "2026-12-30",
+        "subject": "feat(abilities): 新渠道分发的官方插件进入正常分类"
+      },
+      {
+        "hash": "3b44fccfbbe40f8e66fa3a77a626f3bdf3689f77",
+        "date": "2026-12-30",
+        "subject": "docs(docs-site): 说明社区插件没有经过审核"
+      },
+      {
+        "hash": "529b252caecebace142eb961060fbc92d35fa9e6",
+        "date": "2026-12-30",
+        "subject": "feat(abilities): 能力页可以找到并安装社区插件"
+      },
+      {
+        "hash": "ffb4bfc0561ce959e701d636d0037cf15bb0cb37",
+        "date": "2026-12-30",
+        "subject": "feat(plugin-cli): 新建的插件工程推 tag 就能发布"
+      },
+      {
+        "hash": "6a2955bd3ae6c39f5f438110885ce78c263ae91f",
+        "date": "2026-12-30",
+        "subject": "chore(release): 桌面端版本推进到 0.6.79"
+      },
+      {
+        "hash": "ff9aa6e7c43bf334b8aaeeb76de64f4ff35a202b",
+        "date": "2026-12-30",
+        "subject": "docs(release): v0.6.78 标记为已发布"
+      },
+      {
+        "hash": "4b0483c838b6021e9c5e60ead933b140890c77d1",
+        "date": "2026-12-29",
+        "subject": "chore(release): 定版 plugin-sdk 0.3.30、plugin-vite 0.2.6、plugin-cli 0.1.13 与 theme-ui 0.9.0"
+      },
+      {
+        "hash": "e228823978878eacd9e4da75a9e5df31c4abe17e",
+        "date": "2026-12-29",
+        "subject": "test(plugin-cli): 上架检查漏带应用图标的情况有测试覆盖"
+      },
+      {
         "hash": "1c5552d7ed6f5c100fe39db92009cb59df5ec97d",
         "date": "2026-12-29",
         "subject": "chore(release): 合并 dev 发布 v0.6.78"
@@ -396,111 +501,6 @@
         "hash": "994469ae4a796ae30032accc535ac4ae5c30733e",
         "date": "2026-12-28",
         "subject": "feat(plugin-sdk): 插件可以声明可选 CLI 并由用户点击安装"
-      },
-      {
-        "hash": "5473404d3f609c5e888f0305cc5ccd60013002d7",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件私有存储变化时可以收到通知"
-      },
-      {
-        "hash": "2ecd0804222174e6a1365d637052ce0673de4968",
-        "date": "2026-12-28",
-        "subject": "fix(plugin-sdk): 补齐按插件授权文件访问漏提交的新文件"
-      },
-      {
-        "hash": "467816e0a2721fc3e1ff7270bd0da3b9e00fd3d0",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以请用户选择目录或文件并只授权给自己"
-      },
-      {
-        "hash": "db6a7cba3a21fbfabcd1f87f99db906902dc3c5d",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件请求支持不跟随重定向、限制大小与识别编码"
-      },
-      {
-        "hash": "f59d6f69f1bd8667fb72fabedc1a0271a98d47ba",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件提示可以原地更新和关闭"
-      },
-      {
-        "hash": "9c40c6e6feefd7b5d70d93c5cd799360163b54a1",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 打开插件整页视图时可以带上参数"
-      },
-      {
-        "hash": "147dd8a129b7e6c6befab37548b7ad4ce8c58448",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以读取项目与工作空间"
-      },
-      {
-        "hash": "a5ce97b6c0e6f17630cfa10eb1a732ae6755c9d6",
-        "date": "2026-12-28",
-        "subject": "chore(release): 桌面端版本推进到 0.6.75"
-      },
-      {
-        "hash": "006df9c23bf44fecdd1c24957131954a9b63c94a",
-        "date": "2026-12-28",
-        "subject": "docs(release): v0.6.74 标记为已发布"
-      },
-      {
-        "hash": "6c024073c3bcf6d01239d9f26a6705d93cf7363c",
-        "date": "2026-12-28",
-        "subject": "chore(release): 定版 ui 0.1.7 与 theme-ui 0.8.0"
-      },
-      {
-        "hash": "a1bb19ace108bcf2bbe392b4b96d3c3792ed52f6",
-        "date": "2026-12-28",
-        "subject": "chore(release): 合并 dev 发布 v0.6.74"
-      },
-      {
-        "hash": "2030455205f62e5332209d35c0a42c7217d3f0a5",
-        "date": "2026-12-28",
-        "subject": "docs(release): 定稿 v0.6.74 的双语发布说明"
-      },
-      {
-        "hash": "c69e494f422d37efce098997dbfa343ca46d977e",
-        "date": "2026-12-28",
-        "subject": "test(desktop): 复制会话 ID 的测试改为断言结果状态"
-      },
-      {
-        "hash": "0621ce6b800c364e2eb8036fe3642a514007d67d",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): 复制的会话 ID 带上会话类型前缀"
-      },
-      {
-        "hash": "3032fae0fadc18cb23b5913eaaeb336a5c80a930",
-        "date": "2026-12-28",
-        "subject": "test(desktop): 插件包安装与分享的测试改为断言结果状态"
-      },
-      {
-        "hash": "e7569459f35ce168c3393afd2108d28e4018d11d",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): 能力页可右键把个人插件分享成 .vettapkg"
-      },
-      {
-        "hash": "9048c0882a333293c9b906eae9e43f60565aad9c",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): 插件包先在应用内的舞台上授权再安装"
-      },
-      {
-        "hash": "e479ca192a1611ef1fc0c40f566e84345a7e2ca1",
-        "date": "2026-12-28",
-        "subject": "refactor(desktop): 插件启用与授权舞台拆成纯展示组件"
-      },
-      {
-        "hash": "3fc90017b4c709316af0b0e398a1c1e255f486ab",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): 侧边栏会话右键可复制会话 ID"
-      },
-      {
-        "hash": "9267dd1b273e1dcb1aec6ad47b0e13cb802610a8",
-        "date": "2026-12-28",
-        "subject": "chore(ios): Build 号升到 8"
-      },
-      {
-        "hash": "f827b21264a7999b0e081cd8cbdc027749652c2f",
-        "date": "2026-12-28",
-        "subject": "chore(release): 桌面端版本推进到 0.6.74"
       }
     ],
     "2": [
