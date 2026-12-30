@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-vite` are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.8] — 2026-12-30
+
 ### Changed
 
 - Plugin styles stop at `[data-vetta-host-surface]`: a conversation embedded with `<Conversation>` keeps the look it has in the chat page instead of picking up the plugin's utility classes. Rebuild the plugin to get it.
