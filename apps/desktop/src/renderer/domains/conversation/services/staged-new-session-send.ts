@@ -26,6 +26,8 @@ import { dispatchConversationFeed, resetConversationFeed } from "./conversation-
 
 const pendingSessionSends = new Map<string, StagedSendInput>();
 
+type JotaiStore = ReturnType<typeof getDefaultStore>;
+
 /** A failed send is only restored into an untouched composer; newer input always wins. */
 const composerEmptyAtom = atom((get) => {
 	return (
@@ -54,8 +56,8 @@ function stageSessionSend(
 	overrideText: string | undefined,
 	interactionId: string,
 	messagePlacement: "append" | "replace",
+	store: JotaiStore,
 ): StagedSendInput | null {
-	const store = getDefaultStore();
 	const inputValue = store.get(inputValueAtom);
 	const inputSegments = store.get(inputSegmentsAtom).slice();
 	const attachedImages = store.get(attachedImagesAtom).slice();
@@ -128,7 +130,7 @@ function stageSessionSend(
 	if (appshot) optimisticMessage.appshot = appshot;
 
 	if (!hasOverride) {
-		clearCurrentSessionInputDraft();
+		clearCurrentSessionInputDraft(store);
 		store.set(attachedImagesAtom, []);
 		store.set(mentionedFilesAtom, []);
 		if (promptAttachment && promptAttachment.lifecycle !== "sticky") {
@@ -156,16 +158,21 @@ function stageSessionSend(
 	};
 }
 
-export function stageNewSessionSend(overrideText: string | undefined, interactionId: string): StagedSendInput | null {
-	return stageSessionSend(overrideText, interactionId, "replace");
+export function stageNewSessionSend(
+	overrideText: string | undefined,
+	interactionId: string,
+	store: JotaiStore = getDefaultStore(),
+): StagedSendInput | null {
+	return stageSessionSend(overrideText, interactionId, "replace", store);
 }
 
 /** Captures a send accepted while an existing Session Runtime is still restoring. */
 export function stagePendingSessionSend(
 	overrideText: string | undefined,
 	interactionId: string,
+	store: JotaiStore = getDefaultStore(),
 ): StagedSendInput | null {
-	const staged = stageSessionSend(overrideText, interactionId, "append");
+	const staged = stageSessionSend(overrideText, interactionId, "append", store);
 	if (staged) pendingSessionSends.set(staged.optimisticMessage.id, staged);
 	return staged;
 }
@@ -183,13 +190,16 @@ export function cancelStagedPendingSessionSend(messageId: string): StagedSendInp
 }
 
 /** Restores a staged draft when runtime creation fails or is cancelled before dispatch. */
-export function restoreStagedNewSessionSend(staged: StagedSendInput, draftKey = staged.draftKey): void {
-	const store = getDefaultStore();
+export function restoreStagedNewSessionSend(
+	staged: StagedSendInput,
+	draftKey = staged.draftKey,
+	store: JotaiStore = getDefaultStore(),
+): void {
 	if (draftKey !== store.get(activeInputDraftKeyAtom)) {
 		// 用户已切到别的草稿：把未发出的消息存回原草稿，回到原项目时仍可找回，不覆盖当前输入。
 		dispatchConversationFeed({ type: "user.discarded", id: staged.optimisticMessage.id }, store);
 		if (!draftKey || staged.hasOverride) return;
-		const targetDraft = loadSessionInputDraft(draftKey);
+		const targetDraft = loadSessionInputDraft(draftKey, store);
 		if (
 			targetDraft.text ||
 			targetDraft.captures?.length ||
@@ -198,24 +208,27 @@ export function restoreStagedNewSessionSend(staged: StagedSendInput, draftKey = 
 			targetDraft.appshot
 		)
 			return;
-		persistSessionInputDraft(draftKey, {
-			text: staged.rawText,
-			segments: staged.inputSegments.slice(),
-			appshot: staged.appshot,
-			captures: staged.browserCaptures,
-			notes: staged.messageNotes,
-			attachedImages: staged.attachedImages.slice(),
-		});
+		persistSessionInputDraft(
+			draftKey,
+			{
+				text: staged.rawText,
+				segments: staged.inputSegments.slice(),
+				appshot: staged.appshot,
+				captures: staged.browserCaptures,
+				notes: staged.messageNotes,
+				attachedImages: staged.attachedImages.slice(),
+			},
+			store,
+		);
 		return;
 	}
 	resetConversationFeed(store);
 	// Typed something newer: the unsent message is dropped.
 	if (staged.hasOverride || !store.get(composerEmptyAtom)) return;
-	applyStagedDraft(staged);
+	applyStagedDraft(staged, store);
 }
 
-function applyStagedDraft(staged: StagedSendInput): void {
-	const store = getDefaultStore();
+function applyStagedDraft(staged: StagedSendInput, store: JotaiStore): void {
 	store.set(inputSegmentsAtom, staged.inputSegments.slice());
 	store.set(inputValueAtom, staged.rawText);
 	store.set(attachedImagesAtom, staged.attachedImages.slice());
@@ -230,7 +243,7 @@ function applyStagedDraft(staged: StagedSendInput): void {
 	) {
 		store.set(promptAttachmentAtom, structuredClone(staged.promptAttachment));
 	}
-	persistCurrentSessionInputDraft();
+	persistCurrentSessionInputDraft(store);
 }
 
 /**
@@ -241,25 +254,29 @@ function applyStagedDraft(staged: StagedSendInput): void {
 export function restoreStagedPendingSessionSend(
 	staged: StagedSendInput,
 	options?: { overwriteComposer?: boolean },
+	store: JotaiStore = getDefaultStore(),
 ): void {
 	pendingSessionSends.delete(staged.optimisticMessage.id);
-	const store = getDefaultStore();
 	dispatchConversationFeed({ type: "user.discarded", id: staged.optimisticMessage.id }, store);
 	if (staged.hasOverride) return;
 	const activeDraftKey = store.get(activeInputDraftKeyAtom);
 	if (activeDraftKey !== staged.draftKey) {
 		if (!staged.draftKey || staged.attachedImages.length > 0) return;
-		const targetDraft = loadSessionInputDraft(staged.draftKey);
+		const targetDraft = loadSessionInputDraft(staged.draftKey, store);
 		if (targetDraft.text || targetDraft.captures?.length || targetDraft.notes?.length || targetDraft.appshot) return;
-		persistSessionInputDraft(staged.draftKey, {
-			text: staged.rawText,
-			segments: staged.inputSegments.slice(),
-			appshot: staged.appshot,
-			captures: staged.browserCaptures,
-			notes: staged.messageNotes,
-		});
+		persistSessionInputDraft(
+			staged.draftKey,
+			{
+				text: staged.rawText,
+				segments: staged.inputSegments.slice(),
+				appshot: staged.appshot,
+				captures: staged.browserCaptures,
+				notes: staged.messageNotes,
+			},
+			store,
+		);
 		return;
 	}
 	if (!store.get(composerEmptyAtom) && options?.overwriteComposer !== true) return;
-	applyStagedDraft(staged);
+	applyStagedDraft(staged, store);
 }

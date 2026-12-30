@@ -15,7 +15,7 @@ import {
 } from "@shared/store/atoms";
 import { assignSpace, MAIN_SPACE, spaceOf, spacesAtom } from "@shared/store/spaces";
 import { showToast } from "@shared/store/toast-atoms";
-import { atom, getDefaultStore, useAtomValue, useSetAtom } from "jotai";
+import { atom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { fullHistoryToChat, isUserImageFile } from "../services/chat-service";
@@ -26,14 +26,15 @@ import { cancelStagedPendingSessionSend, restoreStagedPendingSessionSend } from 
 
 const DELETE_CONFIRMATION_SUPPRESSION_MS = 60_000;
 
+type JotaiStore = ReturnType<typeof useStore>;
+
 let deleteConfirmationSuppressedUntil = 0;
 
 function matchesPromptRef(segment: InputSegment, ref: { readonly kind: string; readonly name: string }): boolean {
 	return segment.kind === "skill" && segment.kind === ref.kind && segment.name === ref.name;
 }
 
-function fillInputFromUserMessage(message: ConversationUserMessageViewModel): void {
-	const store = getDefaultStore();
+function fillInputFromUserMessage(message: ConversationUserMessageViewModel, store: JotaiStore): void {
 	const { segments, legacyRef } = parseInputSegments(userAuthoredText(message.text));
 	const ref = message.promptRef ?? legacyRef ?? null;
 	const restored: InputSegment[] = [...segments];
@@ -66,8 +67,7 @@ function fillInputFromUserMessage(message: ConversationUserMessageViewModel): vo
 	store.set(messageNotesAtom, message.messageNotes ?? []);
 }
 
-function inputHasDraft(): boolean {
-	const store = getDefaultStore();
+function inputHasDraft(store: JotaiStore): boolean {
 	return (
 		store.get(inputValueAtom).trim().length > 0 ||
 		store.get(mentionedFilesAtom).length > 0 ||
@@ -77,8 +77,7 @@ function inputHasDraft(): boolean {
 	);
 }
 
-async function abortAndWait(runtimeId: string): Promise<void> {
-	const store = getDefaultStore();
+async function abortAndWait(runtimeId: string, store: JotaiStore): Promise<void> {
 	const targetHasStopped = (): boolean =>
 		store.get(activeSessionAtom)?.runtimeId === runtimeId && !store.get(isStreamingAtom);
 	if (targetHasStopped()) return;
@@ -123,9 +122,8 @@ async function abortAndWait(runtimeId: string): Promise<void> {
 	});
 }
 
-async function reloadChatHistory(runtimeId: string): Promise<void> {
+async function reloadChatHistory(runtimeId: string, store: JotaiStore): Promise<void> {
 	const history = await window.vetta.session.getFullHistory(runtimeId);
-	const store = getDefaultStore();
 	if (store.get(activeSessionAtom)?.runtimeId === runtimeId) {
 		dispatchConversationFeed({ type: "feed.replaced", items: fullHistoryToChat(history) }, store);
 	}
@@ -139,18 +137,19 @@ function useInterruptibleUserMessageAction({
 	readonly onAbortEdit?: () => void;
 }) {
 	const { t } = useTranslation("chat");
+	const store = useStore();
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	return useCallback(
 		(kind: "switch" | "fork", action: (session: ActiveSession) => void | Promise<void>) => {
 			// Bind the intent before confirmation; confirmation may outlive the current page.
-			const target = getSessionRuntimeWhenReady();
+			const target = getSessionRuntimeWhenReady(store);
 			const run = (): void => {
 				void (async () => {
 					const session = await target;
 					if (!session) return;
 					if (isStreaming) {
-						if (getDefaultStore().get(activeSessionAtom)?.runtimeId === session.runtimeId) onAbortEdit?.();
-						await abortAndWait(session.runtimeId);
+						if (store.get(activeSessionAtom)?.runtimeId === session.runtimeId) onAbortEdit?.();
+						await abortAndWait(session.runtimeId, store);
 					}
 					await action(session);
 				})().catch((error) => {
@@ -174,7 +173,7 @@ function useInterruptibleUserMessageAction({
 				onConfirm: run,
 			});
 		},
-		[isStreaming, onAbortEdit, setConfirmDialog, t],
+		[isStreaming, onAbortEdit, setConfirmDialog, t, store],
 	);
 }
 
@@ -188,6 +187,7 @@ export function useUserMessageEditAction({
 	readonly enabled: boolean;
 }) {
 	const { t } = useTranslation("chat");
+	const store = useStore();
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	// 每条用户消息都挂这个 hook：只订阅「是不是我在编辑」，进出编辑时不让整列消息重渲染。
 	const entryId = message.entryId;
@@ -204,13 +204,13 @@ export function useUserMessageEditAction({
 			if (!entryId) {
 				const staged = cancelStagedPendingSessionSend(message.id);
 				if (staged) {
-					restoreStagedPendingSessionSend(staged, { overwriteComposer: true });
+					restoreStagedPendingSessionSend(staged, { overwriteComposer: true }, store);
 					return;
 				}
 				const session = await target;
 				if (!session) return;
 				const history = await window.vetta.session.getFullHistory(session.runtimeId);
-				if (getDefaultStore().get(activeSessionAtom)?.runtimeId !== session.runtimeId) return;
+				if (store.get(activeSessionAtom)?.runtimeId !== session.runtimeId) return;
 				for (let index = history.length - 1; index >= 0; index--) {
 					const entry = history[index];
 					if (entry.type === "message" && entry.message.role === "user" && entry.entryId) {
@@ -220,22 +220,22 @@ export function useUserMessageEditAction({
 				}
 			}
 			if (!entryId) return;
-			fillInputFromUserMessage(message);
-			getDefaultStore().set(pendingMessageEditAtom, { entryId, mode });
+			fillInputFromUserMessage(message, store);
+			store.set(pendingMessageEditAtom, { entryId, mode });
 		},
-		[message, mode],
+		[message, mode, store],
 	);
 	const onEdit = useCallback(() => {
-		const target = getSessionRuntimeWhenReady();
-		const draftKey = getDefaultStore().get(activeSessionAtom)?.sessionPath;
+		const target = getSessionRuntimeWhenReady(store);
+		const draftKey = store.get(activeSessionAtom)?.sessionPath;
 		const start = (): void => {
-			if (getDefaultStore().get(activeSessionAtom)?.sessionPath !== draftKey) return;
+			if (store.get(activeSessionAtom)?.sessionPath !== draftKey) return;
 			void fill(target).catch((error) => {
 				console.error("[UserMessage] prepare edit failed:", error);
 				showToast({ variant: "error", message: t("messageList.actionFailed") });
 			});
 		};
-		if (inputHasDraft() && !pending) {
+		if (inputHasDraft(store) && !pending) {
 			setConfirmDialog({
 				title: t("messageList.edit.overwriteDraftTitle"),
 				message: t("messageList.edit.overwriteDraftBody"),
@@ -246,7 +246,7 @@ export function useUserMessageEditAction({
 			return;
 		}
 		start();
-	}, [fill, pending, setConfirmDialog, t]);
+	}, [fill, pending, setConfirmDialog, t, store]);
 
 	return { available, mode, onEdit, pending };
 }
@@ -263,6 +263,7 @@ export function useUserMessageHistoryActions({
 	readonly forkEnabled: boolean;
 }) {
 	const { t } = useTranslation("chat");
+	const store = useStore();
 	const runInterruptible = useInterruptibleUserMessageAction({ isStreaming, onAbortEdit });
 	const branch = message.branch;
 	const canSwitch = Boolean(branch && branch.siblings.length > 1 && message.entryId);
@@ -271,19 +272,18 @@ export function useUserMessageHistoryActions({
 			if (!branch || !message.entryId) return;
 			const targetId = branch.siblings[branch.index + direction];
 			if (!targetId || targetId === message.entryId) return;
-			getDefaultStore().set(pendingMessageEditAtom, null);
+			store.set(pendingMessageEditAtom, null);
 			runInterruptible("switch", async (session) => {
 				await window.vetta.session.switchBranch(session.runtimeId, targetId);
-				await reloadChatHistory(session.runtimeId);
+				await reloadChatHistory(session.runtimeId, store);
 			});
 		},
-		[branch, message.entryId, runInterruptible],
+		[branch, message.entryId, runInterruptible, store],
 	);
 	const onFork = useCallback(() => {
 		const entryId = message.entryId;
 		if (!entryId) return;
 		runInterruptible("fork", async (session) => {
-			const store = getDefaultStore();
 			if (store.get(activeSessionAtom)?.runtimeId === session.runtimeId) {
 				store.set(pendingMessageEditAtom, null);
 			}
@@ -301,7 +301,7 @@ export function useUserMessageHistoryActions({
 				showToast({ variant: "error", message: t("messageList.forkOpenFailed") });
 			}
 		});
-	}, [message.entryId, runInterruptible, t]);
+	}, [message.entryId, runInterruptible, t, store]);
 
 	return {
 		branchIndex: branch?.index ?? 0,
@@ -326,6 +326,7 @@ export function useUserMessageDeleteAction({
 	readonly enabled: boolean;
 }) {
 	const { t } = useTranslation("chat");
+	const store = useStore();
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	const available = enabled && Boolean(message.entryId);
 	const perform = useCallback(
@@ -335,27 +336,26 @@ export function useUserMessageDeleteAction({
 			const session = await target;
 			if (!session) return;
 			if (isStreaming) {
-				if (getDefaultStore().get(activeSessionAtom)?.runtimeId === session.runtimeId) onAbortEdit?.();
-				await abortAndWait(session.runtimeId);
+				if (store.get(activeSessionAtom)?.runtimeId === session.runtimeId) onAbortEdit?.();
+				await abortAndWait(session.runtimeId, store);
 			}
 			await window.vetta.session.deleteMessage(session.runtimeId, entryId);
 			if (suppressForOneMinute) {
 				deleteConfirmationSuppressedUntil = Date.now() + DELETE_CONFIRMATION_SUPPRESSION_MS;
 			}
-			const store = getDefaultStore();
 			if (
 				store.get(pendingMessageEditAtom)?.entryId === entryId &&
 				store.get(activeSessionAtom)?.runtimeId === session.runtimeId
 			) {
 				store.set(pendingMessageEditAtom, null);
 			}
-			await reloadChatHistory(session.runtimeId);
+			await reloadChatHistory(session.runtimeId, store);
 		},
-		[isStreaming, message.entryId, onAbortEdit],
+		[isStreaming, message.entryId, onAbortEdit, store],
 	);
 	const onDelete = useCallback(() => {
 		if (!available) return;
-		const target = getSessionRuntimeWhenReady();
+		const target = getSessionRuntimeWhenReady(store);
 		const run = (suppress: boolean): void => {
 			void perform(suppress, target).catch((error) => {
 				console.error("[UserMessage] delete failed:", error);
@@ -375,7 +375,7 @@ export function useUserMessageDeleteAction({
 			variant: "danger",
 			onConfirm: run,
 		});
-	}, [available, isStreaming, perform, setConfirmDialog, t]);
+	}, [available, isStreaming, perform, setConfirmDialog, store, t]);
 
 	return { available, onDelete };
 }

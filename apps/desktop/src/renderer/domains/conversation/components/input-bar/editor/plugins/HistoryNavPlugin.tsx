@@ -39,7 +39,7 @@ export function HistoryNavPlugin(): null {
 			if (indexRef.current === -1) return;
 			const text = editorState.read(() => segmentsToText($readSegments()));
 			const key = store.get(activeInputDraftKeyAtom);
-			const history = getSessionInputHistory(key);
+			const history = getSessionInputHistory(key, store);
 			const expected = history[indexRef.current];
 			if (expected !== undefined && text === expected) return;
 			indexRef.current = -1;
@@ -97,7 +97,7 @@ export function HistoryNavPlugin(): null {
 		const onUp = (event: KeyboardEvent | null): boolean => {
 			if (event?.isComposing) return false;
 			const key = store.get(activeInputDraftKeyAtom);
-			const history = getSessionInputHistory(key);
+			const history = getSessionInputHistory(key, store);
 			if (history.length === 0) return false;
 
 			const browsing = indexRef.current >= 0;
@@ -123,7 +123,7 @@ export function HistoryNavPlugin(): null {
 			if (indexRef.current < 0) return false;
 
 			const key = store.get(activeInputDraftKeyAtom);
-			const history = getSessionInputHistory(key);
+			const history = getSessionInputHistory(key, store);
 
 			if (indexRef.current < history.length - 1) {
 				indexRef.current += 1;
