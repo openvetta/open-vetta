@@ -507,7 +507,15 @@
 		"expand": "展开对话",
 		"collapse": "收起对话",
 		"minimize": "收成按钮",
-		"restore": "显示输入框"
+		"restore": "显示输入框",
+		"waiting": "等你处理",
+		"question": "有问题等你回答",
+		"planReview": "计划等你确认",
+		"mcpRequest": "有信息等你填写",
+		"permission": "等你授权",
+		"compacting": "正在压缩上下文",
+		"retrying": "正在重试",
+		"failed": "上次回复出错"
 	},
 	"chatView": {
 		"defaultSessionTitle": "Vetta 会话",

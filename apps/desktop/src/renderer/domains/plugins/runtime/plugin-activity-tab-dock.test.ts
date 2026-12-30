@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import type { InstalledPlugin } from "@preload/api";
-import type { PluginPermission } from "@vetta-org/plugin-sdk";
+import type { PluginActivityTabContribution, PluginPermission } from "@vetta-org/plugin-sdk";
 import { expect, it, vi } from "vitest";
 import { PluginLocalContributions } from "./plugin-local-contributions";
 import { createPluginUiApi } from "./plugin-ui-context";
 
-it("only floats the conversation over tabs that asked for it", () => {
+function setup() {
 	vi.spyOn(console, "debug").mockImplementation(() => undefined);
 	const permissions: PluginPermission[] = ["ui.slot.activity-tab"];
 	const contributions = new PluginLocalContributions();
@@ -17,10 +17,33 @@ it("only floats the conversation over tabs that asked for it", () => {
 		agentContributions: { handlers: [] } as never,
 		capabilitySessionId: "session-1",
 	});
-	ui.registerActivityTab({ id: "canvas", label: "Canvas", component: () => null, conversationDock: true });
-	ui.registerActivityTab({ id: "history", label: "History", component: () => null });
+	const register = (id: string, conversationDock?: PluginActivityTabContribution["conversationDock"]) =>
+		ui.registerActivityTab({ id, label: id, component: () => null, conversationDock });
+	return { contributions, register };
+}
+
+it("only floats the conversation over tabs that asked for it, the way they asked", () => {
+	const { contributions, register } = setup();
+	register("canvas", true);
+	register("board", { align: "right", inset: { right: 60 } });
+	register("history");
+	register("files", false);
 	expect(contributions.activityTabs.map((tab) => [tab.id, tab.conversationDock])).toEqual([
-		["canvas", true],
-		["history", false],
+		["canvas", {}],
+		["board", { align: "right", inset: { right: 60 } }],
+		["history", undefined],
+		["files", undefined],
 	]);
+});
+
+it.each([
+	["width", { width: 100 }],
+	["height", { height: 2 }],
+	["inset.right", { inset: { right: -1 } }],
+	["align", { align: "top" as never }],
+	["bubble.foreground", { bubble: { background: "red" } as never }],
+])("rejects an invalid %s at registration", (field, options) => {
+	const { contributions, register } = setup();
+	expect(() => register("canvas", options)).toThrow(`conversationDock.${field}`);
+	expect(contributions.activityTabs).toEqual([]);
 });

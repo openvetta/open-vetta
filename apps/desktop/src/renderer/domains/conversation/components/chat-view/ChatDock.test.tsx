@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { activeSessionAtom, chatMessagesAtom, pendingSessionSendAtom, pluginActivityTabsAtom } from "@shared/store/atoms";
+import {
+	activeSessionAtom,
+	chatMessagesAtom,
+	pendingQuestionsAtom,
+	pendingSessionSendAtom,
+	pluginActivityTabsAtom,
+	retryProgressAtom,
+} from "@shared/store/atoms";
 import type { ActiveSession, ChatConversationItem, RegisteredActivityTab } from "@shared/store/atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import {
@@ -27,7 +34,7 @@ function setup() {
 	store.set(
 		pluginActivityTabsAtom,
 		["canvas", "board"].map(
-			(tabId) => ({ pluginId: "design", tabId, conversationDock: true }) as unknown as RegisteredActivityTab,
+			(tabId) => ({ pluginId: "design", tabId, conversationDock: tabId === "board" ? { defaultMode: "expanded" } : {} }) as unknown as RegisteredActivityTab,
 		),
 	);
 	store.set(standaloneActivityHostAtom, {
@@ -137,5 +144,40 @@ describe("ChatDock", () => {
 		expect(screen.getByTitle("chatDock.expand").textContent).toBe("Tighten button spacing");
 		reply([{ ...tool, status: "success" }, { type: "text", text: "Done" }]);
 		expect(screen.getByTitle("chatDock.expand").textContent).toBe("chatDock.replying");
+	});
+
+	it("puts what the user has to deal with ahead of what the agent is doing", () => {
+		const { store, show } = setup();
+		show(CANVAS);
+		const capsule = () => screen.getByTitle("chatDock.expand").textContent;
+		act(() => store.set(pendingSessionSendAtom, { messageId: "m", interactionId: "i" }));
+		act(() => store.set(retryProgressAtom, { attempt: 2, maxAttempts: 5, errorMessage: "overloaded" }));
+		expect(capsule()).toBe("chatDock.retrying 2/5");
+		// 子代理的请求不在这个 runtimeId 下，只知道会话在等人。
+		act(() => store.set(pendingInteractionPathsAtom, new Map([["/s/a.jsonl", 1]])));
+		expect(capsule()).toBe("chatDock.waiting");
+		act(() => store.set(pendingQuestionsAtom, { r1: {} } as never));
+		expect(capsule()).toBe("chatDock.question");
+	});
+
+	it("tells when the last reply failed", () => {
+		const { store, show } = setup();
+		show(CANVAS);
+		act(() =>
+			store.set(chatMessagesAtom, [
+				{ kind: "agent", id: "a1", blocks: [{ type: "error", id: "e", text: "boom" }] } as unknown as ChatConversationItem,
+			]),
+		);
+		expect(screen.getByTitle("chatDock.expand").textContent).toBe("chatDock.failed");
+	});
+
+	it("opens the way the panel declared until the user chooses otherwise", async () => {
+		const { show, user } = setup();
+		show(BOARD);
+		expect(feedInert()).toBe(false);
+		await user.click(screen.getByTitle("chatDock.collapse"));
+		show(CANVAS);
+		show(BOARD);
+		expect(feedInert()).toBe(true);
 	});
 });

@@ -7,7 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.32]
 
 - `useActivityTab()` 新增 `layout`，需要 Plugin API `^2.26.0`：活动面板标签卡可以知道自己此刻是停靠在对话右侧（`docked`）、在独立模式里占满页面（`standalone`），还是被拖成了浮窗（`floating`），切换时组件原地重渲染、状态保留。桌面端新增独立模式后，同一个面板既可能是右侧窄栏也可能是整页，此前插件只能靠量宽度去猜。旧宿主上这个字段是 `undefined`，按 `docked` 处理即可。
-- `ctx.ui.registerActivityTab` 新增 `conversationDock`，需要 Plugin API `^2.26.0`：声明 `true` 的标签卡在独立模式里占满页面时，宿主把当前会话的输入框浮在它底部，用户边看边和 agent 对话，不用切回「对话」标签。输入框、消息流、提问与审批都是宿主那一份，插件不用自己写。缺省不显示，旧宿主忽略。
+- `ctx.ui.registerActivityTab` 新增 `conversationDock`，需要 Plugin API `^2.26.0`：声明 `true` 的标签卡在独立模式里占满页面时，宿主把当前会话的输入框浮在它底部，用户边看边和 agent 对话，不用切回「对话」标签。输入框、消息流、提问与审批都是宿主那一份，插件不用自己写。缺省不显示，旧宿主忽略。传对象可以调整位置、宽高、给自己工具条留的边距、默认展开还是收起、圆角、底色和气泡颜色。
 
 ## [0.3.31] — 2026-12-30
 

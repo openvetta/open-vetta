@@ -104,6 +104,7 @@ export type {
 	PluginFilePreviewProps,
 	PluginFilePreviewContribution,
 	PluginActivityTabContribution,
+	PluginConversationDockOptions,
 	PluginActivityTabMeta,
 	PluginActivityTabMetaResult,
 	PluginActivityTabScope,

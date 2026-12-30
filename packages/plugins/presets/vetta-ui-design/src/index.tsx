@@ -190,7 +190,8 @@ export default definePlugin({
 			// 也不会带到待办这类普通卡上（所以不能在挂载时调 setActivityPanelWidth 强行拉满）。
 			defaultWidth: "max",
 			// 独立模式里画布占满页面，输入框浮在底部：边看边让 agent 改，不用切回对话。
-			conversationDock: true,
+			// 右侧留给竖排的画布工具栏。
+			conversationDock: { inset: { right: 60 } },
 		});
 		// 会话顶栏的「打开画布」：cwd 里有 .vetd 才出现，一份直接开、多份列出来选。
 		// 声明 `pin: "prefer"`：有设计稿的会话里，进画布是最主要的动作，藏在收纳托盘

@@ -7,7 +7,7 @@ import { standaloneActivityActiveAtom } from "./standalone-activity-atoms";
 
 /**
  * 独立模式下会话被别的标签盖住时，浮在标签内容上的对话：
- * `composer` 只有输入框，`expanded` 连同消息流，`minimized` 收成一个小按钮。
+ * `composer` 只有输入框，`expanded` 连同消息流铺成一整块，`minimized` 收成一个小按钮。
  */
 export type ChatDockMode = "composer" | "expanded" | "minimized";
 
@@ -19,15 +19,16 @@ const chatDockModeByTabAtom = atomWithStorage<Readonly<Record<string, ChatDockMo
 	{ getOnInit: true },
 );
 
-/** 前台标签卡要不要浮着对话：由面板注册时声明（`conversationDock`），没声明的不打扰。 */
+/** 前台标签卡及它声明的对话样子；没声明（`conversationDock`）的不打扰，为 null。 */
 const dockTabAtom = atom((get) => {
 	const active = get(standaloneActivityActiveAtom);
 	if (active === null) return null;
-	const wanted = get(pluginActivityTabsAtom).some(
-		(tab) => tab.conversationDock === true && `plugin:${tab.pluginId}:${tab.tabId}` === active,
-	);
-	return wanted ? active : null;
+	const tab = get(pluginActivityTabsAtom).find((item) => `plugin:${item.pluginId}:${item.tabId}` === active);
+	return tab?.conversationDock ? { key: active, options: tab.conversationDock } : null;
 });
+
+/** 当前标签为对话声明的位置与外观。 */
+export const chatDockOptionsAtom = atom((get) => get(dockTabAtom)?.options ?? null);
 
 /** 会话有提问、审批在等用户。 */
 const awaitingUserAtom = atom((get) => {
@@ -40,12 +41,12 @@ export const chatDockModeAtom = atom(
 	(get): ChatDockMode | null => {
 		const tab = get(dockTabAtom);
 		if (tab === null) return null;
-		const mode = get(chatDockModeByTabAtom)[tab] ?? "composer";
+		const mode = get(chatDockModeByTabAtom)[tab.key] ?? tab.options.defaultMode ?? "composer";
 		// 提问和审批的面板长在输入框上，收起时也要露出来，否则 agent 会一直卡着没人知道。
 		return mode === "minimized" && get(awaitingUserAtom) ? "composer" : mode;
 	},
 	(get, set, mode: ChatDockMode) => {
 		const tab = get(dockTabAtom);
-		if (tab !== null) set(chatDockModeByTabAtom, { ...get(chatDockModeByTabAtom), [tab]: mode });
+		if (tab !== null) set(chatDockModeByTabAtom, { ...get(chatDockModeByTabAtom), [tab.key]: mode });
 	},
 );

@@ -508,7 +508,15 @@
 		"expand": "Show conversation",
 		"collapse": "Hide conversation",
 		"minimize": "Minimize",
-		"restore": "Show input"
+		"restore": "Show input",
+		"waiting": "Waiting for you",
+		"question": "Has a question for you",
+		"planReview": "Plan ready for review",
+		"mcpRequest": "Needs some details from you",
+		"permission": "Needs your permission",
+		"compacting": "Compacting context",
+		"retrying": "Retrying",
+		"failed": "Last reply failed"
 	},
 	"chatView": {
 		"defaultSessionTitle": "Vetta Session",
