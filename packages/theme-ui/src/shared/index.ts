@@ -44,7 +44,7 @@ export type { SegmentedControlItem, SegmentedControlProps } from "./SegmentedCon
 export { SegmentedControl } from "./SegmentedControl";
 export { MenuDropLine } from "./SortableMenuItems";
 export type { SponsorView } from "./SponsorViews";
-export { SponsorCornerCardView, SponsorLineView } from "./SponsorViews";
+export { SponsorLineView } from "./SponsorViews";
 export type { StageChoiceCardProps } from "./StageChoiceCard";
 export { StageChoiceCard } from "./StageChoiceCard";
 export type { StageDialogContentProps, StageToolbarAction } from "./StageDialogContent";

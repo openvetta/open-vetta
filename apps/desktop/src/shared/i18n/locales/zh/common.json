@@ -1243,8 +1243,7 @@
 	},
 	"sponsor": {
 		"badge": "赞助",
-		"learnMore": "了解详情",
-		"close": "关闭"
+		"learnMore": "了解详情"
 	},
 	"launchTips": {
 		"ariaLabel": "新版本启动提示",

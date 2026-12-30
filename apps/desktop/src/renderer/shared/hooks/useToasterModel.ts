@@ -16,9 +16,13 @@ export function useToasterModel(): ToasterViewProps {
 				toast?.action?.onClick();
 				dismissToast(id);
 			},
-			onDismiss: dismissToast,
+			onDismiss: (id: string) => {
+				toasts.find((item) => item.id === id)?.onClose?.();
+				dismissToast(id);
+			},
 			toasts: toasts.map((toast) => ({
 				actionLabel: toast.action?.label,
+				icon: toast.icon,
 				id: toast.id,
 				message: toast.message,
 				title: toast.title,

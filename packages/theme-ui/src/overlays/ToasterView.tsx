@@ -16,6 +16,8 @@ export type ToasterLook = "glass" | "flat";
 
 export interface ToasterItemView {
 	readonly actionLabel?: string;
+	/** 图片地址，代替状态图标。 */
+	readonly icon?: string;
 	readonly id: string;
 	readonly message: string;
 	readonly title?: string;
@@ -67,7 +69,11 @@ export function ToasterView({ closeTitle, onAction, onDismiss, toasts, look = "g
 						transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
 						className={cn(SURFACE_CLASS, LOOK_CLASS[look])}
 					>
-						<span className={cn(STATUS_ICON[toast.variant], "mt-0.5 h-4 w-4 shrink-0")} />
+						{toast.icon ? (
+							<img src={toast.icon} alt="" draggable={false} className="mt-0.5 h-4 w-auto shrink-0 select-none" />
+						) : (
+							<span className={cn(STATUS_ICON[toast.variant], "mt-0.5 h-4 w-4 shrink-0")} />
+						)}
 						{/* 界面文字默认不可选；报错原文常要复制去查，这里放开。按钮在 styles.css 里另设不可选。 */}
 						<div data-slot="toast-content" className="min-w-0 flex-1 select-text">
 							{toast.title && (

@@ -12,6 +12,8 @@ export interface ToastItem {
 	/** 见 {@link ShowToastInput.key}。 */
 	key?: string;
 	variant: ToastVariant;
+	/** 见 {@link ShowToastInput.icon}。 */
+	icon?: string;
 	/** Optional bold title rendered above the message. */
 	title?: string;
 	message: string;
@@ -19,6 +21,8 @@ export interface ToastItem {
 	durationMs: number;
 	/** Optional single action button (e.g. "前往设置"). */
 	action?: ToastAction;
+	/** 见 {@link ShowToastInput.onClose}。 */
+	onClose?: () => void;
 }
 
 /** Live toast stack, newest last. Rendered by the global {@link Toaster}. */
@@ -28,10 +32,14 @@ export interface ShowToastInput {
 	/** 同 key 的提示还在屏幕上时原地更新，不再叠一条；用于会反复触发的同一个问题。 */
 	key?: string;
 	variant?: ToastVariant;
+	/** 图片地址，代替状态图标；用于有自己标志的来源。 */
+	icon?: string;
 	title?: string;
 	message: string;
 	durationMs?: number;
 	action?: ToastAction;
+	/** 用户点关闭按钮时调用；到时间或由代码收起时不调用。 */
+	onClose?: () => void;
 }
 
 const DEFAULT_DURATION_MS = 4000;
@@ -52,10 +60,12 @@ export function showToast(input: ShowToastInput): string {
 		id,
 		key: input.key,
 		variant: input.variant ?? "info",
+		icon: input.icon,
 		title: input.title,
 		message: input.message,
 		durationMs,
 		action: input.action,
+		onClose: input.onClose,
 	};
 	store.set(toastsAtom, (prev) => (shown ? prev.map((toast) => (toast.id === id ? item : toast)) : [...prev, item]));
 	if (durationMs > 0) {

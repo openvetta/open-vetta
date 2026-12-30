@@ -1243,8 +1243,7 @@
 	},
 	"sponsor": {
 		"badge": "Sponsored",
-		"learnMore": "Learn more",
-		"close": "Close"
+		"learnMore": "Learn more"
 	},
 	"launchTips": {
 		"ariaLabel": "What's new in this update",
