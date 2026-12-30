@@ -98,6 +98,15 @@ describe("MCP tool call through the Coding Agent projection", () => {
 		]);
 	});
 
+	it("sends false, 0 and an empty string of optional parameters to the server", async () => {
+		const { tool, calls } = projectedMcpTool(UPDATE_MEMORY);
+		const args = { uri: "memory://a", old_string: "draft", new_string: "", priority: 0, options: { dryRun: false } };
+
+		await callAsModel(tool, args);
+
+		expect(calls).toEqual([{ name: "update_memory", args }]);
+	});
+
 	it("rejects an empty title locally with the server's own constraint instead of calling the server", async () => {
 		const { tool, calls } = projectedMcpTool(WRITE_NOTE);
 
