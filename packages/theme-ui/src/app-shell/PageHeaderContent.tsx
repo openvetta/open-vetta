@@ -78,7 +78,7 @@ export function PageHeaderContent({
 					)
 					: null}
 				</AnimatePresence>
-				<HeaderCrowdingProvider crowded={crowding.crowded}>{model.leftSlot}</HeaderCrowdingProvider>
+				<HeaderCrowdingProvider crowded={crowding.leftCrowded}>{model.leftSlot}</HeaderCrowdingProvider>
 				{!model.titleHidden && (
 					<ThemePageHeaderTitle
 						title={model.title}

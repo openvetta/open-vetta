@@ -21,9 +21,18 @@ export const HEADER_CROWD_ENTER_GAP = 12;
  */
 export const HEADER_CROWD_EXIT_GAP = 28;
 
+/**
+ * 左侧是标签（独立模式）时，标签与右侧按钮之间至少留出的空余，约一个标签宽。
+ * 标签比右上角的按钮要紧：不等到快碰上，空间一紧张就先把右侧收起，加标签、拖标签都有余地。
+ */
+export const HEADER_TABS_RESERVE = 80;
+
 const HeaderCrowdingContext = createContext(false);
 
-/** 页头测到左右按钮组挤在一起。不在页头里时（测试、自定义主题）为 false。 */
+/**
+ * 右侧：页头放不下整排按钮，该收进「更多」。左侧：右侧收起后仍放不下，该收起次要文字。
+ * 不在页头里时（测试、自定义主题）为 false。
+ */
 export function useHeaderCrowded(): boolean {
 	return useContext(HeaderCrowdingContext);
 }
@@ -99,13 +108,17 @@ export function leftHeaderChromeWidth(left: HTMLElement): number {
  * 测量放在布局提交后，挤窄的状态在绘制前就定下来，不会闪一帧重叠。
  */
 export function useHeaderCrowding(): {
+	/** 右侧该收进「更多」。 */
 	readonly crowded: boolean;
+	/** 右侧收起后，左侧的标签还是放不下。 */
+	readonly leftCrowded: boolean;
 	readonly leftRef: RefObject<HTMLDivElement | null>;
 	readonly rightRef: RefObject<HTMLDivElement | null>;
 } {
 	const leftRef = useRef<HTMLDivElement>(null);
 	const rightRef = useRef<HTMLDivElement>(null);
 	const [crowded, setCrowded] = useState(false);
+	const [leftCrowded, setLeftCrowded] = useState(false);
 	const crowdedRef = useRef(false);
 	const expandedRightWidth = useRef(0);
 
@@ -119,14 +132,23 @@ export function useHeaderCrowding(): {
 			const rightEl = rightRef.current;
 			const container = leftEl?.parentElement;
 			if (!leftEl || !rightEl || !container) return;
+			const leftChromeWidth = leftHeaderChromeWidth(leftEl);
+			const hasTabs = Array.from(leftEl.children).some((node) => node.hasAttribute("data-header-demand"));
+			const rightCollapsed = crowdedRef.current;
 			const next = nextHeaderCrowded({
 				crowded: crowdedRef.current,
 				containerWidth: container.clientWidth,
-				leftChromeWidth: leftHeaderChromeWidth(leftEl),
+				leftChromeWidth: leftChromeWidth + (hasTabs ? HEADER_TABS_RESERVE : 0),
 				currentRightWidth: rightEl.offsetWidth,
 				expandedRightWidth: expandedRightWidth.current,
 			});
 			expandedRightWidth.current = next.expandedRightWidth;
+			// 右侧刚要收起时量到的还是展开的宽度，等它收完（尺寸变化会再量一次）再判断左侧。
+			setLeftCrowded((current) => {
+				if (!hasTabs || !rightCollapsed || !next.crowded) return false;
+				const gap = current ? HEADER_CROWD_EXIT_GAP : HEADER_CROWD_ENTER_GAP;
+				return leftChromeWidth + rightEl.offsetWidth + gap > container.clientWidth;
+			});
 			if (next.crowded === crowdedRef.current) return;
 			crowdedRef.current = next.crowded;
 			setCrowded(next.crowded);
@@ -146,11 +168,15 @@ export function useHeaderCrowding(): {
 		observer.observe(left);
 		observer.observe(right);
 		if (left.parentElement) observer.observe(left.parentElement);
+		// 左侧占满时，内容换了（分栏切到独立模式、加了标签）尺寸也不变，ResizeObserver 不会回调，要另外盯内容。
+		const content = new MutationObserver(schedule);
+		content.observe(left, { attributeFilter: ["data-header-demand"], childList: true, subtree: true });
 		return () => {
 			observer.disconnect();
+			content.disconnect();
 			if (frameId !== null) cancelAnimationFrame(frameId);
 		};
 	}, []);
 
-	return { crowded, leftRef, rightRef };
+	return { crowded, leftCrowded, leftRef, rightRef };
 }
