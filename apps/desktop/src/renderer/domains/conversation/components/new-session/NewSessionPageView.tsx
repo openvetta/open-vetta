@@ -2,6 +2,7 @@ import { ActivityPanel } from "@domains/activity-panel/components/ActivityPanel"
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@shared/lib/utils";
+import { SponsorWelcomeToast } from "@shared/sponsors/SponsorWelcomeToast";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
 import { NewSessionPageLayoutView } from "@vetta-org/theme-ui/chat/NewSessionPageLayoutView";
@@ -142,6 +143,8 @@ export function NewSessionPageView({
 							)}
 						>
 							{children}
+							{/* 走全局提示，不占页面版面；放在这里是为了只在新会话页出现。 */}
+							<SponsorWelcomeToast />
 						</div>
 					)}
 					hero={

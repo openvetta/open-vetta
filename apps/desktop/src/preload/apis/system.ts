@@ -33,6 +33,7 @@ export function createSystemApi(
 	| "shell"
 	| "clipboard"
 	| "window"
+	| "sponsors"
 	| "updater"
 	| "tray"
 	| "debug"
@@ -293,6 +294,10 @@ export function createSystemApi(
 			toggleAlwaysOnTop: () => ipc.invoke("vetta:window:toggle-always-on-top"),
 			isAlwaysOnTop: () => ipc.invoke("vetta:window:is-always-on-top"),
 			captureRegion: (rect, defaultFileName) => ipc.invoke("vetta:window:capture-region", rect, defaultFileName),
+		},
+		sponsors: {
+			list: () => ipc.invoke("vetta:sponsors:list"),
+			onChanged: (handler) => onIpcVoidEvent(ipc, "vetta:sponsors:changed", handler),
 		},
 		updater: {
 			check: () => ipc.invoke("vetta:updater:check"),

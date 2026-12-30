@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarketplaceSource } from "../../../preload/api-types/abilities";
-import { MarketplaceSourceStore } from "./marketplace-source-store";
+import { isOfficialDistribution, MarketplaceSourceStore } from "./marketplace-source-store";
 import {
 	COMMUNITY_MARKETPLACE_SOURCE_ID,
 	OFFICIAL_MARKETPLACE_REF,
@@ -363,5 +363,17 @@ describe("MarketplaceSourceStore", () => {
 		expect(store.list()).toMatchObject([{ id: "official", enabled: true }]);
 		store.update("official", { autoUpdate: false });
 		expect(JSON.parse(await readFile(filePath, "utf-8"))).toMatchObject({ sources: [{ enabled: true }] });
+	});
+
+	it.each([
+		[undefined, true],
+		["", true],
+		["https://github.com/openvetta/vetta-official-marketplace", true],
+		["openvetta/vetta-official-marketplace", true],
+		["example/community-market", false],
+		["not a repository", false],
+	])("treats a build configured with %s as official: %s", (repository, official) => {
+		vi.stubEnv("VETTA_OPEN_MARKETPLACE_REPOSITORY", repository);
+		expect(isOfficialDistribution()).toBe(official);
 	});
 });

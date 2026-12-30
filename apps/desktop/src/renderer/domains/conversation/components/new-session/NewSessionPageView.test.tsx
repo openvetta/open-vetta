@@ -46,6 +46,7 @@ vi.mock("@vetta-org/theme-ui/chat/NewSessionPageLayoutView", () => ({
 vi.mock("@domains/activity-panel/components/ActivityPanel", () => ({ ActivityPanel: () => null }));
 vi.mock("@shared/workspace/active-session-runtime", () => ({ useActiveSessionRuntimeIds: () => [] }));
 vi.mock("@shared/workspace/activity-workspace", () => ({ createActivityWorkspace: () => ({}) }));
+vi.mock("@shared/sponsors/SponsorWelcomeToast", () => ({ SponsorWelcomeToast: () => null }));
 vi.mock("./NewSessionBackground", () => ({ NewSessionBackground: () => null }));
 vi.mock("./NewSessionHero", () => ({ NewSessionHero: () => null }));
 vi.mock("./NewSessionContextBlock", () => ({ NewSessionContextBlock: () => null }));

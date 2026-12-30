@@ -15,11 +15,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { releaseNoteImagePreviewItem, useUpdateRestartDialogModel } from "./useUpdateRestartDialogModel";
 
 vi.mock("react-i18next", () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+	useTranslation: () => ({ t: (key: string) => key, i18n: { language: "zh" } }),
 }));
 const useShortcutScope = vi.hoisted(() => vi.fn());
 vi.mock("@shared/shortcuts", () => ({ useShortcutScope }));
 
+const sponsors = {
+	list: vi.fn(async () => [
+		{
+			id: "acme",
+			name: "Acme",
+			tagline: { zh: "一句话", en: "One line" },
+			icon: "",
+			placements: { update: { url: "https://acme.test/?from=update" } },
+			configured: false,
+		},
+	]),
+	onChanged: () => () => {},
+};
 const updater = {
 	check: vi.fn(),
 	download: vi.fn(),
@@ -30,7 +43,7 @@ const updater = {
 beforeEach(() => {
 	vi.clearAllMocks();
 	updater.getCurrentReleaseNote.mockResolvedValue("## 新增\n\n- A");
-	Object.defineProperty(window, "vetta", { configurable: true, value: { updater } });
+	Object.defineProperty(window, "vetta", { configurable: true, value: { sponsors, updater } });
 });
 
 function setup() {
@@ -142,6 +155,18 @@ describe("useUpdateRestartDialogModel", () => {
 		expect(result.current.model.status).toEqual({ kind: "error", text: "boom" });
 		act(() => result.current.model.primary?.onClick());
 		expect(updater.check).toHaveBeenCalledTimes(1);
+	});
+
+	it("赞助位只出现在更新弹窗，不出现在版本介绍里", async () => {
+		const { result } = setup();
+		open(result, { phase: "available", currentVersion: "1.0.0", latestVersion: "1.1.0" });
+		await waitFor(() => expect(result.current.model.sponsors?.map((sponsor) => sponsor.id)).toEqual(["acme"]));
+		act(() => {
+			result.current.setUpdateOpen(false);
+			result.current.setNotesOpen(true);
+		});
+		await waitFor(() => expect(result.current.model.loading).toBe(false));
+		expect(result.current.model.sponsors).toBeUndefined();
 	});
 
 	it("版本介绍：读不到说明时显示占位，读取失败同样兜底", async () => {

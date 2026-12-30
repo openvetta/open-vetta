@@ -1241,6 +1241,10 @@
 		"label": "给 Vetta 点 Star",
 		"title": "去 GitHub 给 Vetta 点个 Star"
 	},
+	"sponsor": {
+		"badge": "赞助",
+		"learnMore": "了解详情"
+	},
 	"launchTips": {
 		"ariaLabel": "新版本启动提示",
 		"skip": "跳过",

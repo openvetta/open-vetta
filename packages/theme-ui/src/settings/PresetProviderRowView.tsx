@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Switch, cn } from "@vetta-org/ui";
 import { InputField } from "./SettingsFormFields";
 import { settingRowDividerClass } from "./SettingChrome";
+import { ProviderIntro, ProviderLink, RowToggle } from "./SponsoredProvidersSectionView";
 
 export interface PresetProviderRowModelView {
 	readonly displayName: string;
@@ -47,10 +48,16 @@ export interface PresetProviderRowViewLabels {
 	readonly managedNotConnected: string;
 	/** 外部管理的行右侧按钮,打开接入说明。 */
 	readonly managedGuide: string;
+	/** 弹窗里去服务商官网领取 Key 的链接。 */
+	readonly getApiKey: string;
 }
 
 export interface PresetProviderRowViewProps {
 	readonly row: PresetProviderRowModelView;
+	/** 启用前代替模型数显示的介绍，在名称下面独立成块、完整显示。 */
+	readonly description?: string;
+	/** 名称右边的快捷链接。 */
+	readonly link?: { readonly label: string; readonly onOpen: () => void };
 	readonly draftKey: string;
 	readonly saving: boolean;
 	readonly labels: PresetProviderRowViewLabels;
@@ -64,12 +71,16 @@ export interface PresetProviderRowViewProps {
 	readonly onCopyApiKey: () => void;
 	/** 外部管理的行(如 Magpie)打开接入说明;不传则不显示按钮。 */
 	readonly onOpenManagedGuide?: () => void;
+	/** 打开服务商官网；不传则不显示领取 Key 的链接。 */
+	readonly onOpenWebsite?: () => void;
 	readonly icon: ReactNode;
 	readonly modelsList?: ReactNode;
 }
 
 export function PresetProviderRowView({
 	row,
+	description,
+	link,
 	draftKey,
 	saving,
 	labels,
@@ -82,6 +93,7 @@ export function PresetProviderRowView({
 	onRefreshModels,
 	onCopyApiKey,
 	onOpenManagedGuide,
+	onOpenWebsite,
 	icon,
 	modelsList,
 }: PresetProviderRowViewProps): JSX.Element {
@@ -95,16 +107,19 @@ export function PresetProviderRowView({
 		if (draftKey.trim() && !saving) onAdopt();
 	};
 
+	const intro = managed || row.adopted ? undefined : description;
+
 	return (
 		<div className={cn("relative", settingRowDividerClass)}>
 			{/* 编辑一律走弹窗：窄屏下行内输入框会把左侧名称挤没。 */}
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
-				<button
-					type="button"
-					onClick={onToggleExpanded}
-					className="flex min-w-0 items-center gap-3 text-left"
-					title={row.isExpanded ? labels.collapseModels : labels.viewModels}
-				>
+				<div className="relative flex min-w-0 items-center gap-3">
+					<RowToggle
+						label={row.displayName}
+						expanded={row.isExpanded}
+						title={row.isExpanded ? labels.collapseModels : labels.viewModels}
+						onToggle={onToggleExpanded}
+					/>
 					<span
 						className={cn(
 							"icon-[mdi--chevron-right] h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150",
@@ -115,6 +130,7 @@ export function PresetProviderRowView({
 					<div className="min-w-0 flex-1">
 						<div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-foreground">
 							<span className="truncate">{row.displayName}</span>
+							{link && <ProviderLink label={link.label} onClick={link.onOpen} />}
 							{row.enabled && (
 								<span className="shrink-0 whitespace-nowrap rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-medium text-primary">
 									{labels.enabled}
@@ -126,18 +142,20 @@ export function PresetProviderRowView({
 								</span>
 							)}
 						</div>
-						<div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-							{managed && !row.adopted ? (
-								labels.managedNotConnected
-							) : (
-								<>
-									{labels.modelsCount(row.models.length)}
-									{managed ? ` · ${labels.managedConnected}` : ""}
-								</>
-							)}
-						</div>
+						{!intro && (
+							<div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+								{managed && !row.adopted ? (
+									labels.managedNotConnected
+								) : (
+									<>
+										{labels.modelsCount(row.models.length)}
+										{managed ? ` · ${labels.managedConnected}` : ""}
+									</>
+								)}
+							</div>
+						)}
 					</div>
-				</button>
+				</div>
 
 				<div className="flex h-8 items-center justify-end gap-1.5">
 					{managed && onOpenManagedGuide && (
@@ -202,6 +220,8 @@ export function PresetProviderRowView({
 				</div>
 			</div>
 
+			{intro && <ProviderIntro text={intro} />}
+
 			{/* 错误行独立展示,弹窗关着时也能看到校验失败原因。 */}
 			{row.modelsError && <div className="truncate px-4 pb-2.5 text-[11px] text-amber-400">{row.modelsError}</div>}
 
@@ -249,6 +269,16 @@ export function PresetProviderRowView({
 								</Button>
 							)}
 						</div>
+						{onOpenWebsite && (
+							<button
+								type="button"
+								onClick={onOpenWebsite}
+								className="inline-flex items-center gap-1 self-start rounded-sm text-[12px] text-primary outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring"
+							>
+								{labels.getApiKey}
+								<span className="icon-[mdi--open-in-new] h-3 w-3" />
+							</button>
+						)}
 					</div>
 					<DialogFooter>
 						<Button variant="ghost" size="sm" onClick={onToggleEditor} disabled={saving}>

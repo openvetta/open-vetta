@@ -4,6 +4,7 @@ import { cn, OVERLAY_BACKDROP_CLASS, PANEL_SHADOW_CLASS } from "@vetta-org/ui/ut
 import { ReleaseNoteMarkdown, type ReleaseNoteImageTarget } from "./ReleaseNoteMarkdown";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 import { GithubStarLink } from "../shared/GithubStarLink";
+import { SponsorGridView, type SponsorView } from "../shared/SponsorViews";
 
 /**
  * 更新对话框的底部状态条：检查中 / 下载进度 / 出错。
@@ -26,6 +27,10 @@ export interface UpdateRestartDialogEarlierNote {
 	readonly note: string;
 }
 
+export interface UpdateRestartDialogSponsor extends SponsorView {
+	readonly id: string;
+}
+
 export interface UpdateRestartDialogViewProps {
 	readonly bannerSrc: string;
 	/** 无正文时的占位文案（如「暂无版本介绍」）；有 releaseNote 时不显示。 */
@@ -45,6 +50,8 @@ export interface UpdateRestartDialogViewProps {
 	readonly status?: UpdateRestartDialogStatus;
 	/** 描述行右侧的「去 GitHub 点 Star」入口。 */
 	readonly githubStar?: UpdateRestartDialogAction;
+	/** 赞助展示位，标题区下面两列排开。 */
+	readonly sponsors?: readonly UpdateRestartDialogSponsor[];
 	readonly subtitle?: string;
 	readonly title: string;
 	readonly visible: boolean;
@@ -71,6 +78,7 @@ export function UpdateRestartDialogView({
 	overlayRef,
 	primary,
 	releaseNote,
+	sponsors,
 	status,
 	subtitle,
 	title,
@@ -143,6 +151,11 @@ export function UpdateRestartDialogView({
 										{subtitle && githubStar && " "}
 										{githubStar && <GithubStarLink label={githubStar.label} onClick={githubStar.onClick} />}
 									</p>
+								)}
+								{sponsors && sponsors.length > 0 && (
+									<div className="mt-4">
+										<SponsorGridView sponsors={sponsors} />
+									</div>
 								)}
 								{status && <StatusLine status={status} />}
 								{releaseNote && (

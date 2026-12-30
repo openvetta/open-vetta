@@ -30,6 +30,21 @@
   <a href="CONTRIBUTING.zh-CN.md">参与贡献</a>
 </p>
 
+<table>
+  <tr>
+    <td width="67%" valign="top">
+      <sub>赞助商</sub><br>
+      <a href="https://modelgo.ai/?utm_source=openvetta&amp;utm_medium=sponsorship&amp;utm_campaign=github&amp;utm_adgroup=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/modelgo-dark.svg"><img src="docs/assets/sponsors/modelgo-light.svg" alt="ModelGo" height="32"></picture></a><br><br>
+      ModelGo 是面向开发者、团队和企业的 AI 模型聚合平台。使用一个 API Key，即可调用 Claude、GPT、Gemini、DeepSeek 等模型，以及图片、语音和视频生成模型。平台兼容 OpenAI、Anthropic 和 Gemini 协议，支持逐笔查询调用费用、查看用量趋势和设置消费上限。<br><br>
+      🎁 注册即享 5 折 DeepSeek V4.1 Flash 1214 最新版，首充最高享 25 美元奖励！
+    </td>
+    <td width="33%" align="center" valign="middle">
+      <a href="https://www.openvetta.com/sponsor"><b>成为我们的赞助商</b></a><br><br>
+      支持开源，让 Vetta 用户看到你的产品。
+    </td>
+  </tr>
+</table>
+
 ---
 
 Open Vetta 把模型、项目文件、本机工具和可复用能力放进同一个桌面工作区。它适用于编码、文档、数据、研究、创意生产和可重复工作流，同时让工作继续发生在你选择的环境中。

@@ -131,6 +131,17 @@ function parseSource(value: unknown): MarketplaceSource | null {
 	}
 }
 
+/** 发行方没有换掉官方市场来源；显式配置成官方仓库也算（官方构建就是这样配的）。 */
+export function isOfficialDistribution(): boolean {
+	const configured = process.env.VETTA_OPEN_MARKETPLACE_REPOSITORY?.trim();
+	if (!configured) return true;
+	try {
+		return normalizeGitHubRepository(configured) === OFFICIAL_MARKETPLACE_REPOSITORY;
+	} catch {
+		return false;
+	}
+}
+
 function createDefaultSources(now: Date): MarketplaceSource[] {
 	const configuredRepository = process.env.VETTA_OPEN_MARKETPLACE_REPOSITORY?.trim();
 	// 发行方可用 fork 仓库替换官方源；未配置时始终注册 Vetta 官方源。
@@ -154,7 +165,7 @@ function createDefaultSources(now: Date): MarketplaceSource[] {
 			createdAt: timestamp,
 			updatedAt: timestamp,
 		},
-		...(normalizedRepository === OFFICIAL_MARKETPLACE_REPOSITORY
+		...(isOfficialDistribution()
 			? [
 					{
 						id: COMMUNITY_MARKETPLACE_SOURCE_ID,

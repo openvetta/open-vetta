@@ -4,6 +4,12 @@ All notable changes to `@vetta-org/plugin-vite` are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.7] — 2026-12-30
+
+### Added
+
+- `pack` includes the plugin's own `README.md`. The community listing shows it as the introduction; without it, every plugin of a repository that holds several was introduced by the repository's README.
+
 ## [0.2.6] — 2026-12-29
 
 ### Added

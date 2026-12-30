@@ -198,6 +198,7 @@ let ipcTeardown: IpcTeardown | undefined;
 let teardownSchedulerIpc: (() => void) | undefined;
 let teardownBatchTasksIpc: (() => void) | undefined;
 let stopPresetAutoSync: (() => void) | undefined;
+let stopSponsorRefresh: (() => void) | undefined;
 let stopWorktreeAutoCleanup: (() => void) | undefined;
 let stopWorkingCopyCleanup: (() => void) | undefined;
 let localRpcServer: DesktopLocalRpcServerHandle | undefined;
@@ -259,6 +260,8 @@ function attachMainWindowLifecycle(mainWindow: BrowserWindow): void {
 		stopWorktreeAutoCleanup = undefined;
 		stopWorkingCopyCleanup?.();
 		stopWorkingCopyCleanup = undefined;
+		stopSponsorRefresh?.();
+		stopSponsorRefresh = undefined;
 		if (stopPresetAutoSync) {
 			stopPresetAutoSync();
 			stopPresetAutoSync = undefined;
@@ -982,6 +985,11 @@ if (!gotSingleLock) {
 					});
 				}
 
+				// 赞助配置来自 vetta-community，后台更新，不影响首屏。
+				void import("./sponsors/sponsor-host.js").then(({ getSponsorService }) => {
+					stopSponsorRefresh ??= getSponsorService().start();
+				});
+
 				// 按「设置 → 存储」里的规则自动清理 Vetta 建的 worktree（#165）；首次在启动两分钟后。
 				void import("./worktrees/worktree-auto-cleanup-host.js").then(({ startDesktopWorktreeAutoCleanup }) => {
 					stopWorktreeAutoCleanup ??= startDesktopWorktreeAutoCleanup();
@@ -1104,6 +1112,8 @@ setQuitCleanup(async () => {
 	stopWorktreeAutoCleanup = undefined;
 	stopWorkingCopyCleanup?.();
 	stopWorkingCopyCleanup = undefined;
+	stopSponsorRefresh?.();
+	stopSponsorRefresh = undefined;
 	if (stopPresetAutoSync) {
 		stopPresetAutoSync();
 		stopPresetAutoSync = undefined;
