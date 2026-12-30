@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  * 会话页的两种布局：分栏（对话 + 右侧活动面板）与独立模式（没有右侧面板，
  * 对话和各张标签卡在顶栏里并列成标签，一次看一张）。
  *
- * 按**会话**记忆（面板其余状态按工作空间，同项目的会话共用）。只存内存，重启后回到分栏。
+ * 按**会话**记忆（面板其余状态按工作空间，同项目的会话共用），重启后保持原样。
  */
 export interface StandaloneActivityState {
 	readonly enabled: boolean;
@@ -18,8 +18,51 @@ export interface StandaloneActivityState {
 
 export const EMPTY_STANDALONE_ACTIVITY: StandaloneActivityState = { enabled: false, keys: [], active: null };
 
-/** 会话标识 → 布局状态。 */
-export const standaloneActivityByScopeAtom = atom<ReadonlyMap<string, StandaloneActivityState>>(new Map());
+const STORAGE_KEY = "vetta-standalone-activity";
+const SCHEMA_VERSION = 1;
+/** 只留最近改过布局的这么多个会话，避免记录随会话数一直涨。 */
+const MAX_STORED_SCOPES = 200;
+
+type StandaloneActivityByScope = ReadonlyMap<string, StandaloneActivityState>;
+
+export function parseStandaloneActivity(value: unknown): StandaloneActivityByScope {
+	const result = new Map<string, StandaloneActivityState>();
+	if (typeof value !== "object" || value === null) return result;
+	const { schemaVersion, scopes } = value as { schemaVersion?: unknown; scopes?: unknown };
+	if (schemaVersion !== SCHEMA_VERSION || !Array.isArray(scopes)) return result;
+	for (const entry of scopes) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const { scope, enabled, keys, active } = entry as Record<string, unknown>;
+		if (typeof scope !== "string" || typeof enabled !== "boolean" || !Array.isArray(keys)) continue;
+		const tabs = keys.filter((key): key is ActivityTabKey => typeof key === "string");
+		result.set(scope, { enabled, keys: tabs, active: tabs.find((key) => key === active) ?? null });
+	}
+	return result;
+}
+
+function loadStandaloneActivity(): StandaloneActivityByScope {
+	try {
+		return parseStandaloneActivity(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null"));
+	} catch {
+		return new Map();
+	}
+}
+
+const standaloneActivityStateAtom = atom<StandaloneActivityByScope>(loadStandaloneActivity());
+
+/** 会话标识 → 布局状态，最近改过的排在最后。 */
+export const standaloneActivityByScopeAtom = atom(
+	(get) => get(standaloneActivityStateAtom),
+	(_get, set, next: StandaloneActivityByScope) => {
+		set(standaloneActivityStateAtom, next);
+		const scopes = [...next].slice(-MAX_STORED_SCOPES).map(([scope, state]) => ({ scope, ...state }));
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, scopes }));
+		} catch {
+			// 配额不足时只保留内存里的布局。
+		}
+	},
+);
 
 /** 加一张标签（已有则不重复），`focus` 决定是否切过去。 */
 export function addStandaloneTab(
@@ -130,7 +173,10 @@ export const updateStandaloneActivityAtom = atom(
 		const map = get(standaloneActivityByScopeAtom);
 		const state = map.get(scope) ?? EMPTY_STANDALONE_ACTIVITY;
 		const next = update(state);
-		if (next !== state) set(standaloneActivityByScopeAtom, new Map(map).set(scope, next));
+		if (next === state) return;
+		const updated = new Map(map);
+		updated.delete(scope);
+		set(standaloneActivityByScopeAtom, updated.set(scope, next));
 	},
 );
 
