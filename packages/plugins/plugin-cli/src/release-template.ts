@@ -35,9 +35,9 @@ jobs:
           set -euo pipefail
           field() { node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]]' "$1" "$2"; }
           root="$PWD"
-          version="\${TAG##*v}"
           only=""
-          case "$TAG" in *-v*) only="\${TAG%-v*}" ;; esac
+          case "$TAG" in *-v[0-9]*) only="\${TAG%-v[0-9]*}" ;; esac
+          version="\${TAG#"\${only:+$only-}"v}"
 
           manifests=()
           while IFS= read -r manifest; do

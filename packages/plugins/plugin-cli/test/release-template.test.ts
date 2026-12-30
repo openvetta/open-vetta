@@ -70,6 +70,14 @@ describe("the release workflow", () => {
 		expect(release("v3", several).published).toEqual(["foo-1.2.0.vettapkg", "foo-view-0.3.0.vettapkg"]);
 	});
 
+	it("accepts a prerelease whose name contains a v", () => {
+		for (const version of ["1.2.0-dev.1", "1.2.0-preview.1"]) {
+			const only = { ".": { id: "foo", version } };
+			expect(release(`v${version}`, only)).toMatchObject({ status: 0, published: [`foo-${version}.vettapkg`] });
+			expect(release(`foo-v${version}`, only)).toMatchObject({ status: 0, published: [`foo-${version}.vettapkg`] });
+		}
+	});
+
 	it("stops before publishing when the tag and the plugin disagree", () => {
 		const wrongVersion = release("foo-v1.3.0", several);
 		expect(wrongVersion.status).toBe(1);
