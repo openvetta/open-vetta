@@ -265,6 +265,11 @@ export const closeStandaloneActivityTabAtom = atom(null, (_get, set, key: Activi
 	set(updateStandaloneActivityAtom, (state) => removeStandaloneTab(state, key));
 });
 
+/** 关掉全部面板标签，只留会话；仍在独立模式。 */
+export const closeAllStandaloneActivityTabsAtom = atom(null, (_get, set) => {
+	set(updateStandaloneActivityAtom, (state) => ({ ...state, keys: [], active: null }));
+});
+
 export const reorderStandaloneActivityTabsAtom = atom(null, (_get, set, keys: readonly ActivityTabKey[]) => {
 	set(updateStandaloneActivityAtom, (state) => reorderStandaloneTabs(state, keys));
 });

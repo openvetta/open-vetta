@@ -1,7 +1,6 @@
 import { OrphanRemoteProjectGuard } from "@domains/project/components/orphan-remote/OrphanRemoteProjectGuard";
 import { StandaloneTabs } from "@domains/activity-panel/components/StandaloneTabs";
 import {
-	exitStandaloneModeAtom,
 	pageHeaderImmersiveAtom,
 	pageHeaderLeftSlotAtom,
 	pageHeaderRightSlotAtom,
@@ -28,10 +27,9 @@ export function NewSessionPage(): JSX.Element {
 
 function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.Element {
 	const surface = useThemeSurface("chat.newSessionPage");
-	const { t } = useTranslation(["chat", "project"]);
+	const { t } = useTranslation("project");
 	const { contextLabel, standaloneMode, ...model } = useNewSessionPageModel();
 	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
-	const exitStandaloneMode = useSetAtom(exitStandaloneModeAtom);
 	const setHeaderRightSlot = useSetAtom(pageHeaderRightSlotAtom);
 	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
 
@@ -45,11 +43,7 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 				pinTitle={model.pinTitle}
 				pinned={model.pinned}
 				cwd={cwd}
-				standalone={
-					standaloneMode
-						? { title: t("chat:chatView.panelButton.exitStandalone"), onExit: exitStandaloneMode }
-						: null
-				}
+				standalone={standaloneMode}
 			/>
 		),
 		[
@@ -60,9 +54,7 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 			model.pinTitle,
 			model.pinned,
 			cwd,
-			exitStandaloneMode,
 			standaloneMode,
-			t,
 		],
 	);
 
@@ -77,7 +69,7 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 			<StandaloneTabs
 				sessionTitle={contextLabel}
 				sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />}
-				sessionLabel={t("project:standalone.newSession")}
+				sessionLabel={t("standalone.newSession")}
 			/>,
 		);
 		return () => setHeaderLeftSlot(null);

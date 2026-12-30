@@ -387,6 +387,9 @@
 		"close": "Close tab",
 		"session": "Chat",
 		"newSession": "New session",
+		"menu": "Standalone mode",
+		"exit": "Back to split view",
+		"closeAll": "Close all panel tabs",
 		"sessionRunning": "Session is running",
 		"sessionWaiting": "Session is waiting for you"
 	},

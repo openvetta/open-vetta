@@ -150,12 +150,22 @@ describe("ChatView header in standalone mode", () => {
 		expect(pressed("builtin:bottom-panel")).toBe("false");
 	});
 
-	it("replaces the panel button with one that exits to the split layout", async () => {
+	it("replaces the panel button with a menu that returns to the split layout", async () => {
 		const { store, user } = setup();
 		expect(screen.queryByRole("button", { name: "panel" })).toBeNull();
-		await user.click(screen.getByRole("button", { name: "chatView.panelButton.exitStandalone" }));
+		await user.click(screen.getByRole("button", { name: "standalone.menu" }));
+		expect(store.get(standaloneModeAtom)).toBe(true);
+		await user.click(await screen.findByRole("menuitem", { name: "standalone.exit" }));
 		expect(store.get(standaloneModeAtom)).toBe(false);
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
 		expect(screen.getByRole("button", { name: "panel" })).toBeTruthy();
+	});
+
+	it("closes every panel tab and stays in standalone mode", async () => {
+		const { store, user } = setup();
+		await user.click(screen.getByRole("button", { name: "standalone.menu" }));
+		await user.click(await screen.findByRole("menuitem", { name: "standalone.closeAll" }));
+		expect(screen.getAllByRole("tab")).toHaveLength(1);
+		expect(store.get(standaloneModeAtom)).toBe(true);
 	});
 });
