@@ -61,12 +61,10 @@
 	},
 	"community": {
 		"trust": {
-			"official": "Official",
 			"verified": "Verified",
 			"unreviewed": "Unreviewed"
 		},
 		"trustHint": {
-			"official": "Built and maintained by the Vetta team",
 			"verified": "Vetta knows this author, but has not reviewed every version",
 			"unreviewed": "Published by its author; Vetta has not reviewed it"
 		},

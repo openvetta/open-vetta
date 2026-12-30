@@ -40,7 +40,7 @@ Desktop 的市场来源 ref 配置为 gh-pages，无需另建注册服务或启�
 
 它的清单在 schema v3 之上多用两个字段，客户端只认这个来源给出的值：
 
-- 条目的 `trust`：`official` 或 `verified`，省略即未审核。只影响显示和排序。
+- 条目的 `trust`：`official` 或 `verified`，省略即未审核。只影响显示和排序：`official` 按 `category` 进入正常分类，其余进「社区」分组。
 - 顶层的 `blocked`：`{ slug, versions?, reason? }[]`，`versions` 省略表示所有版本，`reason` 是语言到文案的映射。
   从该来源安装的对应版本会被停用，且不能启用。
 

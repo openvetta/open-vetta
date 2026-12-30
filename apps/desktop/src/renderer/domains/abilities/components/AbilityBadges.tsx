@@ -18,7 +18,7 @@ export function AbilityTypeBadge({ item, className }: { item: AbilityItem; class
 	);
 }
 
-function CommunityTrustBadge({ trust }: { trust: CommunityTrust }): JSX.Element {
+function CommunityTrustBadge({ trust }: { trust: Exclude<CommunityTrust, "official"> }): JSX.Element {
 	const { t } = useTranslation("abilities");
 	return (
 		<span
@@ -47,7 +47,9 @@ export function AbilityStatusBadges({ item }: { item: AbilityItem }): JSX.Elemen
 					{t("status.builtin")}
 				</span>
 			)}
-			{item.type === "plugin" && item.communityTrust ? <CommunityTrustBadge trust={item.communityTrust} /> : null}
+			{item.type === "plugin" && item.communityTrust && item.communityTrust !== "official" ? (
+				<CommunityTrustBadge trust={item.communityTrust} />
+			) : null}
 			{item.type === "plugin" && item.blocked ? (
 				<span className="inline-flex shrink-0 items-center rounded-full bg-destructive/15 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
 					{t("status.blocked")}

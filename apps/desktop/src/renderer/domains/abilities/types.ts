@@ -62,7 +62,7 @@ export const ABILITY_CATEGORY_CONNECTORS = "__connectors__";
  */
 export const ABILITY_CATEGORY_VETTA_BUILTIN = "__vetta_builtin__";
 
-/** 分组 key：社区索引收录的插件，不与官方市场的分类混排。 */
+/** 分组 key：别人发布、由社区索引收录的插件，不与官方插件的分类混排。 */
 export const ABILITY_GROUP_COMMUNITY = "__community__";
 
 /** 「个人」分区的分组 key，按来路而非市场分类划分；规则见 `groupPersonalAbilities`。 */

@@ -57,8 +57,8 @@ export function groupAbilities(allItems: AbilityItem[]): AbilityGroup[] {
 		else buckets.set(key, [item]);
 	}
 
-	// 有标记的排在前面，同级保持传入的顺序。
-	buckets.get(ABILITY_GROUP_COMMUNITY)?.sort((a, b) => trustRank(a) - trustRank(b));
+	// 认可的排在前面，同级保持传入的顺序。
+	buckets.get(ABILITY_GROUP_COMMUNITY)?.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)));
 
 	const categories = Array.from(buckets, ([category, list]) => ({
 		category,
@@ -74,9 +74,8 @@ export function groupAbilities(allItems: AbilityItem[]): AbilityGroup[] {
 	return [...swarmSkillGroup(allItems), ...categories];
 }
 
-function trustRank(item: AbilityItem): number {
-	const trust = item.type === "plugin" ? item.communityTrust : undefined;
-	return trust === "official" ? 0 : trust === "verified" ? 1 : 2;
+function isVerified(item: AbilityItem): boolean {
+	return item.type === "plugin" && item.communityTrust === "verified";
 }
 
 function groupRank(category: string): number {

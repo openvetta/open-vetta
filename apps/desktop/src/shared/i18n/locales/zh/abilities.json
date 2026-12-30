@@ -61,12 +61,10 @@
 	},
 	"community": {
 		"trust": {
-			"official": "官方",
 			"verified": "认可",
 			"unreviewed": "未审核"
 		},
 		"trustHint": {
-			"official": "由 Vetta 团队开发和维护",
 			"verified": "Vetta 认识这位作者，但不代表每个版本都经过审核",
 			"unreviewed": "由作者自行发布，Vetta 没有审核过"
 		},

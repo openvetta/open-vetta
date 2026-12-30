@@ -114,20 +114,20 @@ describe("community plugins", () => {
 			communityTrust,
 		}) as unknown as AbilityItem;
 
-	it("stay out of the official categories, marked ones first, ahead of built-in abilities", () => {
+	it("stay out of the official categories, verified ones first, while our own join them", () => {
 		const groups = groupAbilities([
 			ability("builtin", { isBuiltin: true, category: "" }),
 			community("stranger", "unreviewed"),
 			community("friend", "verified"),
 			community("ours", "official"),
-			ability("design-1", { category: "Design" }),
-			ability("design-2", { category: "Design" }),
+			ability("design", { category: "Design" }),
 		]);
 		expect(groups.map((group) => group.category)).toEqual([
 			"Design",
 			ABILITY_GROUP_COMMUNITY,
 			ABILITY_CATEGORY_VETTA_BUILTIN,
 		]);
-		expect(groups[1]?.items.map((item) => item.slug)).toEqual(["ours", "friend", "stranger"]);
+		expect(groups[1]?.items.map((item) => item.slug)).toEqual(["friend", "stranger"]);
+		expect(groups[0]?.items.map((item) => item.slug)).toEqual(["ours", "design"]);
 	});
 });
