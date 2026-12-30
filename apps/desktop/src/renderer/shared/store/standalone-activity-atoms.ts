@@ -18,8 +18,50 @@ export interface StandaloneActivityState {
 
 export const EMPTY_STANDALONE_ACTIVITY: StandaloneActivityState = { enabled: false, keys: [], active: null };
 
+export const SESSION_LAYOUTS = ["split", "standalone"] as const;
+export type SessionLayout = (typeof SESSION_LAYOUTS)[number];
+
+export function isSessionLayout(value: unknown): value is SessionLayout {
+	return SESSION_LAYOUTS.some((layout) => layout === value);
+}
+
+const DEFAULT_LAYOUT_STORAGE_KEY = "vetta-default-session-layout";
+
+function loadDefaultSessionLayout(): SessionLayout {
+	try {
+		const stored = localStorage.getItem(DEFAULT_LAYOUT_STORAGE_KEY);
+		return isSessionLayout(stored) ? stored : "split";
+	} catch {
+		return "split";
+	}
+}
+
+const defaultSessionLayoutStateAtom = atom<SessionLayout>(loadDefaultSessionLayout());
+
+/** 外观设置里的默认布局：没有手动切换过的会话和新会话页都按它显示。 */
+export const defaultSessionLayoutAtom = atom(
+	(get) => get(defaultSessionLayoutStateAtom),
+	(_get, set, layout: SessionLayout) => {
+		set(defaultSessionLayoutStateAtom, layout);
+		try {
+			localStorage.setItem(DEFAULT_LAYOUT_STORAGE_KEY, layout);
+		} catch {
+			// 写不进去时只在本次运行里生效。
+		}
+	},
+);
+
+const EMPTY_STANDALONE_ENABLED: StandaloneActivityState = { ...EMPTY_STANDALONE_ACTIVITY, enabled: true };
+
+/** 没有记录时的布局状态。 */
+const defaultStandaloneStateAtom = atom((get) =>
+	get(defaultSessionLayoutStateAtom) === "standalone" ? EMPTY_STANDALONE_ENABLED : EMPTY_STANDALONE_ACTIVITY,
+);
+
 const STORAGE_KEY = "vetta-standalone-activity";
 const SCHEMA_VERSION = 1;
+/** 新会话页的标识就是它的草稿键（见 newSessionInputDraftKey）；它的布局只在内存里，发送后转给建出的会话。 */
+const NEW_SESSION_SCOPE_PREFIX = "new:";
 /** 只留最近改过布局的这么多个会话，避免记录随会话数一直涨。 */
 const MAX_STORED_SCOPES = 200;
 
@@ -55,7 +97,10 @@ export const standaloneActivityByScopeAtom = atom(
 	(get) => get(standaloneActivityStateAtom),
 	(_get, set, next: StandaloneActivityByScope) => {
 		set(standaloneActivityStateAtom, next);
-		const scopes = [...next].slice(-MAX_STORED_SCOPES).map(([scope, state]) => ({ scope, ...state }));
+		const scopes = [...next]
+			.filter(([scope]) => !scope.startsWith(NEW_SESSION_SCOPE_PREFIX))
+			.slice(-MAX_STORED_SCOPES)
+			.map(([scope, state]) => ({ scope, ...state }));
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, scopes }));
 		} catch {
@@ -63,6 +108,35 @@ export const standaloneActivityByScopeAtom = atom(
 		}
 	},
 );
+
+/** 某个会话（或新会话页）当前的布局状态。 */
+export const standaloneStateByScopeAtom = atom((get) => {
+	const byScope = get(standaloneActivityStateAtom);
+	const fallback = get(defaultStandaloneStateAtom);
+	return (scope: string): StandaloneActivityState => byScope.get(scope) ?? fallback;
+});
+
+/** 新会话页的布局转给刚建出的会话，新会话页自己回到默认。返回转过去的状态，没手动动过布局时为 null。 */
+export const claimNewSessionLayoutAtom = atom(
+	null,
+	(get, set, { from, to }: { readonly from: string; readonly to: string }): StandaloneActivityState | null => {
+		const map = get(standaloneActivityStateAtom);
+		const state = map.get(from);
+		if (!state) return null;
+		const updated = new Map(map);
+		updated.delete(from);
+		set(standaloneActivityByScopeAtom, updated.set(to, state));
+		return state;
+	},
+);
+
+/** 进入新会话页时总是先看到输入框：上次离开时停在别的标签，也切回来，标签照旧留着。 */
+export const showNewSessionTabAtom = atom(null, (get, set, scope: string) => {
+	const map = get(standaloneActivityStateAtom);
+	const state = map.get(scope);
+	if (!state || state.active === null) return;
+	set(standaloneActivityByScopeAtom, new Map(map).set(scope, { ...state, active: null }));
+});
 
 /** 加一张标签（已有则不重复），`focus` 决定是否切过去。 */
 export function addStandaloneTab(
@@ -149,7 +223,7 @@ export function resolveStandaloneView(
 export const standaloneActivityViewAtom = atom<StandaloneActivityView>((get) => {
 	const host = get(standaloneActivityHostAtom);
 	if (!host) return SPLIT_VIEW;
-	return resolveStandaloneView(get(standaloneActivityByScopeAtom).get(host.scope), host.tabs);
+	return resolveStandaloneView(get(standaloneStateByScopeAtom)(host.scope), host.tabs);
 });
 
 /** 当前会话是否在独立模式、前台是谁；单独成 atom，角标之类的变化不会让会话页跟着重渲。 */
@@ -171,7 +245,7 @@ export const updateStandaloneActivityAtom = atom(
 		const scope = get(standaloneActivityHostAtom)?.scope;
 		if (!scope) return;
 		const map = get(standaloneActivityByScopeAtom);
-		const state = map.get(scope) ?? EMPTY_STANDALONE_ACTIVITY;
+		const state = get(standaloneStateByScopeAtom)(scope);
 		const next = update(state);
 		if (next === state) return;
 		const updated = new Map(map);
@@ -189,6 +263,11 @@ export const selectStandaloneActivityTabAtom = atom(null, (_get, set, key: Activ
 
 export const closeStandaloneActivityTabAtom = atom(null, (_get, set, key: ActivityTabKey) => {
 	set(updateStandaloneActivityAtom, (state) => removeStandaloneTab(state, key));
+});
+
+/** 关掉全部面板标签，只留会话；仍在独立模式。 */
+export const closeAllStandaloneActivityTabsAtom = atom(null, (_get, set) => {
+	set(updateStandaloneActivityAtom, (state) => ({ ...state, keys: [], active: null }));
 });
 
 export const reorderStandaloneActivityTabsAtom = atom(null, (_get, set, keys: readonly ActivityTabKey[]) => {

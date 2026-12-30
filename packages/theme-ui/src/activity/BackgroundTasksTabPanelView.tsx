@@ -78,6 +78,13 @@ export interface BackgroundTasksTabPanelViewProps {
 	onStop: (id: string, kind: "bash" | "subagent" | "mcp") => void;
 	/** Called when a user clicks a task row to inspect full details and output. */
 	onSelectItem?: (item: BackgroundWorkViewItem) => void;
+	/** Row whose details are shown next to the list; see `backgroundWorkItemKey`. */
+	selectedItemKey?: string;
+}
+
+/** Ids are only unique within one kind of work. */
+export function backgroundWorkItemKey(item: BackgroundWorkViewItem): string {
+	return `${item.kind ?? "bash"}:${item.id}`;
 }
 
 export function isBackgroundWorkActive(item: BackgroundWorkViewItem): boolean {
@@ -203,6 +210,7 @@ function WorkRow({
 	pill,
 	detail,
 	action,
+	selected,
 	onSelect,
 }: {
 	readonly status: BackgroundWorkStatus;
@@ -214,13 +222,20 @@ function WorkRow({
 	readonly pill?: ReactNode;
 	readonly detail?: ReactNode;
 	readonly action?: ReactNode;
+	readonly selected: boolean;
 	readonly onSelect?: () => void;
 }): JSX.Element {
 	const hasHoverAction = action !== undefined;
 	return (
-		<li className="group relative rounded-xl transition-colors hover:bg-accent focus-within:bg-accent">
+		<li
+			className={cn(
+				"group relative rounded-xl transition-colors hover:bg-accent focus-within:bg-accent",
+				selected && "bg-accent",
+			)}
+		>
 			<button
 				type="button"
+				aria-current={selected || undefined}
 				onClick={onSelect}
 				className="block w-full rounded-xl px-3 py-2.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
 			>
@@ -253,11 +268,13 @@ function BashTaskRow({
 	task,
 	stopLabel,
 	onStop,
+	selected,
 	onSelect,
 }: {
 	readonly task: BackgroundTaskViewItem;
 	readonly stopLabel: string;
 	readonly onStop: (taskId: string) => void;
+	readonly selected: boolean;
 	readonly onSelect?: () => void;
 }): JSX.Element {
 	const running = task.status === "running";
@@ -268,6 +285,7 @@ function BashTaskRow({
 			statusLabel={task.statusLabel}
 			statusClassName={task.statusClassName}
 			durationLabel={task.durationLabel}
+			selected={selected}
 			onSelect={onSelect}
 			badge={
 				<BackgroundTaskKindBadge tone="neutral" active={running} muted={muted} title={task.badgeTitle}>
@@ -300,11 +318,13 @@ function SubagentTaskRow({
 	item,
 	stopLabel,
 	onStop,
+	selected,
 	onSelect,
 }: {
 	readonly item: SubagentWorkViewItem;
 	readonly stopLabel: string;
 	readonly onStop: (id: string) => void;
+	readonly selected: boolean;
 	readonly onSelect?: () => void;
 }): JSX.Element {
 	const active = isBackgroundWorkActive(item);
@@ -315,6 +335,7 @@ function SubagentTaskRow({
 			statusLabel={item.statusLabel}
 			statusClassName={item.statusClassName}
 			durationLabel={item.durationLabel}
+			selected={selected}
 			onSelect={onSelect}
 			badge={
 				<BackgroundTaskKindBadge tone="primary" active={active} muted={muted}>
@@ -359,11 +380,13 @@ function McpTaskRow({
 	item,
 	stopLabel,
 	onStop,
+	selected,
 	onSelect,
 }: {
 	readonly item: McpTaskWorkViewItem;
 	readonly stopLabel: string;
 	readonly onStop: (id: string) => void;
+	readonly selected: boolean;
 	readonly onSelect?: () => void;
 }): JSX.Element {
 	const active = isBackgroundWorkActive(item);
@@ -374,6 +397,7 @@ function McpTaskRow({
 			statusLabel={item.statusLabel}
 			statusClassName={item.statusClassName}
 			durationLabel={item.durationLabel}
+			selected={selected}
 			onSelect={onSelect}
 			badge={
 				<BackgroundTaskKindBadge tone="primary" active={active} muted={muted}>
@@ -409,6 +433,7 @@ export function BackgroundTasksTabPanelView({
 	stopLabel,
 	onStop,
 	onSelectItem,
+	selectedItemKey,
 }: BackgroundTasksTabPanelViewProps): JSX.Element {
 	if (items.length === 0) {
 		return (
@@ -449,6 +474,7 @@ export function BackgroundTasksTabPanelView({
 								item={item}
 								stopLabel={stopLabel}
 								onStop={(id) => onStop(id, "subagent")}
+								selected={selectedItemKey === backgroundWorkItemKey(item)}
 								onSelect={onSelectItem ? () => onSelectItem(item) : undefined}
 							/>
 						) : item.kind === "mcp" ? (
@@ -457,6 +483,7 @@ export function BackgroundTasksTabPanelView({
 								item={item}
 								stopLabel={stopLabel}
 								onStop={(id) => onStop(id, "mcp")}
+								selected={selectedItemKey === backgroundWorkItemKey(item)}
 								onSelect={onSelectItem ? () => onSelectItem(item) : undefined}
 							/>
 						) : (
@@ -465,6 +492,7 @@ export function BackgroundTasksTabPanelView({
 								task={item}
 								stopLabel={stopLabel}
 								onStop={(id) => onStop(id, "bash")}
+								selected={selectedItemKey === backgroundWorkItemKey(item)}
 								onSelect={onSelectItem ? () => onSelectItem(item) : undefined}
 							/>
 						),

@@ -1,6 +1,6 @@
 {
 	"name": "@vetta-org/theme-ui",
-	"version": "0.9.1",
+	"version": "0.10.0",
 	"type": "module",
 	"sideEffects": [
 		"**/*.css"
@@ -205,6 +205,10 @@
 			"types": "./src/activity/BackgroundTaskStageView.tsx",
 			"import": "./src/activity/BackgroundTaskStageView.tsx"
 		},
+		"./activity/BackgroundTasksSplitView": {
+			"types": "./src/activity/BackgroundTasksSplitView.tsx",
+			"import": "./src/activity/BackgroundTasksSplitView.tsx"
+		},
 		"./activity/BackgroundTasksTabPanelView": {
 			"types": "./src/activity/BackgroundTasksTabPanelView.tsx",
 			"import": "./src/activity/BackgroundTasksTabPanelView.tsx"
@@ -236,6 +240,10 @@
 		"./activity/PluginTabPickerView": {
 			"types": "./src/activity/PluginTabPickerView.tsx",
 			"import": "./src/activity/PluginTabPickerView.tsx"
+		},
+		"./activity/PortsSplitView": {
+			"types": "./src/activity/PortsSplitView.tsx",
+			"import": "./src/activity/PortsSplitView.tsx"
 		},
 		"./activity/PortsTabPanelView": {
 			"types": "./src/activity/PortsTabPanelView.tsx",
@@ -903,7 +911,7 @@
 		"@lobehub/icons-static-svg": "1.95.0",
 		"@tanstack/react-virtual": "^3.14.26",
 		"@vetta-org/theme-sdk": "^0.3.0",
-		"@vetta-org/ui": "^0.1.8",
+		"@vetta-org/ui": "^0.1.9",
 		"codemirror": "^6.0.2",
 		"katex": "^0.18.7",
 		"mdast-util-from-markdown": "^2.0.3",

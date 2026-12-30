@@ -1535,6 +1535,12 @@
   "appIcon_cook": "Cooking",
   "appIcon_travel": "Travel",
   "appIcon_sleep": "Sleep",
+  "section_appearance-session-layout": "Default Session Layout",
+  "sessionLayoutHint": "In standalone mode, the chat and each panel are tabs in the top bar. Sessions you have switched yourself keep their layout.",
+  "sessionLayouts": {
+    "split": "Split view",
+    "standalone": "Standalone"
+  },
   "section_appearance-ui-zoom": "Interface Size",
   "uiZoomReset": "Reset",
   "uiZoomSliderLabel": "Interface size",

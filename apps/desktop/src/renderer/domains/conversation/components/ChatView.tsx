@@ -5,7 +5,6 @@ import {
 	pageHeaderImmersiveAtom,
 	pageHeaderLeftActionsAtom,
 	pageHeaderLeftSlotAtom,
-	exitStandaloneModeAtom,
 	pageHeaderRightSlotAtom,
 	pageHeaderTitleHiddenAtom,
 } from "@shared/store/atoms";
@@ -14,6 +13,7 @@ import {
 	standaloneActivityActiveAtom,
 	standaloneModeAtom,
 } from "@shared/store/standalone-activity-atoms";
+import { StandaloneMenu } from "@domains/activity-panel/components/StandaloneMenu";
 import { StandaloneTabs } from "@domains/activity-panel/components/StandaloneTabs";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
@@ -73,7 +73,6 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 	const standaloneMode = useAtomValue(standaloneModeAtom);
 	const sessionCovered = useAtomValue(standaloneActivityActiveAtom) !== null;
 	const selectStandaloneTab = useSetAtom(selectStandaloneActivityTabAtom);
-	const exitStandaloneMode = useSetAtom(exitStandaloneModeAtom);
 	// 终端、底部面板在会话标签里：停在别的标签时先切回会话，按钮才有看得见的效果。
 	const openTerminal = useCallback(() => {
 		selectStandaloneTab(null);
@@ -152,12 +151,9 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 					builtins={builtinHeaderActions}
 					cwd={model.cwd ?? null}
 					pinned={
-						// 独立模式没有右侧面板，它的开关换成退出独立模式。
+						// 独立模式没有右侧面板，它的开关换成独立模式菜单。
 						standaloneMode ? (
-							<ChatHeaderActions.ExitStandalone
-								title={t("chatView.panelButton.exitStandalone")}
-								onClick={exitStandaloneMode}
-							/>
+							<StandaloneMenu />
 						) : (
 							<ChatHeaderActions.Panel
 								title={model.header.panelTitle}
@@ -172,7 +168,6 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 		[
 			actions.togglePanel,
 			builtinHeaderActions,
-			exitStandaloneMode,
 			model.cwd,
 			model.header.panelOpen,
 			model.header.panelTitle,
@@ -225,7 +220,7 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 		<DefaultChatView
 			workspace={workspace}
 			workSurface={model.workSurface}
-			standaloneScope={model.sessionId || null}
+			standaloneScope={model.standaloneScope}
 			rootClassName={model.rootClassName}
 			exportState={model.exporting ? { title: model.exportTitle, onFinished: actions.finishExport } : undefined}
 		>

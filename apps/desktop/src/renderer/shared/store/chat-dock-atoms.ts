@@ -19,10 +19,24 @@ const chatDockModeByTabAtom = atomWithStorage<Readonly<Record<string, ChatDockMo
 	{ getOnInit: true },
 );
 
-/** 前台标签卡及它声明的对话样子；没声明（`conversationDock`）的不打扰，为 null。 */
+/** 自己要求先别显示对话的标签卡（`useActivityTab().setConversationDockVisible(false)`）。 */
+const chatDockHiddenTabsAtom = atom<ReadonlySet<string>>(new Set<string>());
+
+export const setChatDockVisibleAtom = atom(null, (get, set, key: string, visible: boolean) => {
+	const hidden = get(chatDockHiddenTabsAtom);
+	if (hidden.has(key) === !visible) return;
+	const next = new Set(hidden);
+	if (visible) next.delete(key);
+	else next.add(key);
+	set(chatDockHiddenTabsAtom, next);
+});
+
+/** 前台标签卡及它声明的对话样子；没声明（`conversationDock`）或此刻不要的不打扰，为 null。 */
 const dockTabAtom = atom((get) => {
 	const active = get(standaloneActivityActiveAtom);
 	if (active === null) return null;
+	// agent 在等回答或授权时照样露出来，否则会一直卡着没人知道。
+	if (get(chatDockHiddenTabsAtom).has(active) && !get(awaitingUserAtom)) return null;
 	const tab = get(pluginActivityTabsAtom).find((item) => `plugin:${item.pluginId}:${item.tabId}` === active);
 	return tab?.conversationDock ? { key: active, options: tab.conversationDock } : null;
 });

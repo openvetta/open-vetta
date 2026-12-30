@@ -410,6 +410,10 @@
 		"add": "添加标签",
 		"close": "关闭标签",
 		"session": "对话",
+		"newSession": "新会话",
+		"menu": "独立模式",
+		"exit": "回到分屏模式",
+		"closeAll": "关闭所有面板标签",
 		"sessionRunning": "会话正在运行",
 		"sessionWaiting": "会话在等你处理"
 	},

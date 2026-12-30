@@ -1,12 +1,19 @@
 import { OrphanRemoteProjectGuard } from "@domains/project/components/orphan-remote/OrphanRemoteProjectGuard";
-import { pageHeaderImmersiveAtom, pageHeaderRightSlotAtom } from "@shared/store/atoms";
+import { StandaloneTabs } from "@domains/activity-panel/components/StandaloneTabs";
+import {
+	pageHeaderImmersiveAtom,
+	pageHeaderLeftSlotAtom,
+	pageHeaderRightSlotAtom,
+} from "@shared/store/atoms";
 import { useSearch } from "@tanstack/react-router";
 import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
 import { useSetAtom } from "jotai";
 import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { NewSessionHeaderActions } from "./new-session/NewSessionHeaderActions";
 import { NewSessionPageView } from "./new-session/NewSessionPageView";
 import { useNewSessionPageModel } from "./new-session/useNewSessionPageModel";
+import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 
 export function NewSessionPage(): JSX.Element {
 	const search = useSearch({ strict: false }) as { cwd?: string };
@@ -20,7 +27,9 @@ export function NewSessionPage(): JSX.Element {
 
 function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.Element {
 	const surface = useThemeSurface("chat.newSessionPage");
-	const model = useNewSessionPageModel();
+	const { t } = useTranslation("project");
+	const { contextLabel, standaloneMode, ...model } = useNewSessionPageModel();
+	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
 	const setHeaderRightSlot = useSetAtom(pageHeaderRightSlotAtom);
 	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
 
@@ -34,6 +43,7 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 				pinTitle={model.pinTitle}
 				pinned={model.pinned}
 				cwd={cwd}
+				standalone={standaloneMode}
 			/>
 		),
 		[
@@ -44,6 +54,7 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 			model.pinTitle,
 			model.pinned,
 			cwd,
+			standaloneMode,
 		],
 	);
 
@@ -51,6 +62,18 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 		setHeaderRightSlot(headerActions);
 		return () => setHeaderRightSlot(null);
 	}, [headerActions, setHeaderRightSlot]);
+
+	const crumbCwd = model.activityPanelCwd;
+	useEffect(() => {
+		setHeaderLeftSlot(
+			<StandaloneTabs
+				sessionTitle={contextLabel}
+				sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />}
+				sessionLabel={t("standalone.newSession")}
+			/>,
+		);
+		return () => setHeaderLeftSlot(null);
+	}, [contextLabel, crumbCwd, setHeaderLeftSlot, t]);
 
 	// 沉浸式顶栏：背景从窗口第一像素铺到边缘，与会话页一致。
 	useEffect(() => {

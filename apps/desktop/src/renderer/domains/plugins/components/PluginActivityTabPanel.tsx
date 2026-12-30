@@ -1,4 +1,6 @@
-import { Component, useMemo } from "react";
+import { setChatDockVisibleAtom } from "@shared/store/chat-dock-atoms";
+import { useSetAtom } from "jotai";
+import { Component, useCallback, useEffect, useMemo } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { __ActivityTabContext, type ActivityTabLayout } from "@vetta-org/plugin-sdk";
 import type { RegisteredActivityTab } from "@shared/store/atoms";
@@ -47,7 +49,16 @@ export function PluginActivityTabPanel({
 }): JSX.Element {
 	const TabComponent = tab.component;
 	const tabKey = `${tab.pluginId}:${tab.tabId}`;
-	const contextValue = useMemo(() => ({ cwd, active, layout }), [cwd, active, layout]);
+	const setDockVisible = useSetAtom(setChatDockVisibleAtom);
+	const setConversationDockVisible = useCallback(
+		(visible: boolean) => setDockVisible(`plugin:${tabKey}`, visible),
+		[setDockVisible, tabKey],
+	);
+	useEffect(() => () => setConversationDockVisible(true), [setConversationDockVisible]);
+	const contextValue = useMemo(
+		() => ({ cwd, active, layout, setConversationDockVisible }),
+		[cwd, active, layout, setConversationDockVisible],
+	);
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-vetta-plugin-activity-tab={tabKey}>
 			<PluginActivityTabErrorBoundary tabKey={tabKey}>

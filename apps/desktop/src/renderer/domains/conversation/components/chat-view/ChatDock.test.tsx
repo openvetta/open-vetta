@@ -8,6 +8,7 @@ import {
 	retryProgressAtom,
 } from "@shared/store/atoms";
 import type { ActiveSession, ChatConversationItem, RegisteredActivityTab } from "@shared/store/atoms";
+import { setChatDockVisibleAtom } from "@shared/store/chat-dock-atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import {
 	selectStandaloneActivityTabAtom,
@@ -121,6 +122,24 @@ describe("ChatDock", () => {
 		expect(composerHidden()).toBe(true);
 		await user.click(screen.getByTitle("chatDock.restore"));
 		expect(composerHidden()).toBe(false);
+	});
+
+	it("goes away while the panel hides it, except when the agent needs an answer", () => {
+		const { store, show } = setup();
+		show(CANVAS);
+		act(() => store.set(setChatDockVisibleAtom, CANVAS, false));
+		expect(screen.queryByRole("button")).toBeNull();
+		show(BOARD);
+		expect(screen.getByTitle("chatDock.collapse")).toBeTruthy();
+		show(CANVAS);
+
+		act(() => store.set(pendingInteractionPathsAtom, new Map([["/s/a.jsonl", 1]])));
+		expect(screen.getByTitle("chatDock.expand")).toBeTruthy();
+		act(() => store.set(pendingInteractionPathsAtom, new Map()));
+		expect(screen.queryByRole("button")).toBeNull();
+
+		act(() => store.set(setChatDockVisibleAtom, CANVAS, true));
+		expect(screen.getByTitle("chatDock.expand")).toBeTruthy();
 	});
 
 	it("says what the agent is doing while it works", () => {

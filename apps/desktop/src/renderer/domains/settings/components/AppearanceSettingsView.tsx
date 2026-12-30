@@ -11,6 +11,7 @@ import { MotionSelect, SettingHeading, SettingRow, SettingSection } from "@vetta
 import { AppIconPicker } from "./AppIconPicker";
 import { ChatAppearanceSettings } from "./ChatAppearanceSettings";
 import { ColorThemePicker } from "./ColorThemePicker";
+import { SessionLayoutSetting } from "./SessionLayoutSetting";
 import { DecorPicker, OrnamentCard, TextureCard } from "./DecorPicker";
 import type {
 	AppearanceLanguageOption,
@@ -225,7 +226,7 @@ const UiThemeCard = memo(function UiThemeCard({
 export function AppearanceSettingsView({ model }: { model: AppearanceSettingsModel }): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			{/* 语言 / 外观模式 / 界面大小 / 应用图标：同一张卡片里的四行；后三个分区锚点挂在各自行的包裹层上，供设置搜索定位。 */}
+			{/* 语言 / 外观模式 / 界面大小 / 默认会话布局 / 应用图标：同一张卡片里的五行；后四个分区锚点挂在各自行的包裹层上，供设置搜索定位。 */}
 			<div className="mb-10">
 				<SettingSection title="" section={SETTINGS_SECTION["appearance-language"]}>
 					<SettingRow title={model.labels.sections.language}>
@@ -241,6 +242,7 @@ export function AppearanceSettingsView({ model }: { model: AppearanceSettingsMod
 							<UiZoomPopover model={model} />
 						</SettingRow>
 					</div>
+					<SessionLayoutSetting />
 					<div id={SETTINGS_SECTION["appearance-app-icon"].id} data-setting-section-id={SETTINGS_SECTION["appearance-app-icon"].id}>
 						<SettingRow title={model.labels.sections.appIcon} border={false}>
 							<AppIconPicker

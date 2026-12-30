@@ -4,7 +4,18 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 新增 `BackgroundTasksSplitView` 与 `PortsSplitView`：后台任务、端口映射在宽屏下的左右布局。`BackgroundTasksTabPanelView` 新增可选的 `selectedItemKey`，并导出 `backgroundWorkItemKey`。原有视图外观不变。
+
+## [0.10.0] — 2026-12-30
+
 - 活动面板拖到最宽后先停住，继续拉可以触发宿主的动作：`ActivityPanelRoot` 新增可选的 `onPullPastMax`，`ActivityPanelResizeHandle` 新增可选的 `pullHint`。`ResizeHandle` 的 `onResize` 可以返回 `false` 提前结束拖拽。不传时行为不变。
+- 活动面板独立模式：新增 `StandaloneTabsView`（顶栏里的标签，可拖拽排序、横向滚动、添加与关闭）与 `ActivityStandaloneButton`；聊天页头操作新增 `ExitStandalone`。顶栏左侧内容可用 `data-header-demand` 报出完整宽度，让右侧按钮提前收进「更多」；`useHeaderCrowding` 多返回 `leftCrowded`。
+- 文件面板改版：`FilesPanelView` 去掉标题，操作按钮改为悬停时浮在底部的工具条；`labels.headerTitle` 移除，新增必填的 `labels.toolbar`，传入的按钮应改用 `ButtonGroupItem`。`FileTreeView` 新增可选的 `bottomInset`。
+- 文件预览顶栏精简：`FilePreviewView` 移除 `onPrev`、`onNext`、`canPrev`、`canNext` 与 `labels.prev`、`labels.next`。`FileTabContentView` 在独立模式下把预览画成无边框圆角卡片。
+- 赞助展示：新增 `SponsorGridView`、`SponsoredProvidersSectionView`、`SponsoredProviderLinkRowView`；`UpdateRestartDialogView` 新增可选的 `sponsors`；`ToasterView` 的提示新增可选的 `icon` 与 `links`。
+- `PresetProviderRowView` 新增必填的 `labels.getApiKey`，以及可选的 `description`、`link`、`onOpenWebsite`。
+- 添加标签的菜单改用通用下拉菜单；浏览器面板没打开网页时背景透明；Markdown 的表头和代码块在不同底色上都能与内容分开。
+- 要求 `@vetta-org/ui` 0.1.9。
 
 ## [0.9.1] — 2026-12-30
 
