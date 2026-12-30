@@ -129,7 +129,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 
 ## Plugin API versions
 
-The desktop host currently implements Plugin API `2.25.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+The desktop host currently implements Plugin API `2.26.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
 
 | Version | Adds |
 | --- | --- |
@@ -157,6 +157,7 @@ The desktop host currently implements Plugin API `2.25.0`. Set `pluginApiVersion
 | `2.23.0` | Projects and spaces, background schedules, the abilities catalog, OAuth accounts (`providers.oauth` in the manifest), folder and file pickers, storage change events, optional CLIs (`providers.cli[].optional`), workspace view params, updatable toasts and system notifications, and redirect, size and encoding options for network requests |
 | `2.24.0` | Plugin views that stay as one row inside the folded work log (`foldable` on `registerToolCallSlot`) |
 | `2.25.0` | `appIcons` in the manifest: bundled app icons; `themes[].pairing` can also set the bubble color and app icon |
+| `2.26.0` | An activity tab can tell whether it is in the split layout, standalone mode, or a floating window (`layout` from `useActivityTab()`) |
 
 ## Skill presentation
 

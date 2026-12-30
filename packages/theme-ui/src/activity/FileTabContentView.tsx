@@ -3,12 +3,21 @@ import { type JSX, type ReactNode } from "react";
 import { ResizeHandle } from "../layout/ResizeHandle";
 
 /**
- * 预览卡片不画边框，只靠底色和文件树区分：在所在容器的底色上叠一层前景色，深浅主题都成立。
- * 容器底色默认是面板色，独立模式用 `--activity-surface` 声明自己的底色。
- * 改写 `--background` 而不是只换卡片底色，编辑器等内容才会跟着变，不露出两种底。
+ * 两种布局都由所在容器决定，用 CSS 判断：标签内容在分屏与独立模式之间只搬动 DOM，不重新渲染。
+ *
+ * - 分屏（默认）：预览与文件树同底色，中间一条分割线，顶部留边距。
+ * - 独立模式（在 `data-activity-standalone-stage` 里）：预览是无边框圆角卡片，在容器底色
+ *   （`--activity-surface`）上叠一层前景色与文件树区分，深浅主题都成立。
+ *
+ * 改写 `--background` 而不是只换外层底色，编辑器等内容才会跟着变，不露出两种底。
  */
-const PREVIEW_CARD_SURFACE =
-	"[--background:color-mix(in_srgb,var(--activity-surface,var(--panel))_95%,var(--foreground))]";
+const ROOT_LAYOUT = "pt-2 in-[[data-activity-standalone-stage]]:pt-0";
+const DIVIDER = "border-r border-border/50 in-[[data-activity-standalone-stage]]:border-r-0";
+const PREVIEW_SURFACE = cn(
+	"bg-background [--background:var(--panel)]",
+	"in-[[data-activity-standalone-stage]]:mr-2 in-[[data-activity-standalone-stage]]:mb-2 in-[[data-activity-standalone-stage]]:rounded-xl",
+	"in-[[data-activity-standalone-stage]]:[--background:color-mix(in_srgb,var(--activity-surface)_95%,var(--foreground))]",
+);
 
 export interface FileTabContentViewProps {
 	showTree: boolean;
@@ -22,7 +31,7 @@ export interface FileTabContentViewProps {
 }
 
 /**
- * File tab split layout: tree + optional preview card (separated by whitespace, no divider). Host injects FilesPanel / FilePreviewView.
+ * File tab split layout: tree + optional preview. Host injects FilesPanel / FilePreviewView.
  */
 export function FileTabContentView({
 	showTree,
@@ -33,7 +42,7 @@ export function FileTabContentView({
 	preview,
 }: FileTabContentViewProps): JSX.Element {
 	return (
-		<div className="flex h-full min-h-0 w-full flex-1 overflow-hidden">
+		<div className={cn("flex h-full min-h-0 w-full flex-1 overflow-hidden", ROOT_LAYOUT)}>
 			{showTree && (
 				<div
 					className={
@@ -46,18 +55,18 @@ export function FileTabContentView({
 					<div className="flex min-h-0 flex-1 flex-col overflow-hidden">{tree}</div>
 				</div>
 			)}
-			{/* 手柄独占树与卡片之间的空隙，不能贴在树的右缘：那里是树的滚动条，盖住后指不到也拖不动。 */}
+			{/* 手柄独占树与预览之间的空隙，不能贴在树的右缘：那里是树的滚动条，盖住后指不到也拖不动。 */}
 			{showTree && showPreview && (
-				<div className="relative w-2 shrink-0">
+				<div className={cn("relative w-2 shrink-0", DIVIDER)}>
 					<ResizeHandle side="right" onResize={onTreeResize} />
 				</div>
 			)}
 			{showPreview && preview && (
 				<div
 					className={cn(
-						"mr-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-background",
-						PREVIEW_CARD_SURFACE,
-						!showTree && "ml-2",
+						"flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+						PREVIEW_SURFACE,
+						!showTree && "in-[[data-activity-standalone-stage]]:ml-2",
 					)}
 				>
 					{preview}

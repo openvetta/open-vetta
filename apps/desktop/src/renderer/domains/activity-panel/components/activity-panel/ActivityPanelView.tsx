@@ -165,6 +165,7 @@ export function ActivityPanelView({
 						isSelected={
 							floating === null && tab.id === (isStandalone ? standalone.active : model.activeTab)
 						}
+						isStandaloneMode={standalone.enabled}
 						removeLabel={removeLabel}
 						tab={tab}
 					/>

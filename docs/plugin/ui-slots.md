@@ -455,11 +455,24 @@ ctx.ui.registerActivityTab({
 import { useActivityTab } from "@vetta-org/plugin-sdk";
 
 function StatsPanel() {
-  const { cwd, active } = useActivityTab();
+  const { cwd, active, layout } = useActivityTab();
   // warm/pinned 会保留组件；昂贵的轮询或动画应在 active=false 时主动暂停。
   // ...
 }
 ```
+
+`layout` 说明这张标签卡此刻摆在哪里，变化时组件原地重渲染，不会重新挂载：
+
+| `layout` | 含义 |
+| --- | --- |
+| `"docked"` | 分栏：停靠在对话右侧的活动面板里，通常较窄 |
+| `"standalone"` | 会话页处于独立模式：没有右侧面板，标签卡与「对话」在顶栏并列，内容占满页面 |
+| `"floating"` | 被用户拖成了浮窗 |
+
+- 用它决定**这种布局该有什么**，例如独立模式下多显示一列文件树、收起「打开大图」按钮。只是排版要适应宽窄时，用容器查询或 `ResizeObserver` 量自己的容器：停靠面板可以被拖得很宽，独立模式也可能在小窗口里。
+- 它与 `active` 相互独立：独立模式下没被选中的标签卡，`layout` 仍是 `"standalone"`，`active` 为 `false`。
+- 切换布局时宿主会把面板的 DOM 搬到另一个容器。React 状态保留，但其中的 `iframe` 会重新加载，需要保留的内容请自己存。
+- 需要 Plugin API `^2.26.0`。更旧的宿主上是 `undefined`，想兼容旧版本就写 `layout ?? "docked"`。
 
 ### useMeta（按工作空间决定这一帧）
 

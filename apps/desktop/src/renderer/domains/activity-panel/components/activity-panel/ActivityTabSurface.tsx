@@ -4,7 +4,7 @@ import type { FloatingActivityTabPlacement } from "@shared/store/atoms";
 import { FloatingActivityTabView } from "@vetta-org/theme-ui/activity/FloatingActivityTabView";
 import { type ComponentType, type JSX, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ActivityTabActivationContextProvider } from "../../registry/activation-context";
+import { ActivityTabActivationContextProvider, ActivityTabLayoutContextProvider } from "../../registry/activation-context";
 import type { ResolvedActivityTab } from "../../registry/types";
 import type { ActivityPanelFrameProps } from "./ActivityPanelFrame";
 import type { ActivityPanelActions } from "./types";
@@ -17,6 +17,8 @@ export interface ActivityTabSurfaceProps {
 	floating: FloatingActivityTabPlacement | null;
 	/** 是否是所在容器里被选中的那张。 */
 	isSelected: boolean;
+	/** 页面是否处于独立模式；没被放进顶栏的标签卡也算，浮窗除外。 */
+	isStandaloneMode: boolean;
 	removeLabel: string;
 	tab: ResolvedActivityTab;
 }
@@ -27,6 +29,7 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 	Frame,
 	floating,
 	isSelected,
+	isStandaloneMode,
 	removeLabel,
 	tab,
 }: ActivityTabSurfaceProps): JSX.Element {
@@ -64,9 +67,9 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 	);
 	const active = floating !== null || isSelected;
 	const contentPortal = createPortal(
-		<ActivityTabActivationContextProvider value={active}>
-			{content}
-		</ActivityTabActivationContextProvider>,
+		<ActivityTabLayoutContextProvider value={floating ? "floating" : isStandaloneMode ? "standalone" : "docked"}>
+			<ActivityTabActivationContextProvider value={active}>{content}</ActivityTabActivationContextProvider>
+		</ActivityTabLayoutContextProvider>,
 		contentHost,
 		`activity-tab-content:${tab.id}`,
 	);

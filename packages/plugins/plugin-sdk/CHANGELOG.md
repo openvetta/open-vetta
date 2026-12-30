@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.32]
+
+- `useActivityTab()` 新增 `layout`，需要 Plugin API `^2.26.0`：活动面板标签卡可以知道自己此刻是停靠在对话右侧（`docked`）、在独立模式里占满页面（`standalone`），还是被拖成了浮窗（`floating`），切换时组件原地重渲染、状态保留。桌面端新增独立模式后，同一个面板既可能是右侧窄栏也可能是整页，此前插件只能靠量宽度去猜。旧宿主上这个字段是 `undefined`，按 `docked` 处理即可。
+
 ## [0.3.31] — 2026-12-30
 
 - 手册新增 `publishing.md`：不用提 PR，把仓库打上 `vetta-plugin` topic 并在 Release 附上 `.vettapkg`，插件就会出现在 Vetta 的「社区」里；包含一个仓库多个插件的发版方式与没被收录时的排查。

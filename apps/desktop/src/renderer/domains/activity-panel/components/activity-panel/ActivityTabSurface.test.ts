@@ -3,7 +3,7 @@
 import { act, createElement, lazy, type ReactNode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useActivityTabActivation } from "../../registry/activation-context";
+import { useActivityTabActivation, useActivityTabLayout } from "../../registry/activation-context";
 import type { ActivityTabDefinition, ResolvedActivityTab } from "../../registry/types";
 import type { ActivityPanelFrameProps } from "./ActivityPanelFrame";
 import { ActivityTabSurface } from "./ActivityTabSurface";
@@ -106,6 +106,7 @@ describe("ActivityTabSurface", () => {
 		const shared = {
 			actions: surfaceActions,
 			outlet: dockedOutlet,
+			isStandaloneMode: false,
 			Frame: frame,
 			removeLabel: "Hide tab",
 			tab,
@@ -158,6 +159,29 @@ describe("ActivityTabSurface", () => {
 		expect(unmounts).toBe(0);
 	});
 
+	it("reports a floating tab as floating, even while the page is in standalone mode", () => {
+		const definition: ActivityTabDefinition = {
+			id: "browser",
+			source: "builtin",
+			useMeta: () => ({ label: "Browser" }),
+			component: () => createElement("output", null, useActivityTabLayout()),
+		};
+		const props = {
+			actions: actions(),
+			outlet: dockedOutlet,
+			Frame: frame,
+			removeLabel: "Hide tab",
+			tab: { id: "browser", label: "Browser", removable: true, source: "builtin" as const, definition },
+			isSelected: true,
+		};
+		const layout = () => document.querySelector("output")?.textContent;
+		act(() => root.render(createElement(ActivityTabSurface, { ...props, floating: null, isStandaloneMode: true })));
+		expect(layout()).toBe("standalone");
+		const floating = { key: "browser" as const, x: 0, y: 0, width: 300, height: 200, zIndex: 1 };
+		act(() => root.render(createElement(ActivityTabSurface, { ...props, floating, isStandaloneMode: true })));
+		expect(layout()).toBe("floating");
+	});
+
 	it("updates activation state without remounting kept content", () => {
 		let mounts = 0;
 		let unmounts = 0;
@@ -188,6 +212,7 @@ describe("ActivityTabSurface", () => {
 		const shared = {
 			actions: actions(),
 			outlet: dockedOutlet,
+			isStandaloneMode: false,
 			Frame: frame,
 			floating: null,
 			removeLabel: "Hide tab",

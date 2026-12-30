@@ -7,13 +7,15 @@ import {
 	hiddenActivityTabsAtom,
 	openActivityTabAtom,
 	openUrlInActivityWorkspaceAtom,
+	pluginActivityTabsAtom,
 } from "@shared/store/atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
+import { useActivityTab } from "@vetta-org/plugin-sdk";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActivityPanel } from "./ActivityPanel";
 import { StandaloneTabs } from "./StandaloneTabs";
@@ -221,6 +223,32 @@ describe("activity panel standalone mode", () => {
 		await user.click(enter());
 		act(() => store.set(pendingInteractionPathsAtom, new Map([["session-a", 1]])));
 		expect(header().getByRole("img", { name: "standalone.sessionWaiting" })).toBeTruthy();
+	});
+
+	it("tells a plugin tab which layout it is in, without remounting it", async () => {
+		const { user, store } = setup();
+		function PluginPanel() {
+			const { active, layout } = useActivityTab();
+			const [mountedIn] = useState(layout);
+			return <output aria-label="plugin layout">{`${layout} ${active ? "active" : "idle"}, mounted ${mountedIn}`}</output>;
+		}
+		act(() => {
+			store.set(pluginActivityTabsAtom, [
+				{ pluginId: "demo", pluginName: "Demo", tabId: "main", label: "Demo", component: PluginPanel, scope_use: ["project"] },
+			]);
+			store.set(openActivityTabAtom, { workspaceId: PROJECT, key: "plugin:demo:main" });
+		});
+		const layout = () => screen.getByLabelText("plugin layout").textContent;
+		await screen.findByLabelText("plugin layout");
+		expect(layout()).toBe("docked active, mounted docked");
+
+		await user.click(enter());
+		expect(layout()).toBe("standalone active, mounted docked");
+		await user.click(header().getByRole("tab", { name: SESSION_TAB }));
+		expect(layout()).toBe("standalone idle, mounted docked");
+
+		act(() => store.set(exitStandaloneModeAtom));
+		expect(layout()).toContain("docked");
 	});
 
 	it("offers no standalone mode on pages without a session", () => {

@@ -491,7 +491,7 @@ export type { PluginHostBridge } from "./host-bridge.js";
 export { __setPluginHostBridge } from "./host-bridge.js";
 
 // Activity tab context
-export type { ActivityTabContextValue } from "./activity-tab.js";
+export type { ActivityTabContextValue, ActivityTabLayout } from "./activity-tab.js";
 export { __ActivityTabContext, useActivityTab } from "./activity-tab.js";
 
 // Bottom panel context

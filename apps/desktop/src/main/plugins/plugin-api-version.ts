@@ -36,8 +36,9 @@
  *   整页视图参数、可更新的提示与系统通知、`network.request` 的重定向/大小/编码选项。
  * - 2.24.0：`registerToolCallSlot` 的 `foldable`：插件视图作为一行留在折叠的工作过程里。
  * - 2.25.0：清单 `appIcons`：插件携带应用图标；`themes[].pairing` 新增 `bubble`（气泡颜色）与 `appIcon`。
+ * - 2.26.0：`useActivityTab()` 的 `layout`：标签卡此刻停靠在右侧、在独立模式里占满页面，还是浮窗。
  *
  * 清单校验对未知字段 fail-closed。作者把 `pluginApiVersion` 写成用到的那一档，
  * 旧宿主才能给出明确的版本错误。
  */
-export const PLUGIN_API_VERSION = "2.25.0";
+export const PLUGIN_API_VERSION = "2.26.0";

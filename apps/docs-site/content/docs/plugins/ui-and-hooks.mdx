@@ -49,7 +49,7 @@ export default definePlugin({
 | `usePromptAttachment()` | 本插件挂在下一条提问上的附件或 `null` | 发送、关闭胶囊或切换会话后自动清空 |
 | `useSidebarState()` | `{ collapsed, narrow, visible }` | 侧边栏形态，变化时重渲染；沉浸式工作区视图用它给左上角的展开按钮让位 |
 | `useTranslation()` | `{ locale, t }` | 按宿主语言解析本插件 `locales/` 里的文案，语言切换时重渲染；`t` 接受不带 `%` 的裸 key |
-| `useActivityTab()` | `{ cwd, active }` | 所在活动面板的 cwd 作用域与是否可见。不要用 `useActiveConversation().cwd` 代替：项目详情页的面板 cwd 属于项目 |
+| `useActivityTab()` | `{ cwd, active, layout }` | 所在活动面板的 cwd 作用域、是否可见，以及当前布局：`docked`（对话右侧）、`standalone`（独立模式，占满页面）或 `floating`（浮窗）。不要用 `useActiveConversation().cwd` 代替：项目详情页的面板 cwd 属于项目 |
 | `useBottomPanel()` | 实例信息与 `setMeta`、`setCloseGuard`、`openTerminal`、`revealInstance` | 只在底部面板组件里有效，见[底部面板](/plugins/extension-points/) |
 | `usePluginShortcutScope(register, options)` | 无 | 在组件生命周期内挂载快捷键 scope，`register` 传 `activate()` 里保存的 `ctx.ui.registerShortcutScope` |
 

@@ -1,6 +1,6 @@
 import { Component, useMemo } from "react";
 import type { ErrorInfo, ReactNode } from "react";
-import { __ActivityTabContext } from "@vetta-org/plugin-sdk";
+import { __ActivityTabContext, type ActivityTabLayout } from "@vetta-org/plugin-sdk";
 import type { RegisteredActivityTab } from "@shared/store/atoms";
 import { PluginI18nBoundary } from "../runtime/plugin-i18n";
 
@@ -32,20 +32,22 @@ class PluginActivityTabErrorBoundary extends Component<
 
 /**
  * 渲染一个已 attach 的活动面板插件 tab（零 props 组件契约，与全局 slot 同构）。
- * 面板作用域 cwd 经 plugin-sdk 的 ActivityTabContext 注入，插件用 useActivityTab() 读取。
+ * 面板作用域 cwd、是否可见与当前布局经 plugin-sdk 的 ActivityTabContext 注入，插件用 useActivityTab() 读取。
  */
 export function PluginActivityTabPanel({
 	tab,
 	cwd,
 	active,
+	layout,
 }: {
 	tab: RegisteredActivityTab;
 	cwd: string | null;
 	active: boolean;
+	layout: ActivityTabLayout;
 }): JSX.Element {
 	const TabComponent = tab.component;
 	const tabKey = `${tab.pluginId}:${tab.tabId}`;
-	const contextValue = useMemo(() => ({ cwd, active }), [cwd, active]);
+	const contextValue = useMemo(() => ({ cwd, active, layout }), [cwd, active, layout]);
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-vetta-plugin-activity-tab={tabKey}>
 			<PluginActivityTabErrorBoundary tabKey={tabKey}>

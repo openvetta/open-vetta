@@ -130,7 +130,7 @@ seoDescription: Vetta 插件清单 plugin.json 详解：声明身份、入口、
 
 ## Plugin API 版本
 
-当前桌面宿主实现的 Plugin API 是 `2.25.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
+当前桌面宿主实现的 Plugin API 是 `2.26.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
 
 | 版本 | 新增 |
 | --- | --- |
@@ -158,6 +158,7 @@ seoDescription: Vetta 插件清单 plugin.json 详解：声明身份、入口、
 | `2.23.0` | 项目与工作空间、后台定时任务、能力目录、OAuth 账号（清单 `providers.oauth`）、目录与文件选择、存储变更通知、可选 CLI（`providers.cli[].optional`）、整页视图参数、可更新的提示与系统通知、网络请求的重定向/大小/编码选项 |
 | `2.24.0` | 插件视图作为一行留在折叠的工作过程里（`registerToolCallSlot` 的 `foldable`） |
 | `2.25.0` | 清单 `appIcons`：携带应用图标；`themes[].pairing` 可搭配气泡颜色与应用图标 |
+| `2.26.0` | 活动面板标签卡能知道自己在分栏、独立模式还是浮窗里（`useActivityTab()` 的 `layout`） |
 
 ## Skill 展示策略
 

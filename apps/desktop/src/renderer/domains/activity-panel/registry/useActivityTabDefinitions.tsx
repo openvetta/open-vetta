@@ -11,7 +11,7 @@ import { useAtomValue } from "jotai";
 import { type ComponentType, useMemo } from "react";
 import { BUILTIN_ACTIVITY_TABS } from "../builtins";
 import { DEFAULT_PLUGIN_TAB_ICON } from "../components/PluginTabPicker";
-import { useActivityTabActivation } from "./activation-context";
+import { useActivityTabActivation, useActivityTabLayout } from "./activation-context";
 import { useActivityPanelCwd } from "./context";
 import type { ActivityTabDefinition, ActivityTabMeta } from "./types";
 
@@ -27,8 +27,9 @@ function getPluginTabComponent(pluginId: string, tabId: string): ComponentType {
 			const tab = tabs.find((entry) => entry.pluginId === pluginId && entry.tabId === tabId);
 			const cwd = useActivityPanelCwd();
 			const active = useActivityTabActivation();
+			const layout = useActivityTabLayout();
 			if (!tab) return null;
-			return <PluginActivityTabPanel tab={tab} cwd={cwd} active={active} />;
+			return <PluginActivityTabPanel tab={tab} cwd={cwd} active={active} layout={layout} />;
 		};
 		pluginComponentCache.set(key, Comp);
 	}
