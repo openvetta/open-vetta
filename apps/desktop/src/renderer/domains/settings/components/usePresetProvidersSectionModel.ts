@@ -395,8 +395,10 @@ export function usePresetProvidersSectionModel({
 				delete next[row.id];
 				return next;
 			});
+			// 合作已结束的赞助服务商只对启用过的用户保留，移除后要立刻从列表里消失。
+			await load();
 		},
-		[config, openId, saveConfig, t],
+		[config, load, openId, saveConfig, t],
 	);
 
 	// 移除会连同本地保存的 Key 和模型配置一起删掉，且无法撤销，所以先二次确认；
