@@ -134,7 +134,7 @@ export function ActivityPanelView({
 					}
 				>
 					{/* 与顶栏标签连成一整块：不画边线，底色取页面底色而不是面板色。 */}
-					<Frame className="rounded-none border-0 bg-background">
+					<Frame className="rounded-none border-0 bg-background [--activity-surface:var(--background)]">
 						<div ref={registerStandaloneOutlet} className="flex min-h-0 flex-1 flex-col" />
 					</Frame>
 				</div>

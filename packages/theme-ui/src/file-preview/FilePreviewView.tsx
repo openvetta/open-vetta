@@ -128,16 +128,16 @@ function Header({
 				<span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">{position}</span>
 			)}
 			{onPrev && (
-				<HeaderButton icon="icon-[mdi--chevron-left]" title={labels.prev} onClick={onPrev} disabled={!canPrev} />
+				<HeaderButton icon="icon-[solar--alt-arrow-left-linear]" title={labels.prev} onClick={onPrev} disabled={!canPrev} />
 			)}
 			{onNext && (
-				<HeaderButton icon="icon-[mdi--chevron-right]" title={labels.next} onClick={onNext} disabled={!canNext} />
+				<HeaderButton icon="icon-[solar--alt-arrow-right-linear]" title={labels.next} onClick={onNext} disabled={!canNext} />
 			)}
 			{downloadable && onDownload && (
-				<HeaderButton icon="icon-[mdi--download]" title={labels.download} onClick={() => onDownload(item)} />
+				<HeaderButton icon="icon-[solar--download-minimalistic-linear]" title={labels.download} onClick={() => onDownload(item)} />
 			)}
-			<HeaderButton icon="icon-[mdi--refresh]" title={labels.refresh} onClick={onRefresh} />
-			<HeaderButton icon="icon-[mdi--close]" title={labels.close} onClick={onClose} />
+			<HeaderButton icon="icon-[solar--refresh-linear]" title={labels.refresh} onClick={onRefresh} />
+			<HeaderButton icon="icon-[solar--close-circle-linear]" title={labels.close} onClick={onClose} />
 		</div>
 	);
 }
@@ -166,7 +166,7 @@ function HeaderButton({
 					: "text-muted-foreground/70 hover:bg-muted hover:text-foreground",
 			)}
 		>
-			<span className={cn(icon, "h-4 w-4")} />
+			<span className={cn(icon, "size-[18px]")} />
 		</button>
 	);
 }
