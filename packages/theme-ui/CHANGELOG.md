@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `ComposerActionRowView` 的弹层改用与 `Tooltip` 同一套外观的点击气泡，尖角指向按钮，与顶栏动作一致；属性不变。
+
 ## [0.9.0] — 2026-12-29
 
 - `StageDialogContent` 的 `artwork` 里，给排版容器（如卡片宫格）加上 `data-stage-backdrop`，点卡片之间的空白也会关闭舞台；没有标记的内容不变。
