@@ -45,6 +45,17 @@ export function removeStandaloneTab(state: StandaloneActivityState, key: Activit
 	};
 }
 
+/** 按拖拽后的顺序重排。只传来显示着的标签，暂时不可用的留在原来的位置。 */
+export function reorderStandaloneTabs(
+	state: StandaloneActivityState,
+	visible: readonly ActivityTabKey[],
+): StandaloneActivityState {
+	const moved = visible.filter((key) => state.keys.includes(key));
+	const slots = new Set(moved);
+	let next = 0;
+	return { ...state, keys: state.keys.map((key) => (slots.has(key) ? (moved[next++] ?? key) : key)) };
+}
+
 export interface StandaloneActivityTab {
 	readonly key: ActivityTabKey;
 	readonly label: string;
@@ -132,4 +143,8 @@ export const selectStandaloneActivityTabAtom = atom(null, (_get, set, key: Activ
 
 export const closeStandaloneActivityTabAtom = atom(null, (_get, set, key: ActivityTabKey) => {
 	set(updateStandaloneActivityAtom, (state) => removeStandaloneTab(state, key));
+});
+
+export const reorderStandaloneActivityTabsAtom = atom(null, (_get, set, keys: readonly ActivityTabKey[]) => {
+	set(updateStandaloneActivityAtom, (state) => reorderStandaloneTabs(state, keys));
 });

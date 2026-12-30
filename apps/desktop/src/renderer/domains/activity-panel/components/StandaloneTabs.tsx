@@ -8,6 +8,7 @@ import {
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import {
 	closeStandaloneActivityTabAtom,
+	reorderStandaloneActivityTabsAtom,
 	selectStandaloneActivityTabAtom,
 	standaloneActivityHostAtom,
 	standaloneActivityViewAtom,
@@ -33,6 +34,7 @@ export function StandaloneTabs({
 	const addable = useAtomValue(standaloneAddableTabsAtom);
 	const select = useSetAtom(selectStandaloneActivityTabAtom);
 	const close = useSetAtom(closeStandaloneActivityTabAtom);
+	const reorder = useSetAtom(reorderStandaloneActivityTabsAtom);
 	const openTab = useSetAtom(openActivityTabAtom);
 	const [attached, setAttached] = useAtom(attachedPluginTabsAtom);
 	const busy = useAtomValue(isConversationBusyAtom);
@@ -69,6 +71,7 @@ export function StandaloneTabs({
 			onSelect={(key) => select(key as ActivityTabKey | null)}
 			onClose={(key) => close(key as ActivityTabKey)}
 			onAdd={add}
+			onReorder={(keys) => reorder(keys as ActivityTabKey[])}
 			labels={labels}
 		/>
 	);

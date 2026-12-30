@@ -1,8 +1,10 @@
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@vetta-org/ui/popover";
 import { cn } from "@vetta-org/ui/utils";
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useHeaderCrowded } from "../app-shell/header-crowding";
 import { DEFAULT_PLUGIN_TAB_ICON, type HiddenTabEntryView } from "./PluginTabPickerView";
+import { tabShift, useTabStripReorder, useTabStripScroll } from "./use-tab-strip";
 
 export interface StandaloneTabItem {
 	readonly key: string;
@@ -26,6 +28,8 @@ export interface StandaloneTabsViewProps {
 	readonly onSelect: (key: string | null) => void;
 	readonly onClose: (key: string) => void;
 	readonly onAdd: (key: string) => void;
+	/** 拖拽松手后的新顺序，不含会话标签（它固定在最前）。 */
+	readonly onReorder: (keys: string[]) => void;
 	readonly labels: {
 		readonly tabList: string;
 		readonly session: string;
@@ -49,20 +53,35 @@ function TabIcon({ icon }: { readonly icon: ReactNode }): JSX.Element {
 }
 
 /**
- * 标签是幽灵态的 ButtonGroup：没有容器底和分隔线，只有选中 / 悬停的标签自己有底色。
+ * 标签是幽灵态的 ButtonGroup：没有容器底，只有选中 / 悬停的标签自己有底色，相邻标签之间一条细竖线。
+ * 当前标签两侧不画线，底色已经把它和邻居分开。用 ::after 是因为幽灵态会关掉子项的 ::before。
  * 一格里有「切换」和「关闭」两个按钮，ButtonGroupItem 只能是单个按钮，所以格子自己画同一套状态。
  */
 const TAB_SHELL_CLASS =
-	"group/tab relative flex min-w-0 shrink rounded-full transition-colors hover:bg-foreground/[0.07] data-[active]:bg-foreground/[0.1]";
+	"group/tab relative flex shrink-0 rounded-full transition-colors hover:bg-foreground/[0.07] data-[active]:bg-foreground/[0.1]";
+const TAB_DIVIDER_CLASS =
+	"after:pointer-events-none after:absolute after:top-1/2 after:-left-[4.5px] after:h-3.5 after:w-px after:-translate-y-1/2 after:bg-foreground/15";
+/** 拖起来的标签浮在别的标签上面，底色必须不透明。 */
+const TAB_DRAGGING_CLASS =
+	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-lg transition-none hover:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] data-[active]:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))]";
 
 const TAB_BUTTON_CLASS =
 	"flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-selected:text-foreground";
 
-/** 放不下时在右缘渐隐，不加省略号。渐隐落在文字后的留白上，放得下的文字不会被淡掉。 */
+/**
+ * 放不下时在右缘渐隐，不加省略号。渐隐区是文字后的 0.75rem 留白，用负边距借按钮的右内边距，不撑宽标签。
+ * 未选中的标签不给关闭按钮留位置，悬停时按钮盖在文字末尾，那一段文字一并淡掉。
+ */
 function TabLabel({ children }: { readonly children: string }): JSX.Element {
 	return (
-		<span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-left [mask-image:linear-gradient(to_right,#000_calc(100%-1rem),transparent)]">
-			<span className="pr-4">{children}</span>
+		<span
+			className={cn(
+				"-mr-3 min-w-0 flex-1 overflow-hidden whitespace-nowrap text-left",
+				"[mask-image:linear-gradient(to_right,#000_calc(100%-0.75rem),transparent)]",
+				"group-[:hover:not([data-active])]/tab:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent_calc(100%-1.5rem))]",
+			)}
+		>
+			<span className="pr-3">{children}</span>
 		</span>
 	);
 }
@@ -109,7 +128,40 @@ function AddTabMenu({
 	);
 }
 
-/** 独立模式的顶栏标签：第一个是会话（不能关闭），后面是活动面板的标签卡，末尾是添加。 */
+/**
+ * 把「全部标签完整显示要多宽」写到根元素上，顶栏据此提前收起右侧按钮（见 header-crowding）。
+ * 标签条会滚动、项目名会收起，看实际占用的宽度永远都「放得下」。
+ */
+function useHeaderDemand({
+	rootRef,
+	sessionRef,
+	crumbRef,
+	stripRef,
+}: Record<"rootRef" | "sessionRef" | "crumbRef" | "stripRef", RefObject<HTMLDivElement | null>>): void {
+	const measure = (): void => {
+		const root = rootRef.current;
+		const session = sessionRef.current;
+		const crumb = crumbRef.current;
+		const strip = stripRef.current;
+		if (!root || !session || !crumb || !strip) return;
+		// 项目名收起时脱离文档流但仍能量到宽度。
+		const hiddenCrumb = crumb.dataset.compact ? crumb.offsetWidth : 0;
+		const hiddenTabs = strip.scrollWidth - strip.clientWidth;
+		const visible = Array.from(root.children).reduce((sum, child) => sum + (child as HTMLElement).offsetWidth, 0);
+		root.dataset.headerDemand = String(visible + hiddenCrumb + hiddenTabs);
+	};
+	// 每次渲染后都量：标签增减、改名、收起项目名都会改变它。
+	useLayoutEffect(measure);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 只读 ref，挂载时订阅一次
+	useLayoutEffect(() => {
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		for (const ref of [sessionRef, crumbRef, stripRef]) if (ref.current) observer.observe(ref.current);
+		return () => observer.disconnect();
+	}, []);
+}
+
+/** 独立模式的顶栏标签：第一个是会话（固定，不能关闭、不参与滚动和排序），后面是活动面板的标签卡，末尾是添加。 */
 export function StandaloneTabsView({
 	sessionTitle,
 	sessionCrumb,
@@ -120,16 +172,32 @@ export function StandaloneTabsView({
 	onSelect,
 	onClose,
 	onAdd,
+	onReorder,
 	labels,
 }: StandaloneTabsViewProps): JSX.Element {
+	const { stripRef, overflow, onScroll, onWheel } = useTabStripScroll(active, tabs.length);
+	const reorder = useTabStripReorder({ keys: tabs.map((tab) => tab.key), stripRef, onReorder });
+	const { drag } = reorder;
+	// 顶栏放不下时右侧先收进「更多」，第一个标签也只留「对话」；还放不下，后面的标签横向滚动。
+	const crowded = useHeaderCrowded();
+	const rootRef = useRef<HTMLDivElement>(null);
+	const sessionRef = useRef<HTMLDivElement>(null);
+	const crumbRef = useRef<HTMLDivElement>(null);
+	useHeaderDemand({ rootRef, sessionRef, crumbRef, stripRef });
 	const statusLabel =
 		sessionStatus === "waiting" ? labels.waiting : sessionStatus === "running" ? labels.running : undefined;
 	return (
-		<div className="group/standalone-tabs no-drag flex min-w-0 items-center gap-1">
-			<ButtonGroup variant="ghost" role="tablist" aria-label={labels.tabList} className="min-w-0 gap-1">
-				<div data-active={active === null || undefined} className={cn(TAB_SHELL_CLASS, "max-w-[360px]")}>
+		<div ref={rootRef} className="group/standalone-tabs no-drag flex min-w-0 items-center gap-1">
+			<ButtonGroup variant="ghost" role="tablist" aria-label={labels.tabList} className="min-w-0">
+				<div ref={sessionRef} data-active={active === null || undefined} className={TAB_SHELL_CLASS}>
 					{/* 按钮的点击范围铺满整格，点项目名也是切回对话；分支徽标自己开回点击，菜单照常可用。 */}
-					<div className="pointer-events-none flex min-w-0 pl-3 empty:hidden">{sessionCrumb}</div>
+					<div
+						ref={crumbRef}
+						data-compact={crowded || undefined}
+						className={cn("pointer-events-none flex pl-3 empty:hidden", crowded && "invisible absolute w-max")}
+					>
+						{sessionCrumb}
+					</div>
 					<button
 						type="button"
 						role="tab"
@@ -138,7 +206,8 @@ export function StandaloneTabsView({
 						onClick={() => onSelect(null)}
 						className={cn(
 							TAB_BUTTON_CLASS,
-							"flex-none pr-3 after:absolute after:inset-0 after:rounded-full [:not(:empty)+&]:pl-2",
+							"flex-none pr-3 after:absolute after:inset-0 after:rounded-full",
+							!crowded && "[:not(:empty)+&]:pl-2",
 						)}
 					>
 						{statusLabel ? (
@@ -155,42 +224,76 @@ export function StandaloneTabsView({
 						<span className="whitespace-nowrap">{labels.session}</span>
 					</button>
 				</div>
-				{tabs.map((tab) => (
-					<div
-						key={tab.key}
-						data-active={active === tab.key || undefined}
-						className={cn(TAB_SHELL_CLASS, "min-w-[72px] max-w-[180px]")}
-					>
-						<button
-							type="button"
-							role="tab"
-							aria-selected={active === tab.key}
-							title={tab.label}
-							onClick={() => onSelect(tab.key)}
-							onAuxClick={(event) => {
-								if (event.button === 1) onClose(tab.key);
-							}}
-							className={cn(TAB_BUTTON_CLASS, "pr-6")}
+				<div
+					ref={stripRef}
+					onScroll={onScroll}
+					onWheel={onWheel}
+					className={cn(
+						// 上下多留 8px 再用负边距收回：拖起来的标签有阴影，不能被滚动容器裁掉。
+						"no-scrollbar -my-2 flex min-w-0 items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain py-2",
+						tabs.length > 0 && "pl-2",
+						// 还能往那边滚时，那一端渐隐。
+						overflow.start &&
+							overflow.end &&
+							"[mask-image:linear-gradient(to_right,transparent,#000_1.25rem,#000_calc(100%-1.25rem),transparent)]",
+						overflow.start && !overflow.end && "[mask-image:linear-gradient(to_right,transparent,#000_1.25rem)]",
+						!overflow.start &&
+							overflow.end &&
+							"[mask-image:linear-gradient(to_right,#000_calc(100%-1.25rem),transparent)]",
+					)}
+				>
+					{tabs.map((tab, index) => (
+						<div
+							key={tab.key}
+							data-tabkey={tab.key}
+							data-active={active === tab.key || undefined}
+							className={cn(
+								TAB_SHELL_CLASS,
+								"max-w-[180px]",
+								// 前一格是会话标签或上一张；拖动时格子在错位，竖线全部收起。
+								!drag && active !== tab.key && active !== (tabs[index - 1]?.key ?? null) && TAB_DIVIDER_CLASS,
+								drag &&
+									(drag.key === tab.key
+										? TAB_DRAGGING_CLASS
+										: "transition-transform duration-150 ease-out motion-reduce:transition-none"),
+							)}
+							// 被拖那格的位移由 useTabStripReorder 直接写到元素上，这里不能给值，否则重渲会盖掉。
+							style={drag && drag.key !== tab.key ? { transform: `translateX(${tabShift(drag, index)}px)` } : undefined}
 						>
-							{tab.icon != null ? <TabIcon icon={tab.icon} /> : null}
-							<TabLabel>{tab.label}</TabLabel>
-							{tab.badge && tab.badge > 0 ? (
-								<span className="shrink-0 text-[10px] font-semibold tabular-nums text-primary">
-									{tab.badge > 99 ? "99+" : tab.badge}
-								</span>
-							) : null}
-						</button>
-						<button
-							type="button"
-							title={labels.close}
-							aria-label={`${labels.close}: ${tab.label}`}
-							onClick={() => onClose(tab.key)}
-							className="absolute right-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-[opacity,color,background-color] hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring group-hover/tab:opacity-100 group-data-[active]/tab:opacity-100"
-						>
-							<span aria-hidden className="icon-[mdi--close] h-3.5 w-3.5" />
-						</button>
-					</div>
-				))}
+							<button
+								type="button"
+								role="tab"
+								aria-selected={active === tab.key}
+								title={tab.label}
+								onPointerDown={(event) => reorder.onPointerDown(event, tab.key)}
+								onClick={() => {
+									if (!reorder.isClickSuppressed()) onSelect(tab.key);
+								}}
+								onAuxClick={(event) => {
+									if (event.button === 1) onClose(tab.key);
+								}}
+								className={cn(TAB_BUTTON_CLASS, "pr-3 group-data-[active]/tab:pr-7")}
+							>
+								{tab.icon != null ? <TabIcon icon={tab.icon} /> : null}
+								<TabLabel>{tab.label}</TabLabel>
+								{tab.badge && tab.badge > 0 ? (
+									<span className="shrink-0 text-[10px] font-semibold tabular-nums text-primary group-[:hover:not([data-active])]/tab:invisible">
+										{tab.badge > 99 ? "99+" : tab.badge}
+									</span>
+								) : null}
+							</button>
+							<button
+								type="button"
+								title={labels.close}
+								aria-label={`${labels.close}: ${tab.label}`}
+								onClick={() => onClose(tab.key)}
+								className="absolute right-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-[opacity,color,background-color] hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring group-hover/tab:opacity-100 group-data-[active]/tab:opacity-100"
+							>
+								<span aria-hidden className="icon-[mdi--close] h-3.5 w-3.5" />
+							</button>
+						</div>
+					))}
+				</div>
 			</ButtonGroup>
 			{/* 悬浮标签栏、键盘聚焦或菜单打开时才出现；始终占位，出现时标签不挪动。 */}
 			{addable.length > 0 ? (

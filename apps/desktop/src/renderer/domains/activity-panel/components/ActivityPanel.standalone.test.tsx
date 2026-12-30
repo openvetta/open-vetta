@@ -10,7 +10,7 @@ import {
 } from "@shared/store/atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
@@ -66,6 +66,7 @@ const dock = () => document.querySelector<HTMLElement>("[data-activity-panel-doc
 beforeEach(() => vi.stubGlobal("ResizeObserver", NoopResizeObserver));
 afterEach(() => {
 	cleanup();
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
@@ -145,6 +146,44 @@ describe("activity panel standalone mode", () => {
 		switchTo("session-b");
 		switchTo("session-a");
 		expect(selectedHeaderTab()).toBe(SESSION_TAB);
+	});
+
+	it("reorders tabs by dragging without switching to the dragged one, and remembers the order", async () => {
+		const { user, switchTo } = setup();
+		await user.click(enter());
+		await addFromMenu(user, "browser.tab");
+		// jsdom 没有 PointerEvent，不顶替的话坐标会丢。
+		vi.stubGlobal("PointerEvent", MouseEvent);
+		// jsdom 没有布局：按当前 DOM 顺序给每个标签 100px。
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+			const left = this.dataset.tabkey ? Array.from(this.parentElement?.children ?? []).indexOf(this) * 100 : 0;
+			return new DOMRect(left, 0, this.dataset.tabkey ? 100 : 1000, 28);
+		});
+		const cell = (name: string) => header().getByRole("tab", { name }).parentElement as HTMLElement;
+		const startDrag = () => {
+			fireEvent.pointerDown(header().getByRole("tab", { name: FILE_TAB }), { button: 0, clientX: 50, clientY: 10 });
+			fireEvent.pointerMove(window, { clientX: 130, clientY: 10 });
+			// 被拖的跟着指针走，旁边的滑开让位。
+			expect(cell(FILE_TAB).style.transform).toBe("translateX(80px)");
+			expect(cell("browser.tab").style.transform).toBe("translateX(-108px)");
+		};
+		const settled = () => waitFor(() => expect(cell(FILE_TAB).style.transform).toBe(""));
+
+		startDrag();
+		fireEvent.keyDown(window, { key: "Escape" });
+		await settled();
+		expect(headerTabs()).toEqual([SESSION_TAB, FILE_TAB, "browser.tab"]);
+
+		startDrag();
+		fireEvent.pointerUp(window, { clientX: 130, clientY: 10 });
+		fireEvent.click(header().getByRole("tab", { name: FILE_TAB }));
+		await settled();
+		expect(headerTabs()).toEqual([SESSION_TAB, "browser.tab", FILE_TAB]);
+		expect(selectedHeaderTab()).toBe("browser.tab");
+
+		switchTo("session-b");
+		switchTo("session-a");
+		expect(headerTabs()).toEqual([SESSION_TAB, "browser.tab", FILE_TAB]);
 	});
 
 	it("restores earlier tabs when entering again", async () => {
