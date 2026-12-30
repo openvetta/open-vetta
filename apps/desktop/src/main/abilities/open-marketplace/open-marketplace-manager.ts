@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type {
 	AddMarketplaceSourceInput,
 	MarketplaceBlockEntry,
+	MarketplaceBlockedRepository,
 	MarketplaceSource,
 	OpenMarketplaceCatalog,
 	OpenMarketplaceMcpRuntimeProgress,
@@ -59,7 +60,11 @@ export interface OpenMarketplaceManagerOptions {
 	hasInstalledPlugins?: (sourceId: string) => boolean;
 }
 
-type ApplyBlockList = (sourceId: string, blocked: readonly MarketplaceBlockEntry[]) => void | Promise<void>;
+type ApplyBlockList = (
+	sourceId: string,
+	blocked: readonly MarketplaceBlockEntry[],
+	blockedRepositories: readonly MarketplaceBlockedRepository[],
+) => void | Promise<void>;
 
 function withDownloadCounts(
 	snapshot: OpenMarketplaceSnapshot,
@@ -93,9 +98,9 @@ export class OpenMarketplaceManager {
 		this.fetchDownloadStats = options.fetchDownloadStats;
 		this.applyBlockList =
 			options.applyBlockList ??
-			(async (sourceId, blocked) => {
+			(async (sourceId, blocked, blockedRepositories) => {
 				const { applyMarketplaceBlockListInDesktop } = await import("./marketplace-blocklist-production.js");
-				applyMarketplaceBlockListInDesktop(sourceId, blocked);
+				applyMarketplaceBlockListInDesktop(sourceId, blocked, blockedRepositories);
 			});
 		this.hasInstalledPlugins =
 			options.hasInstalledPlugins ?? ((sourceId) => hasPluginsFromSource(readAbilityLedger(), sourceId));
@@ -293,9 +298,25 @@ export class OpenMarketplaceManager {
 	private async enforceBlockList(snapshot: OpenMarketplaceSnapshot): Promise<void> {
 		if (snapshot.sourceId !== COMMUNITY_MARKETPLACE_SOURCE_ID || snapshot.marketplaceVersion === null) return;
 		try {
-			await this.applyBlockList(snapshot.sourceId, snapshot.blocked ?? []);
+			await this.applyBlockList(snapshot.sourceId, snapshot.blocked ?? [], snapshot.blockedRepositories ?? []);
 		} catch (error) {
 			log.error("marketplace block list failed", { sourceId: snapshot.sourceId }, error);
+		}
+	}
+
+	/** What the community index blocks, also when its catalog is hidden; empty when it was never reachable. */
+	async communityBlocks(): Promise<{
+		plugins: readonly MarketplaceBlockEntry[];
+		repositories: readonly MarketplaceBlockedRepository[];
+	}> {
+		const source = this.store.list().find((item) => this.describeSource(item).community);
+		if (!source) return { plugins: [], repositories: [] };
+		try {
+			const snapshot = await this.workerFor(source).list();
+			return { plugins: snapshot.blocked ?? [], repositories: snapshot.blockedRepositories ?? [] };
+		} catch (error) {
+			log.warn("marketplace block list unavailable", { sourceId: source.id }, error);
+			return { plugins: [], repositories: [] };
 		}
 	}
 

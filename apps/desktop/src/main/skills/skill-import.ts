@@ -4,6 +4,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import AdmZip from "adm-zip";
+import type { AbilityInstallOrigin } from "../../preload/api-types/abilities.js";
 import { recordAbilityInstall } from "../abilities/ability-ledger.js";
 import { mainT } from "../i18n/index.js";
 import { parseFrontmatter, rewriteFrontmatterDescription } from "./skill-frontmatter.js";
@@ -39,8 +40,17 @@ function findShallowestSkillMd(rootDir: string): string | null {
 	return holder.best?.path ?? null;
 }
 
-/** 从 zip 或 tar.gz 导入一个技能；同名技能已存在时拒绝。 */
-export async function importSkillArchive(buffer: Buffer): Promise<{ name: string; version: string }> {
+export interface SkillImportOptions {
+	/** 覆盖已有的同名技能，保留启用状态与首次安装时间；缺省时遇到同名直接拒绝。 */
+	replace?: boolean;
+	origin?: AbilityInstallOrigin;
+}
+
+/** 从 zip 或 tar.gz 导入一个技能。 */
+export async function importSkillArchive(
+	buffer: Buffer,
+	{ replace = false, origin }: SkillImportOptions = {},
+): Promise<{ name: string; version: string }> {
 	await mkdir(tmpBaseDir, { recursive: true });
 	const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 	const extractDir = join(tmpBaseDir, `_import_${stamp}`);
@@ -79,11 +89,13 @@ export async function importSkillArchive(buffer: Buffer): Promise<{ name: string
 		const skillsBaseDir = getSkillBaseDir();
 		const targetDir = join(skillsBaseDir, fm.name);
 		const manifest = readSkillsManifest();
-		if (manifest[fm.name] || existsSync(targetDir)) {
+		const previous = manifest[fm.name];
+		if (!replace && (previous || existsSync(targetDir))) {
 			throw new Error(mainT("skillImport.alreadyExists", { name: fm.name }));
 		}
 
 		await mkdir(skillsBaseDir, { recursive: true });
+		if (replace) await rm(targetDir, { recursive: true, force: true });
 		cpSync(dirname(skillMdPath), targetDir, { recursive: true });
 
 		// 规范化落盘后的 SKILL.md：将 description 重写为 double-quoted，避免内含 `:` 等字符
@@ -102,20 +114,20 @@ export async function importSkillArchive(buffer: Buffer): Promise<{ name: string
 		manifest[fm.name] = {
 			name: fm.name,
 			version,
-			installedAt: new Date().toISOString(),
+			installedAt: previous?.installedAt ?? new Date().toISOString(),
 			source: "custom",
-			enabled: true,
+			enabled: previous?.enabled ?? true,
 			type: "skill",
 			alias: fm.alias,
 			description: fm.description,
 		};
 		writeSkillsManifest(manifest);
-		recordAbilityInstall("skill", fm.name, version);
+		recordAbilityInstall("skill", fm.name, version, origin ? { origin } : undefined);
 		recordSkillResourceEvent({
 			name: fm.name,
 			type: "skill",
 			source: "custom",
-			operation: "imported",
+			operation: previous ? "updated" : "imported",
 		});
 
 		return { name: fm.name, version };

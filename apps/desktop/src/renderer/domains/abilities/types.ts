@@ -6,6 +6,7 @@ import type {
 	AbilityBlock,
 	AddMarketplaceSourceInput,
 	GitHubMarketplaceOrigin,
+	GitHubRepositoryOrigin,
 	InstalledPlugin,
 	MarketplaceSource,
 	MarketplaceTrust,
@@ -110,6 +111,8 @@ export interface AbilityBase {
 	version: string;
 	/** 台账（或本地清单）记录的已安装版本。 */
 	localVersion?: string;
+	/** 用户自己从 GitHub 仓库装的；更新也直接取自那个仓库。 */
+	repositoryOrigin?: GitHubRepositoryOrigin;
 	/** 产物摘要，安装前校验；mcp / bundle 恒为空。 */
 	sha256?: string;
 	installed: boolean;

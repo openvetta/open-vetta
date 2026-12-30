@@ -570,6 +570,7 @@ export class OpenMarketplaceService {
 			syncedAt: active.state.syncedAt,
 			stale: !Number.isFinite(elapsed) || elapsed >= this.syncIntervalMs,
 			...(active.manifest.blocked ? { blocked: active.manifest.blocked } : {}),
+			...(active.manifest.blockedRepositories ? { blockedRepositories: active.manifest.blockedRepositories } : {}),
 		};
 	}
 

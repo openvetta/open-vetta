@@ -1,4 +1,11 @@
-import type { AbilityBlock, AbilityLedger, MarketplaceBlockEntry } from "../../../preload/api-types/abilities.js";
+import type {
+	AbilityBlock,
+	AbilityLedger,
+	AbilityLedgerEntry,
+	MarketplaceBlockEntry,
+	MarketplaceBlockedRepository,
+} from "../../../preload/api-types/abilities.js";
+import { COMMUNITY_MARKETPLACE_SOURCE_ID } from "./official-marketplace-source.js";
 
 export interface MarketplaceBlockListDependencies {
 	readLedger(): AbilityLedger;
@@ -8,9 +15,37 @@ export interface MarketplaceBlockListDependencies {
 	disable(pluginId: string): void;
 }
 
+/** Nobody else watches plugins installed straight from a repository, so the community index covers them too. */
+function isCoveredBy(sourceId: string, origin: AbilityLedgerEntry["origin"]): boolean {
+	if (origin?.kind === "github-repository") return sourceId === COMMUNITY_MARKETPLACE_SOURCE_ID;
+	return origin?.kind === "github-marketplace" && origin.sourceId === sourceId;
+}
+
+function findBlock(pluginId: string, entry: AbilityLedgerEntry, blocked: MarketplaceBlocks): AbilityBlock | undefined {
+	const { origin } = entry;
+	const repository =
+		origin?.kind === "github-repository"
+			? blocked.repositories.find(
+					(item) =>
+						item.id === origin.repositoryId || item.repository.toLowerCase() === origin.repository.toLowerCase(),
+				)
+			: undefined;
+	return (
+		repository ??
+		blocked.plugins.find(
+			(item) => item.slug === pluginId && (!item.versions || item.versions.includes(entry.version)),
+		)
+	);
+}
+
+export interface MarketplaceBlocks {
+	plugins: readonly MarketplaceBlockEntry[];
+	repositories: readonly MarketplaceBlockedRepository[];
+}
+
 function installedFrom(ledger: AbilityLedger, sourceId: string) {
 	return Object.entries(ledger).flatMap(([key, entry]) =>
-		key.startsWith("plugin:") && entry.origin?.kind === "github-marketplace" && entry.origin.sourceId === sourceId
+		key.startsWith("plugin:") && isCoveredBy(sourceId, entry.origin)
 			? [{ pluginId: key.slice("plugin:".length), entry }]
 			: [],
 	);
@@ -27,13 +62,11 @@ export function hasPluginsFromSource(ledger: AbilityLedger, sourceId: string): b
  */
 export function applyMarketplaceBlockList(
 	sourceId: string,
-	blocked: readonly MarketplaceBlockEntry[],
+	blocked: MarketplaceBlocks,
 	dependencies: MarketplaceBlockListDependencies,
 ): void {
 	for (const { pluginId, entry } of installedFrom(dependencies.readLedger(), sourceId)) {
-		const match = blocked.find(
-			(item) => item.slug === pluginId && (!item.versions || item.versions.includes(entry.version)),
-		);
+		const match = findBlock(pluginId, entry, blocked);
 		if (!match) {
 			if (entry.blocked) dependencies.setBlock(pluginId, undefined);
 			continue;

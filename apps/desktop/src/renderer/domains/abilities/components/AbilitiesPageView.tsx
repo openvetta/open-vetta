@@ -4,7 +4,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { defaultConversationCwdAtom } from "@shared/store/project-atoms";
 import { CapabilitiesTour } from "@shared/tour";
+import { prefillGitHubBuildChat } from "../lib/github-build-request";
+import { useAtomValue } from "jotai";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
 import {
 	ABILITY_CATEGORY_CONNECTORS,
@@ -27,6 +30,7 @@ import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMen
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AbilityUpdatesStage } from "./AbilityUpdatesStage";
 import { AddAbilityMenu } from "./AddAbilityMenu";
+import { GitHubInstallStage } from "./GitHubInstallStage";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 import { SwarmSkillCard } from "./swarm/SwarmSkillCard";
 import { SwarmSkillStage, type SwarmSkillStageTarget } from "./swarm/SwarmSkillStage";
@@ -70,6 +74,8 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 	const skillFileInputRef = useRef<HTMLInputElement>(null);
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
+	const [gitHubStageOpen, setGitHubStageOpen] = useState(false);
+	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const [swarmStage, setSwarmStage] = useState<SwarmSkillStageTarget | null>(null);
 	const [swarmExpanded, setSwarmExpanded] = useState(false);
 	// 蜂巢技能组只露两行，其余折叠；列数跟着卡片网格的断点走。
@@ -229,6 +235,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 								/>
 								<AddAbilityMenu
 									importing={model.importing}
+									onInstallFromGitHub={() => setGitHubStageOpen(true)}
 									onImportSkill={() => {
 										model.setScope("mine");
 										skillFileInputRef.current?.click();
@@ -362,6 +369,23 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 
 			{model.batchUpdate.open ? <AbilityUpdatesStage model={model.batchUpdate} /> : null}
 			<AbilityMcpDialogs mcp={model.mcp} />
+			{gitHubStageOpen ? (
+				<GitHubInstallStage
+					onClose={() => setGitHubStageOpen(false)}
+					onInstalled={() => void model.refreshLocalInstallState().catch(() => undefined)}
+					onDone={() => {
+						setGitHubStageOpen(false);
+						// 装好的能力列在「我的」里。
+						model.setScope("mine");
+					}}
+					onAddSource={model.addMarketplaceSource}
+					onBuild={(request) => {
+						setGitHubStageOpen(false);
+						prefillGitHubBuildChat(conversationCwd, request);
+						void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
+					}}
+				/>
+			) : null}
 			{sourcesDialogOpen && (
 				<MarketplaceSourcesDialog
 					sources={model.marketplaceSources}

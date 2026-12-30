@@ -43,6 +43,11 @@ Desktop 的市场来源 ref 配置为 gh-pages，无需另建注册服务或启�
 - 条目的 `trust`：`official` 或 `verified`，省略即未审核。只影响显示和排序：`official` 按 `category` 进入正常分类，其余进「社区」分组。
 - 顶层的 `blocked`：`{ slug, versions?, reason? }[]`，`versions` 省略表示所有版本，`reason` 是语言到文案的映射。
   从该来源安装的对应版本会被停用，且不能启用。
+- 顶层的 `blockedRepositories`：`{ id, repository, reason? }[]`，整个被封禁的仓库，`id` 是 GitHub 数字 ID。
+  用户直接用仓库地址安装的插件不一定被收录过，靠它和 `blocked` 一起约束。
+
+不在任何来源里的插件和技能，用户可以在「添加能力 → 从 GitHub 安装」里粘贴仓库地址安装，
+见 [ADR-0202](adr/0202-install-abilities-from-a-github-address.md)。
 
 ### 私有 GitHub 仓库
 

@@ -228,6 +228,12 @@ const blockEntrySchema = z.object({
 	reason: z.record(z.string(), z.string()).optional(),
 });
 
+const blockedRepositorySchema = z.object({
+	id: z.number().int().positive(),
+	repository: z.string().min(1),
+	reason: z.record(z.string(), z.string()).optional(),
+});
+
 export const marketplaceManifestSchema = z
 	.object({
 		schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(MARKETPLACE_SCHEMA_VERSION)]),
@@ -239,6 +245,8 @@ export const marketplaceManifestSchema = z
 		abilities: z.array(marketplaceAbilitySchema),
 		/** Installed plugins the publisher wants turned off. */
 		blocked: z.array(blockEntrySchema).optional(),
+		/** Repositories whose plugins must not run, however they were installed. */
+		blockedRepositories: z.array(blockedRepositorySchema).optional(),
 	})
 	.passthrough();
 

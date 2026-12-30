@@ -74,6 +74,21 @@ function parseEntry(value: unknown): AbilityLedgerEntry | null {
 				repository: candidate.repository,
 				...(typeof candidate.ref === "string" ? { ref: candidate.ref } : {}),
 			};
+		} else if (
+			candidate.kind === "github-repository" &&
+			typeof candidate.repository === "string" &&
+			typeof candidate.fingerprint === "string"
+		) {
+			origin = {
+				kind: "github-repository",
+				repository: candidate.repository,
+				...(typeof candidate.repositoryId === "number" ? { repositoryId: candidate.repositoryId } : {}),
+				...(typeof candidate.releaseTag === "string" ? { releaseTag: candidate.releaseTag } : {}),
+				...(typeof candidate.ref === "string" ? { ref: candidate.ref } : {}),
+				...(typeof candidate.directory === "string" ? { directory: candidate.directory } : {}),
+				...(typeof candidate.commit === "string" ? { commit: candidate.commit } : {}),
+				fingerprint: candidate.fingerprint,
+			};
 		}
 	}
 	const configVersion =
@@ -214,16 +229,16 @@ export function recordAbilityInstall(
 	const ledger = readLedgerFile();
 	const key = buildAbilityLedgerKey(type, physicalName);
 	const previous = ledger[key];
+	// 目录标识属于原来的市场；改由仓库地址安装后不能再认作那个市场条目。
+	const catalog = metadata?.origin?.kind === "github-repository" ? undefined : previous;
 	const configVersion = metadata?.configVersion ?? previous?.configVersion;
 	ledger[key] = {
 		version,
 		installedAt: previous?.installedAt ?? new Date().toISOString(),
 		origin: metadata?.origin ?? previous?.origin ?? { kind: "server" },
 		...(configVersion ? { configVersion } : {}),
-		...((metadata?.catalogId ?? previous?.catalogId)
-			? { catalogId: metadata?.catalogId ?? previous?.catalogId }
-			: {}),
-		...((metadata?.slug ?? previous?.slug) ? { slug: metadata?.slug ?? previous?.slug } : {}),
+		...((metadata?.catalogId ?? catalog?.catalogId) ? { catalogId: metadata?.catalogId ?? catalog?.catalogId } : {}),
+		...((metadata?.slug ?? catalog?.slug) ? { slug: metadata?.slug ?? catalog?.slug } : {}),
 		...(type === "mcp" ? { runtimeName: metadata?.runtimeName ?? previous?.runtimeName ?? physicalName } : {}),
 		// 封禁针对来源里的具体版本：重装同一版本不能绕过，换了版本由下一次同步重新判断；
 		// 换了来源就不再归原来的市场管，留着会永远解除不了。
@@ -237,7 +252,11 @@ export function recordAbilityInstall(
 function keepsOrigin(previous: AbilityLedgerEntry["origin"], next: AbilityLedgerEntry["origin"]): boolean {
 	if (!next) return true;
 	const sourceOf = (origin: AbilityLedgerEntry["origin"]) =>
-		origin?.kind === "github-marketplace" ? origin.sourceId : undefined;
+		origin?.kind === "github-marketplace"
+			? origin.sourceId
+			: origin?.kind === "github-repository"
+				? `repository:${origin.repository.toLowerCase()}`
+				: undefined;
 	return sourceOf(previous) === sourceOf(next);
 }
 

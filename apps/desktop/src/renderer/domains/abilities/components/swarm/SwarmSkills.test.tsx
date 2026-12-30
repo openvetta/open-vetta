@@ -70,6 +70,7 @@ function installHost(): void {
 		configurable: true,
 		value: {
 			abilities: {
+				checkGitHubUpdates: async () => ({}),
 				getLedger: async () => ({}),
 				listLocalPresentations: async () => ({}),
 				getOpenMcpSetupStatus: async () => ({}),

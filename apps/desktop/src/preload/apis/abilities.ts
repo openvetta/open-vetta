@@ -30,6 +30,13 @@ export function createAbilitiesApi(ipc: IpcRenderer): Pick<DesktopApi, "abilitie
 			getOpenMcpSetupStatus: () => ipc.invoke("vetta:abilities:get-open-mcp-setup-status"),
 			removeOpenMcpRuntime: (slug, sourceId) =>
 				ipc.invoke("vetta:abilities:remove-open-mcp-runtime", slug, sourceId),
+			inspectGitHub: (id, address) => ipc.invoke("vetta:abilities:inspect-github", id, address),
+			onGitHubInspectionProgress: (handler) =>
+				onIpcEvent(ipc, "vetta:abilities:github-inspection-progress", handler),
+			disposeGitHubInspection: (id) => ipc.invoke("vetta:abilities:dispose-github-inspection", id),
+			installFromGitHub: (id, key) => ipc.invoke("vetta:abilities:install-from-github", id, key),
+			checkGitHubUpdates: (force) => ipc.invoke("vetta:abilities:check-github-updates", force),
+			updateFromGitHub: (type, name) => ipc.invoke("vetta:abilities:update-from-github", type, name),
 		},
 	};
 }

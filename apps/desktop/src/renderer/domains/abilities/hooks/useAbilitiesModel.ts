@@ -71,9 +71,11 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 			mcpConfig: mcp.config,
 			oauthAuthByName: mcp.oauthAuthByName,
 			busyIds: actions.busyIds,
+			githubUpdates: data.githubUpdates,
 		}),
 		[
 			actions.busyIds,
+			data.githubUpdates,
 			data.ledger,
 			data.localSkills,
 			data.mcpSetupStatus,

@@ -65,6 +65,7 @@ export type * from "./api-types/config.js";
 export type * from "./api-types/debug.js";
 export type * from "./api-types/dialog.js";
 export type * from "./api-types/downloads.js";
+export type * from "./api-types/github-install.js";
 export type * from "./api-types/i18n.js";
 export type * from "./api-types/im.js";
 export type * from "./api-types/mcp.js";

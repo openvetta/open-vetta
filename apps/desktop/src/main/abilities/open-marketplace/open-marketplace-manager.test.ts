@@ -316,7 +316,7 @@ describe("OpenMarketplaceManager", () => {
 				workerFactory: () => worker,
 			});
 			const catalog = await manager.list();
-			await vi.waitFor(() => expect(applyBlockList).toHaveBeenLastCalledWith("vetta-community", blocked));
+			await vi.waitFor(() => expect(applyBlockList).toHaveBeenLastCalledWith("vetta-community", blocked, []));
 			expect(catalog.sources[0]).toMatchObject({ community: true });
 			expect(catalog.snapshots).toHaveLength(state.enabled ? 1 : 0);
 		}
@@ -347,7 +347,7 @@ describe("OpenMarketplaceManager", () => {
 			}),
 		});
 		const catalog = await manager.list();
-		expect(applyBlockList.mock.calls).toEqual([["vetta-community", [{ slug: "rival" }]]]);
+		expect(applyBlockList.mock.calls).toEqual([["vetta-community", [{ slug: "rival" }], []]]);
 		expect(catalog.snapshots).toHaveLength(2);
 	});
 });

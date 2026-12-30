@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MarketplaceBlockEntry } from "../../../preload/api-types/abilities";
+import type { MarketplaceBlockEntry, MarketplaceBlockedRepository } from "../../../preload/api-types/abilities";
 
 const testHome = vi.hoisted(() => ({ path: "" }));
 vi.mock("@vetta/action-rpc", () => ({ getVettaHomePath: () => testHome.path }));
@@ -31,13 +31,29 @@ async function setup() {
 			});
 			enabled.add(id);
 		},
-		sync(blocked: MarketplaceBlockEntry[]) {
-			applyMarketplaceBlockList(SOURCE, blocked, {
-				readLedger: ledger.readAbilityLedger,
-				setBlock: ledger.setPluginLedgerBlock,
-				isEnabled: (id) => enabled.has(id),
-				disable: (id) => enabled.delete(id),
+		installFromRepository(id: string, repository: string, repositoryId?: number) {
+			mkdirSync(join(testHome.path, "plugins", id), { recursive: true });
+			ledger.recordAbilityInstall("plugin", id, "1.0.0", {
+				origin: {
+					kind: "github-repository",
+					repository,
+					...(repositoryId ? { repositoryId } : {}),
+					fingerprint: "x",
+				},
 			});
+			enabled.add(id);
+		},
+		sync(plugins: MarketplaceBlockEntry[], repositories: MarketplaceBlockedRepository[] = []) {
+			applyMarketplaceBlockList(
+				SOURCE,
+				{ plugins, repositories },
+				{
+					readLedger: ledger.readAbilityLedger,
+					setBlock: ledger.setPluginLedgerBlock,
+					isEnabled: (id) => enabled.has(id),
+					disable: (id) => enabled.delete(id),
+				},
+			);
 		},
 	};
 }
@@ -63,6 +79,15 @@ describe("applyMarketplaceBlockList", () => {
 		]);
 		expect([...context.enabled]).toEqual(["newer", "elsewhere"]);
 		expect(["demo", "newer", "elsewhere"].map(context.isBlocked)).toEqual([true, false, false]);
+	});
+
+	it("covers plugins installed straight from a repository, also after the repository was renamed", async () => {
+		const context = await setup();
+		context.installFromRepository("by-id", "someone/one");
+		context.installFromRepository("by-repository", "someone/renamed", 42);
+		context.installFromRepository("fine", "someone/two", 43);
+		context.sync([{ slug: "by-id" }], [{ id: 42, repository: "someone/original" }]);
+		expect([...context.enabled]).toEqual(["fine"]);
 	});
 
 	it("survives reinstalling the same version and ends with an update", async () => {
