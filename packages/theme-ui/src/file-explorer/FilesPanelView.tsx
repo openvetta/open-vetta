@@ -59,7 +59,7 @@ export function FilesPanelView({
 	}
 
 	return (
-		<div className="group/files relative flex h-full min-h-0 flex-col">
+		<div className="group/files presence-scrollbar-host relative flex h-full min-h-0 flex-col">
 			{/* 菜单或弹窗打开时指针会离开面板，靠 data-state 保持显示，否则弹层会失去锚点。 */}
 			<div className="pointer-events-none absolute inset-x-1.5 bottom-3 z-20 flex justify-center opacity-0 transition-opacity duration-150 group-hover/files:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100">
 				<div className="flex max-w-full rounded-full bg-popover shadow-sm group-hover/files:pointer-events-auto has-[[data-state=open]]:pointer-events-auto">

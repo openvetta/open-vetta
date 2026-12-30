@@ -31,6 +31,10 @@
 .presence-scrollbar[data-scrollbar="hidden"] {
 	--presence-scrollbar-thumb-opacity: 0%;
 }
+/* 可选：外层加 `presence-scrollbar-host`，指针不在它上面时滚动条隐藏。拖着滑块滑出去时仍是 `active`，不隐藏。 */
+.presence-scrollbar-host:not(:hover) .presence-scrollbar:not([data-scrollbar="active"]) {
+	--presence-scrollbar-thumb-opacity: 0%;
+}
 .presence-scrollbar::-webkit-scrollbar {
 	width: var(--presence-scrollbar-width);
 }
