@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.31] — 2026-12-30
+
 - 手册新增 `publishing.md`：不用提 PR，把仓库打上 `vetta-plugin` topic 并在 Release 附上 `.vettapkg`，插件就会出现在 Vetta 的「社区」里；包含一个仓库多个插件的发版方式与没被收录时的排查。
 
 ## [0.3.30] — 2026-12-29

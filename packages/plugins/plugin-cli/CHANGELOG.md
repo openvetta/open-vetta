@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.14] — 2026-12-30
+
 ### Added
 
 - `init` adds a GitHub workflow that builds the plugin and attaches its `.vettapkg` to a release when a version tag is pushed. Together with the `vetta-plugin` repository topic, that is all it takes to be listed in Vetta. Inside an existing repository nothing is added; the manual has the file, which also covers several plugins in one repository.

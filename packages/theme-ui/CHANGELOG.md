@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-30
+
 - `ComposerActionRowView` 的弹层改用与 `Tooltip` 同一套外观的点击气泡，尖角指向按钮，与顶栏动作一致；属性不变。
 
 ## [0.9.0] — 2026-12-29
