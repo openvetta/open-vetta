@@ -40,6 +40,8 @@ export {
 	countOutputLines,
 	splitOutputIntoDisplayLines,
 } from "./BackgroundTaskStageView";
+export type { BackgroundTasksSplitViewProps } from "./BackgroundTasksSplitView";
+export { BackgroundTasksSplitView } from "./BackgroundTasksSplitView";
 export type {
 	BackgroundTaskStatus,
 	BackgroundTasksTabPanelViewProps,
@@ -55,6 +57,7 @@ export {
 	BackgroundTaskKindBadge,
 	BackgroundTaskStatusIndicator,
 	BackgroundTasksTabPanelView,
+	backgroundWorkItemKey,
 	isBackgroundWorkActive,
 } from "./BackgroundTasksTabPanelView";
 export type { BatchProgressTabPanelViewProps } from "./BatchProgressTabPanelView";
@@ -103,6 +106,8 @@ export {
 	DEFAULT_PLUGIN_TAB_ICON,
 	PluginTabPickerView,
 } from "./PluginTabPickerView";
+export type { PortsSplitViewLabels, PortsSplitViewProps } from "./PortsSplitView";
+export { PortsSplitView } from "./PortsSplitView";
 export type {
 	PortForwardViewItem,
 	PortForwardViewStatus,

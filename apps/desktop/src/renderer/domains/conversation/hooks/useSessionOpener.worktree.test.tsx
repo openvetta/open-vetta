@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from "@testing-library/react";
-import { pendingSessionCreationAtom } from "@shared/store/atoms";
+import { activeSessionAtom, activeSessionPathAtom, attachedPluginTabsAtom, pendingSessionCreationAtom } from "@shared/store/atoms";
+import { standaloneActivityByScopeAtom, standaloneStateByScopeAtom } from "@shared/store/standalone-activity-atoms";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bumpOpenSessionToken } from "../services/chat-service";
@@ -145,6 +146,40 @@ describe("useSessionOpener UI-first worktree preparation", () => {
 			},
 		]);
 		expect(store.get(pendingSessionCreationAtom)).toBeNull();
+	});
+
+	it("keeps the new-session page layout and its plugin tabs through worktree setup into the created session", async () => {
+		const worktree = "/repo/.vetta/worktrees/vetta-1";
+		const layout = { enabled: true, keys: ["file" as const, "plugin:demo:main" as const], active: null };
+		store.set(standaloneActivityByScopeAtom, new Map([["new:/repo", layout]]));
+		store.set(attachedPluginTabsAtom, new Map());
+		store.set(activeSessionAtom, null);
+		const scopeWhilePending: (string | undefined)[] = [];
+		const enabledOnceShown: boolean[] = [];
+		const unsubscribe = store.sub(activeSessionPathAtom, () => {
+			const path = store.get(activeSessionPathAtom);
+			if (path) enabledOnceShown.push(store.get(standaloneStateByScopeAtom)(path).enabled);
+		});
+		const { result } = renderHook(() => useSessionOpener());
+
+		await act(async () => {
+			await result.current.openSession("/repo", undefined, "sandbox", {
+				interactionId: "int-layout",
+				navigateBeforeCreate: true,
+				newSessionDraftKey: "new:/repo",
+				prepareWorktree: async (onProgress) => {
+					onProgress("creating");
+					scopeWhilePending.push(store.get(pendingSessionCreationAtom)?.newSessionDraftKey);
+					return worktree;
+				},
+			});
+		});
+		unsubscribe();
+
+		expect(scopeWhilePending).toEqual(["new:/repo"]);
+		expect(enabledOnceShown[0]).toBe(true);
+		expect(store.get(standaloneActivityByScopeAtom)).toEqual(new Map([["/sessions/wt-1.jsonl", layout]]));
+		expect(store.get(attachedPluginTabsAtom).get(worktree)).toEqual(["demo:main"]);
 	});
 
 	it("restores draft and navigates back to new-session when prepareWorktree is cancelled or fails", async () => {

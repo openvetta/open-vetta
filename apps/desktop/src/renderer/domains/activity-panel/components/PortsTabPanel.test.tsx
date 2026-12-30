@@ -4,12 +4,13 @@ import { activityPanelTabByProjectAtom, backgroundTasksBySessionAtom, browserUrl
 import type { BackgroundTask } from "@shared/store/background-tasks-atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { RemoteListenerScan } from "@vetta/ssh-transport";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActivityPanelContextProvider } from "../registry/context";
+import { ActivityTabLayoutContextProvider } from "../registry/activation-context";
 import { PortsTabPanel } from "./PortsTabPanel";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -61,7 +62,7 @@ const openExternal = vi.fn(async () => {});
 
 vi.stubGlobal("window", Object.assign(globalThis.window, { vetta: { ssh, shell: { openExternal } } }));
 
-function renderPanel(store = createStore(), cwd = REMOTE_CWD) {
+function renderPanel(store = createStore(), cwd = REMOTE_CWD, panel = <PortsTabPanel />) {
 	const workspace = createActivityWorkspace(cwd, cwd, ["runtime-1"]);
 	const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
 		<Provider store={store}>
@@ -70,7 +71,7 @@ function renderPanel(store = createStore(), cwd = REMOTE_CWD) {
 			</ActivityPanelContextProvider>
 		</Provider>
 	);
-	return { store, ...render(<PortsTabPanel />, { wrapper }) };
+	return { store, ...render(panel, { wrapper }) };
 }
 
 beforeEach(() => {
@@ -519,5 +520,41 @@ describe("端口面板", () => {
 		expect(await screen.findByText("sglang::scheduler_TP1")).toBeTruthy();
 		expect(screen.getAllByText("sglang::scheduler_TP1")).toHaveLength(1);
 		expect(screen.queryByText("sglang::schedul")).toBeNull();
+	});
+});
+
+describe("端口面板的独立模式", () => {
+	it("左边是远端服务、右边是已映射的；映射与取消让它在两边移动", async () => {
+		scan = {
+			tool: "ss",
+			ports: [
+				{ port: 3000, address: "127.0.0.1", processName: "next-server" },
+				{ port: 22, address: "0.0.0.0", processName: "sshd", sensitive: true },
+			],
+		};
+		const user = userEvent.setup();
+		renderPanel(
+			createStore(),
+			REMOTE_CWD,
+			<ActivityTabLayoutContextProvider value="standalone">
+				<PortsTabPanel />
+			</ActivityTabLayoutContextProvider>,
+		);
+		const services = within(screen.getByRole("region", { name: "activityPanel.ports.heading" }));
+		const forwarded = within(screen.getByRole("region", { name: "activityPanel.ports.sectionForwarded" }));
+
+		expect(await services.findByText("next-server")).toBeTruthy();
+		expect(services.getByRole("button", { name: "activityPanel.ports.sensitiveToggle" })).toBeTruthy();
+		expect(forwarded.getByText("activityPanel.ports.forwardedEmpty")).toBeTruthy();
+		// 手动入口一直在右边，不用先点开。
+		expect(forwarded.getByPlaceholderText("activityPanel.ports.remotePortPlaceholder")).toBeTruthy();
+
+		await user.click(services.getByRole("button", { name: "activityPanel.ports.forward" }));
+		expect(await forwarded.findByText("localhost:3000")).toBeTruthy();
+		expect(services.queryByText("next-server")).toBeNull();
+
+		await user.click(forwarded.getByRole("button", { name: "activityPanel.ports.stop" }));
+		expect(await services.findByText("next-server")).toBeTruthy();
+		expect(forwarded.queryByText("localhost:3000")).toBeNull();
 	});
 });

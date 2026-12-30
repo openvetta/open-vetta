@@ -7,7 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.32] — 2026-12-30
 
 - `useActivityTab()` 新增 `layout`，需要 Plugin API `^2.26.0`：活动面板标签卡可以知道自己此刻是停靠在对话右侧（`docked`）、在独立模式里占满页面（`standalone`），还是被拖成了浮窗（`floating`），切换时组件原地重渲染、状态保留。桌面端新增独立模式后，同一个面板既可能是右侧窄栏也可能是整页，此前插件只能靠量宽度去猜。旧宿主上这个字段是 `undefined`，按 `docked` 处理即可。
-- `ctx.ui.registerActivityTab` 新增 `conversationDock`，需要 Plugin API `^2.26.0`：声明 `true` 的标签卡在独立模式里占满页面时，宿主把当前会话的输入框浮在它底部，用户边看边和 agent 对话，不用切回「对话」标签。输入框、消息流、提问与审批都是宿主那一份，插件不用自己写。缺省不显示，旧宿主忽略。传对象可以调整位置、宽高、给自己工具条留的边距、默认展开还是收起、圆角、底色和气泡颜色。
+- `ctx.ui.registerActivityTab` 新增 `conversationDock`，需要 Plugin API `^2.26.0`：声明 `true` 的标签卡在独立模式里占满页面时，宿主把当前会话的输入框浮在它底部，用户边看边和 agent 对话，不用切回「对话」标签。输入框、消息流、提问与审批都是宿主那一份，插件不用自己写。缺省不显示，旧宿主忽略。传对象可以调整位置、宽高、给自己工具条留的边距、默认展开还是收起、圆角、底色和气泡颜色。面板切到不需要对话的模式时，用 `useActivityTab()` 的 `setConversationDockVisible(false)` 临时隐藏它；agent 在等用户回答或授权时仍会露出来。
 - 新增 `Conversation`、`ConversationMessages`、`ConversationComposer` 与 `useConversationStatus`，需要 Plugin API `^2.26.0` 与新权限 `conversation.embed`：把真正的对话放进插件自己的任何界面（整页视图、活动面板、弹层），位置和外框由插件决定，消息、工具卡片、流式动画、附件、模型、提问与审批都是宿主那一份。可以指定会话，也可以跟随当前会话，同屏能放多个。用法见手册 `embedded-conversation.md`。插件要用新版 `@vetta-org/plugin-vite` 重新构建，自己的样式才不会影响嵌入的对话。
 - `ctx.conversation.createSession` 新增 `activate: false`，需要 Plugin API `^2.26.0`：只新建会话，不切走用户正在看的会话。
 

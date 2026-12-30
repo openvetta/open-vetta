@@ -23,10 +23,13 @@ import { useTranslation } from "react-i18next";
 export function StandaloneTabs({
 	sessionTitle,
 	sessionCrumb,
+	sessionLabel,
 }: {
 	readonly sessionTitle: string;
 	/** 会话标签里「对话」前面的「项目 / 分支 /」。 */
 	readonly sessionCrumb?: ReactNode;
+	/** 第一个标签的名字，默认「对话」；新会话页写「新会话」。 */
+	readonly sessionLabel?: string;
 }): JSX.Element | null {
 	const { t } = useTranslation("project");
 	const view = useAtomValue(standaloneActivityViewAtom);
@@ -42,13 +45,13 @@ export function StandaloneTabs({
 	const labels = useMemo(
 		() => ({
 			tabList: t("standalone.tabList"),
-			session: t("standalone.session"),
+			session: sessionLabel ?? t("standalone.session"),
 			add: t("standalone.add"),
 			close: t("standalone.close"),
 			running: t("standalone.sessionRunning"),
 			waiting: t("standalone.sessionWaiting"),
 		}),
-		[t],
+		[sessionLabel, t],
 	);
 	if (!view.enabled || !host) return null;
 

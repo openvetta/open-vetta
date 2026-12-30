@@ -4,6 +4,8 @@
  * 选项行只留模式、项目与智能体，分支不再和它们竞争宽度。
  */
 import { render, screen } from "@testing-library/react";
+import { createStore, Provider } from "jotai";
+import { standaloneActivityByScopeAtom, standaloneActivityHostAtom } from "@shared/store/standalone-activity-atoms";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NewSessionContextBlockModel } from "./useNewSessionContextBlock";
@@ -36,12 +38,21 @@ vi.mock("@vetta-org/theme-sdk", () => ({
 	useThemeComponent: (_key: string, fallback: unknown) => fallback,
 }));
 vi.mock("@vetta-org/theme-ui/chat/NewSessionPageLayoutView", () => ({
-	NewSessionPageLayoutView: ({ hero, inputBar }: { hero?: ReactNode; inputBar?: ReactNode }) => (
-		<div>
-			{hero}
-			{inputBar}
-		</div>
-	),
+	NewSessionPageLayoutView: ({
+		dropZone,
+		hero,
+		inputBar,
+	}: {
+		dropZone: (children: ReactNode) => ReactNode;
+		hero?: ReactNode;
+		inputBar?: ReactNode;
+	}) =>
+		dropZone(
+			<>
+				{hero}
+				{inputBar}
+			</>,
+		),
 }));
 vi.mock("@domains/activity-panel/components/ActivityPanel", () => ({ ActivityPanel: () => null }));
 vi.mock("@shared/workspace/active-session-runtime", () => ({ useActiveSessionRuntimeIds: () => [] }));
@@ -73,8 +84,9 @@ afterEach(() => {
 	slot.width = 800;
 });
 
-function renderPage(worktree: NewSessionWorktreeModel): void {
+function renderPage(worktree: NewSessionWorktreeModel, store = createStore()): void {
 	render(
+		<Provider store={store}>
 		<NewSessionPageView
 			activityPanelCwd={null}
 			activityPanelScenario={"conversation" as never}
@@ -98,7 +110,8 @@ function renderPage(worktree: NewSessionWorktreeModel): void {
 			contextBlock={{ contexts: [], renderContext: () => null } as unknown as NewSessionContextBlockModel}
 			subtitle=""
 			worktree={worktree}
-		/>,
+		/>
+		</Provider>,
 	);
 }
 
@@ -134,5 +147,19 @@ describe("NewSessionPageView 分支选择器位置", () => {
 		renderPage({ ...gitWorktree, projectCwd: null });
 
 		expect(screen.queryByTestId("worktree-selector")).toBeNull();
+	});
+});
+
+describe("NewSessionPageView 独立模式", () => {
+	it("切到别的标签时本页只是藏起来，输入框仍挂载", () => {
+		const store = createStore();
+		const scope = "new:/repo";
+		store.set(standaloneActivityHostAtom, { scope, workspaceId: "/repo", tabs: [{ key: "file", label: "File" }], offBar: [] });
+		store.set(standaloneActivityByScopeAtom, new Map([[scope, { enabled: true, keys: ["file" as const], active: "file" as const }]]));
+		renderPage(gitWorktree, store);
+
+		const column = screen.getByTestId("input-bar").closest("[data-new-session-column]");
+		expect(column?.classList.contains("invisible")).toBe(true);
+		expect(column?.hasAttribute("inert")).toBe(true);
 	});
 });

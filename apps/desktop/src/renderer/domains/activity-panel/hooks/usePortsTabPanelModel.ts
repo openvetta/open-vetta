@@ -9,8 +9,8 @@ import { parseProjectLocation } from "@vetta/ssh-transport/project-uri";
 import type {
 	PortRowViewItem,
 	PortScanState,
-	PortsTabPanelViewLabels,
-	PortsTabPanelViewProps,
+	PortsSplitViewLabels,
+	PortsSplitViewProps,
 } from "@vetta-org/theme-ui/activity";
 import { useAtomValue, useSetAtom } from "jotai";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -88,7 +88,7 @@ function sortTime(row: RowDraft): number | undefined {
  * 排序的列表，映射只是某一行的状态；手动输入端口号收在「+」后面——多数时候用户并不需要
  * 记住那个号。
  */
-export function usePortsTabPanelModel(): PortsTabPanelViewProps {
+export function usePortsTabPanelModel(): PortsSplitViewProps {
 	const { t, i18n } = useTranslation(["chat", "common"]);
 	const workspace = useActivityWorkspace();
 	const hostId = useRemoteProjectHostId(workspace.cwd);
@@ -303,7 +303,7 @@ export function usePortsTabPanelModel(): PortsTabPanelViewProps {
 	);
 
 	const labels = useMemo(
-		(): PortsTabPanelViewLabels => ({
+		(): PortsSplitViewLabels => ({
 			heading: t("activityPanel.ports.heading"),
 			runningStat: (count: number) => t("activityPanel.ports.runningStat", { count }),
 			forwardedStat: (count: number) => t("activityPanel.ports.forwardedStat", { count }),
@@ -312,6 +312,8 @@ export function usePortsTabPanelModel(): PortsTabPanelViewProps {
 			manualTitle: t("activityPanel.ports.manualTitle"),
 			remotePortLabel: t("activityPanel.ports.remotePortLabel"),
 			localPortLabel: t("activityPanel.ports.localPortLabel"),
+			forwardedEmpty: t("activityPanel.ports.forwardedEmpty"),
+			noOtherServices: t("activityPanel.ports.noOtherServices"),
 			empty: t("activityPanel.ports.empty"),
 			emptyHint: t("activityPanel.ports.emptyHint"),
 			remotePortPlaceholder: t("activityPanel.ports.remotePortPlaceholder"),

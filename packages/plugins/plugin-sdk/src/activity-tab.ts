@@ -26,6 +26,14 @@ export interface ActivityTabContextValue {
 	 * standalone page narrow. Needs Plugin API `^2.26.0`; undefined on older hosts.
 	 */
 	layout: ActivityTabLayout;
+	/**
+	 * Hide or show the conversation this tab declared with `conversationDock`,
+	 * e.g. while the panel is in a mode where the input would be in the way.
+	 * Shown by default and again whenever the panel mounts; the host still brings
+	 * it up while the agent waits for the user's answer or approval. No effect on
+	 * tabs without a dock. Needs Plugin API `^2.26.0`; undefined on older hosts.
+	 */
+	setConversationDockVisible: (visible: boolean) => void;
 }
 
 /**
@@ -37,6 +45,7 @@ export const __ActivityTabContext = createContext<ActivityTabContextValue>({
 	cwd: null,
 	active: false,
 	layout: "docked",
+	setConversationDockVisible: () => {},
 });
 
 /** The panel scope of the activity tab this component is rendered in. */

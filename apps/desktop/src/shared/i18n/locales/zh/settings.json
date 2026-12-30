@@ -1535,6 +1535,12 @@
   "appIcon_cook": "烹饪",
   "appIcon_travel": "旅行",
   "appIcon_sleep": "睡眠",
+  "section_appearance-session-layout": "默认会话布局",
+  "sessionLayoutHint": "独立模式下，对话和各个面板并列成顶栏里的标签。手动切换过的会话保持原来的布局。",
+  "sessionLayouts": {
+    "split": "分屏",
+    "standalone": "独立模式"
+  },
   "section_appearance-ui-zoom": "界面大小",
   "uiZoomReset": "恢复默认",
   "uiZoomSliderLabel": "界面大小",

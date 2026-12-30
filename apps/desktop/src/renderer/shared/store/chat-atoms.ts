@@ -82,6 +82,8 @@ export interface PendingSessionCreation {
 	interactionId: string;
 	/** Optional live status label shown while preparing resources (e.g. worktree setup) before session.create. */
 	statusLabel?: string;
+	/** Draft key of the new-session page this started from; its layout applies until the session has a path. */
+	newSessionDraftKey?: string;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { StandaloneMenu } from "@domains/activity-panel/components/StandaloneMenu";
 import type { HeaderActionBarItem } from "@vetta-org/theme-ui/chat";
 import { ChatHeaderActions } from "@vetta-org/theme-ui/chat/ChatHeaderActionsView";
 import { ConversationHeaderActions } from "@domains/header-actions/ConversationHeaderActions";
@@ -5,6 +6,8 @@ import { ConversationHeaderActions } from "@domains/header-actions/ConversationH
 interface NewSessionHeaderActionsProps {
 	activityOpen: boolean;
 	onToggleActivity: () => void;
+	/** 独立模式没有右侧面板，面板开关换成独立模式菜单。 */
+	standalone: boolean;
 	onTogglePin: () => void;
 	panelTitle: string;
 	pinTitle: string;
@@ -22,6 +25,7 @@ interface NewSessionHeaderActionsProps {
 export function NewSessionHeaderActions({
 	activityOpen,
 	onToggleActivity,
+	standalone,
 	onTogglePin,
 	panelTitle,
 	pinTitle,
@@ -44,7 +48,13 @@ export function NewSessionHeaderActions({
 			builtins={builtins}
 			cwd={cwd}
 			surface="new-session"
-			pinned={<ChatHeaderActions.Panel title={panelTitle} open={activityOpen} onClick={onToggleActivity} />}
+			pinned={
+				standalone ? (
+					<StandaloneMenu />
+				) : (
+					<ChatHeaderActions.Panel title={panelTitle} open={activityOpen} onClick={onToggleActivity} />
+				)
+			}
 		/>
 	);
 }

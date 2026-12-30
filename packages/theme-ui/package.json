@@ -205,6 +205,10 @@
 			"types": "./src/activity/BackgroundTaskStageView.tsx",
 			"import": "./src/activity/BackgroundTaskStageView.tsx"
 		},
+		"./activity/BackgroundTasksSplitView": {
+			"types": "./src/activity/BackgroundTasksSplitView.tsx",
+			"import": "./src/activity/BackgroundTasksSplitView.tsx"
+		},
 		"./activity/BackgroundTasksTabPanelView": {
 			"types": "./src/activity/BackgroundTasksTabPanelView.tsx",
 			"import": "./src/activity/BackgroundTasksTabPanelView.tsx"
@@ -236,6 +240,10 @@
 		"./activity/PluginTabPickerView": {
 			"types": "./src/activity/PluginTabPickerView.tsx",
 			"import": "./src/activity/PluginTabPickerView.tsx"
+		},
+		"./activity/PortsSplitView": {
+			"types": "./src/activity/PortsSplitView.tsx",
+			"import": "./src/activity/PortsSplitView.tsx"
 		},
 		"./activity/PortsTabPanelView": {
 			"types": "./src/activity/PortsTabPanelView.tsx",

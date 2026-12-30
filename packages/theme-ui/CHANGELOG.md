@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 新增 `BackgroundTasksSplitView` 与 `PortsSplitView`：后台任务、端口映射在宽屏下的左右布局。`BackgroundTasksTabPanelView` 新增可选的 `selectedItemKey`，并导出 `backgroundWorkItemKey`。原有视图外观不变。
+
 ## [0.10.0] — 2026-12-30
 
 - 活动面板拖到最宽后先停住，继续拉可以触发宿主的动作：`ActivityPanelRoot` 新增可选的 `onPullPastMax`，`ActivityPanelResizeHandle` 新增可选的 `pullHint`。`ResizeHandle` 的 `onResize` 可以返回 `false` 提前结束拖拽。不传时行为不变。

@@ -16,6 +16,8 @@ interface FakeSession {
 const mocks = vi.hoisted(() => ({
 	sessions: [] as FakeSession[],
 	canvasRenders: 0,
+	/** 旧宿主没有这个方法，默认不给。 */
+	setDockVisible: undefined as ((visible: boolean) => void) | undefined,
 	startDesignServer: vi.fn(),
 	// 必须是稳定引用：t 在开设计那个 effect 的依赖里，每次渲染换新函数会无限重开。
 	t: (key: string) => key,
@@ -23,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@vetta-org/plugin-sdk", () => ({
-	useActivityTab: () => ({ cwd: "C:/project", active: true }),
+	useActivityTab: () => ({ cwd: "C:/project", active: true, setConversationDockVisible: mocks.setDockVisible }),
 	useTranslation: () => ({ t: mocks.t }),
 }));
 
@@ -143,6 +145,7 @@ beforeEach(() => {
 	});
 	mocks.sessions.length = 0;
 	mocks.canvasRenders = 0;
+	mocks.setDockVisible = undefined;
 	mocks.startDesignServer.mockReset();
 	mocks.startDesignServer.mockImplementation(async (_ctx: unknown, dir: string) => ({
 		port: 53114,
@@ -196,4 +199,26 @@ it("opens interaction mode on the frame it was run from", async () => {
 	const view = host.querySelector<HTMLElement>('[data-testid="interaction"]');
 	expect(view?.dataset.active).toBe("true");
 	expect(view?.dataset.entry).toBe("login");
+});
+
+it("hides the floating conversation while trying the design out, and shows it again on the canvas", async () => {
+	let dockVisible = true;
+	mocks.setDockVisible = (visible) => {
+		dockVisible = visible;
+	};
+	await act(async () => root.render(<CanvasTab />));
+	await flush();
+	await setFrames([{ id: "home", x: 0 }]);
+	expect(dockVisible).toBe(true);
+
+	await act(async () => interactButton().click());
+	expect(dockVisible).toBe(false);
+
+	const design = [...host.querySelectorAll("button")].find(
+		(entry) =>
+			entry.textContent?.includes("interaction.toggle.design") ||
+			entry.getAttribute("aria-label") === "interaction.toggle.design",
+	);
+	await act(async () => design?.click());
+	expect(dockVisible).toBe(true);
 });
