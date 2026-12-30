@@ -65,8 +65,9 @@ const TAB_DIVIDER_CLASS =
 const TAB_DRAGGING_CLASS =
 	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-lg transition-none hover:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] data-[active]:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))]";
 
+/** 32px：与旁边玻璃按钮组的外框等高（28px 按钮加上下各 2px 内边距）；幽灵组的内边距看不见，一律去掉。 */
 const TAB_BUTTON_CLASS =
-	"flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-selected:text-foreground";
+	"flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-selected:text-foreground";
 
 /**
  * 放不下时在右缘渐隐，不加省略号。渐隐区是文字后的 0.75rem 留白，用负边距借按钮的右内边距，不撑宽标签。
@@ -102,6 +103,7 @@ function AddTabMenu({
 				<ButtonGroupItem
 					title={label}
 					aria-label={label}
+					className="h-8"
 					icon={<span aria-hidden className="icon-[mdi--plus] h-4 w-4" />}
 				/>
 			</PopoverTrigger>
@@ -178,7 +180,7 @@ export function StandaloneTabsView({
 	const { stripRef, overflow, onScroll, onWheel } = useTabStripScroll(active, tabs.length);
 	const reorder = useTabStripReorder({ keys: tabs.map((tab) => tab.key), stripRef, onReorder });
 	const { drag } = reorder;
-	// 顶栏放不下时右侧先收进「更多」，第一个标签也只留「对话」；还放不下，后面的标签横向滚动。
+	// 空间一紧张右侧先收进「更多」；收完还放不下，第一个标签只留「对话」，再不够就横向滚动。
 	const crowded = useHeaderCrowded();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const sessionRef = useRef<HTMLDivElement>(null);
@@ -188,7 +190,7 @@ export function StandaloneTabsView({
 		sessionStatus === "waiting" ? labels.waiting : sessionStatus === "running" ? labels.running : undefined;
 	return (
 		<div ref={rootRef} className="group/standalone-tabs no-drag flex min-w-0 items-center gap-1">
-			<ButtonGroup variant="ghost" role="tablist" aria-label={labels.tabList} className="min-w-0">
+			<ButtonGroup variant="ghost" role="tablist" aria-label={labels.tabList} className="min-w-0 p-0">
 				<div ref={sessionRef} data-active={active === null || undefined} className={TAB_SHELL_CLASS}>
 					{/* 按钮的点击范围铺满整格，点项目名也是切回对话；分支徽标自己开回点击，菜单照常可用。 */}
 					<div
@@ -299,7 +301,7 @@ export function StandaloneTabsView({
 			{addable.length > 0 ? (
 				<ButtonGroup
 					variant="ghost"
-					className="shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/standalone-tabs:opacity-100 has-[[data-state=open]]:opacity-100"
+					className="shrink-0 p-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/standalone-tabs:opacity-100 has-[[data-state=open]]:opacity-100"
 				>
 					<AddTabMenu label={labels.add} entries={addable} onAdd={onAdd} />
 				</ButtonGroup>
