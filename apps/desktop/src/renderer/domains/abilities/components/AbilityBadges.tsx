@@ -24,8 +24,11 @@ function CommunityTrustBadge({ trust }: { trust: Exclude<CommunityTrust, "offici
 		<span
 			title={t(`community.trustHint.${trust}`)}
 			className={cn(
-				"inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-				trust === "unreviewed" ? "bg-amber-500/15 text-amber-400" : "bg-primary/10 text-primary",
+				"inline-flex shrink-0 items-center text-[10px]",
+				// 社区里大多数都未审核，逐张用警告色等于满屏报警；启用前会单独说明风险。
+				trust === "unreviewed"
+					? "text-muted-foreground/70"
+					: "rounded-full bg-primary/10 px-1.5 py-0.5 font-medium text-primary",
 			)}
 		>
 			{t(`community.trust.${trust}`)}
