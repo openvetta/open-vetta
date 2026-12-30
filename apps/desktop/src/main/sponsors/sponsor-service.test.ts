@@ -9,7 +9,6 @@ const PROVIDER = {
 	api: "openai-completions",
 	baseUrl: "https://api.acme.test/v1",
 	url: "https://acme.test/?from=provider",
-	icon: IMAGE,
 };
 const SPONSOR = {
 	id: "acme",
@@ -17,8 +16,7 @@ const SPONSOR = {
 	startsAt: "2027-01-05T00:00:00+08:00",
 	endsAt: "2027-02-05T00:00:00+08:00",
 	tagline: { zh: "一句话", en: "One line" },
-	description: { zh: "介绍", en: "About" },
-	logo: { light: IMAGE, dark: IMAGE },
+	icon: IMAGE,
 	placements: {
 		welcome: { url: "https://acme.test/?from=welcome" },
 		homepage: { url: "https://acme.test/?from=homepage" },
@@ -55,10 +53,8 @@ describe("parseSponsorFeed", () => {
 		expect(parseSponsorFeed(feed({ ...SPONSOR, placements: { welcome: { url } } }))?.[0]?.links).toEqual({});
 	});
 
-	it("图片只接受内嵌的 SVG 与 PNG，避免打开界面时请求外部地址", () => {
-		expect(parseSponsorFeed(feed({ ...SPONSOR, logo: { light: "https://acme.test/a.png", dark: IMAGE } }))).toEqual(
-			[],
-		);
+	it("图标只接受内嵌的 SVG 与 PNG，避免打开界面时请求外部地址", () => {
+		expect(parseSponsorFeed(feed({ ...SPONSOR, icon: "https://acme.test/a.png" }))).toEqual([]);
 	});
 
 	it("服务商信息不合规时只去掉服务商", () => {

@@ -12,9 +12,6 @@ vi.mock("@vetta-org/theme-ui/settings", () => ({
 vi.mock("./ModelsDefaultModelSection", () => ({
 	ModelsDefaultModelSection: () => <section data-testid="model-settings-section">default-model</section>,
 }));
-vi.mock("@shared/sponsors/SponsorBanners", () => ({
-	SponsorBanners: ({ placement }: { placement: string }) => <section data-testid="model-settings-section">{placement}</section>,
-}));
 vi.mock("./PresetProvidersSection", () => ({
 	PresetProvidersSection: () => <section data-testid="model-settings-section">preset-providers</section>,
 }));
@@ -37,7 +34,6 @@ describe("ModelsSettingsView", () => {
 
 		expect(screen.getAllByTestId("model-settings-section").map((section) => section.textContent)).toEqual([
 			"default-model",
-			"provider-card",
 			"preset-providers",
 			"providers",
 			"transport",

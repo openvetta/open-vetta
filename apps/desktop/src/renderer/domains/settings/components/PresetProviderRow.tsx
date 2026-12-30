@@ -8,6 +8,8 @@ import type {
 
 export function PresetProviderRow({
 	row,
+	description,
+	link,
 	draftKey,
 	saving,
 	labels,
@@ -22,6 +24,8 @@ export function PresetProviderRow({
 	onOpenManagedGuide,
 }: {
 	row: PresetProviderRowModel;
+	description?: string;
+	link?: { readonly label: string; readonly onOpen: () => void };
 	draftKey: string;
 	saving: boolean;
 	labels: PresetProvidersSectionLabels;
@@ -39,6 +43,8 @@ export function PresetProviderRow({
 	return (
 		<PresetProviderRowView
 			row={row}
+			description={description}
+			link={link}
 			draftKey={draftKey}
 			saving={saving}
 			labels={labels}

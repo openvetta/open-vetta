@@ -1610,6 +1610,8 @@
   "requestFailed": "Request failed",
   "modelsTitle": "Model Configuration",
   "fetchFailed": "Failed to fetch",
+  "sponsoredProviders": "Sponsored providers",
+  "visitWebsite": "Visit website",
   "presetProviders": "Preset Providers",
   "clickRetry": "Click to retry",
   "noPresetProviders": "No preset providers",

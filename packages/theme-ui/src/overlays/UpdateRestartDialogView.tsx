@@ -4,7 +4,7 @@ import { cn, OVERLAY_BACKDROP_CLASS, PANEL_SHADOW_CLASS } from "@vetta-org/ui/ut
 import { ReleaseNoteMarkdown, type ReleaseNoteImageTarget } from "./ReleaseNoteMarkdown";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 import { GithubStarLink } from "../shared/GithubStarLink";
-import { SponsorBannerView, type SponsorView } from "../shared/SponsorCard";
+import { SponsorLineView, type SponsorView } from "../shared/SponsorViews";
 
 /**
  * 更新对话框的底部状态条：检查中 / 下载进度 / 出错。
@@ -50,7 +50,7 @@ export interface UpdateRestartDialogViewProps {
 	readonly status?: UpdateRestartDialogStatus;
 	/** 描述行右侧的「去 GitHub 点 Star」入口。 */
 	readonly githubStar?: UpdateRestartDialogAction;
-	/** 赞助展示位，排在更新说明之前。 */
+	/** 赞助展示位，标题区下面每家一行。 */
 	readonly sponsors?: readonly UpdateRestartDialogSponsor[];
 	readonly subtitle?: string;
 	readonly title: string;
@@ -152,14 +152,14 @@ export function UpdateRestartDialogView({
 										{githubStar && <GithubStarLink label={githubStar.label} onClick={githubStar.onClick} />}
 									</p>
 								)}
-								{status && <StatusLine status={status} />}
 								{sponsors && sponsors.length > 0 && (
-									<div className="mt-5 space-y-2">
+									<div className="mt-2.5 space-y-1.5">
 										{sponsors.map((sponsor) => (
-											<SponsorBannerView key={sponsor.id} sponsor={sponsor} />
+											<SponsorLineView key={sponsor.id} sponsor={sponsor} />
 										))}
 									</div>
 								)}
+								{status && <StatusLine status={status} />}
 								{releaseNote && (
 									<div className="mt-5">
 										<div className="markdown-body text-[13px] leading-[1.6] break-words text-muted-foreground">

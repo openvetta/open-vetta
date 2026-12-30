@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Switch, cn } from "@vetta-org/ui";
 import { InputField } from "./SettingsFormFields";
 import { settingRowDividerClass } from "./SettingChrome";
+import { ProviderLinkButton } from "./SponsoredProvidersSectionView";
 
 export interface PresetProviderRowModelView {
 	readonly displayName: string;
@@ -53,6 +54,10 @@ export interface PresetProviderRowViewLabels {
 
 export interface PresetProviderRowViewProps {
 	readonly row: PresetProviderRowModelView;
+	/** 启用前代替模型数显示的一句介绍。 */
+	readonly description?: string;
+	/** 行右侧的快捷链接。 */
+	readonly link?: { readonly label: string; readonly onOpen: () => void };
 	readonly draftKey: string;
 	readonly saving: boolean;
 	readonly labels: PresetProviderRowViewLabels;
@@ -74,6 +79,8 @@ export interface PresetProviderRowViewProps {
 
 export function PresetProviderRowView({
 	row,
+	description,
+	link,
 	draftKey,
 	saving,
 	labels,
@@ -134,6 +141,8 @@ export function PresetProviderRowView({
 						<div className="mt-0.5 truncate text-[11px] text-muted-foreground">
 							{managed && !row.adopted ? (
 								labels.managedNotConnected
+							) : description && !row.adopted ? (
+								<span title={description}>{description}</span>
 							) : (
 								<>
 									{labels.modelsCount(row.models.length)}
@@ -145,6 +154,7 @@ export function PresetProviderRowView({
 				</button>
 
 				<div className="flex h-8 items-center justify-end gap-1.5">
+					{link && <ProviderLinkButton label={link.label} onClick={link.onOpen} />}
 					{managed && onOpenManagedGuide && (
 						<Button
 							variant="ghost"

@@ -9,8 +9,7 @@ function sponsor(provider: Partial<SponsorProvider> = {}): Sponsor {
 		startsAt: 0,
 		endsAt: 1,
 		tagline: { zh: "", en: "" },
-		description: { zh: "", en: "" },
-		logo: { light: "", dark: "" },
+		icon: "",
 		links: {},
 		provider: {
 			id: "acme",

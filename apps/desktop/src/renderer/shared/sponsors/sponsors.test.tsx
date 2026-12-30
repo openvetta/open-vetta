@@ -3,7 +3,6 @@ import type { SponsorInfo } from "@preload/api.js";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SponsorBanners } from "./SponsorBanners";
 import { SponsorWelcomeCard } from "./SponsorWelcomeCard";
 
 const language = vi.hoisted(() => ({ current: "zh" }));
@@ -15,8 +14,7 @@ const ACME: SponsorInfo = {
 	id: "acme",
 	name: "Acme",
 	tagline: { zh: "一句话", en: "One line" },
-	description: { zh: "介绍", en: "About" },
-	logo: { light: "data:image/png;base64,AA==", dark: "data:image/png;base64,AA==" },
+	icon: "data:image/png;base64,AA==",
 	links: { welcome: "https://acme.test/?from=welcome", "provider-card": "https://acme.test/?from=card" },
 	configured: false,
 };
@@ -45,34 +43,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("SponsorBanners", () => {
-	it("标明赞助，点击打开这个展示位自己的链接", async () => {
-		render(<SponsorBanners placement="provider-card" />);
-		await userEvent.click(await screen.findByRole("button", { name: "sponsor.badge · Acme" }));
-		expect(screen.getByText("sponsor.badge")).toBeTruthy();
-		expect(opened).toEqual(["https://acme.test/?from=card"]);
-	});
-
-	it("跟随界面语言", async () => {
-		language.current = "en";
-		render(<SponsorBanners placement="provider-card" />);
-		expect(await screen.findByText("One line")).toBeTruthy();
-	});
-
-	it("没有配置的展示位不出现，远程下线后立即消失", async () => {
-		const { container } = render(<SponsorBanners placement="update" />);
-		await act(async () => {});
-		expect(container.innerHTML).toBe("");
-		cleanup();
-
-		render(<SponsorBanners placement="provider-card" />);
-		await screen.findByText("一句话");
-		sponsors = [];
-		await act(async () => notifyChanged());
-		expect(screen.queryByText("一句话")).toBeNull();
-	});
-});
-
 describe("SponsorWelcomeCard", () => {
 	it("关闭后不再出现，换一家赞助商才会再介绍一次", async () => {
 		render(<SponsorWelcomeCard />);
@@ -99,5 +69,27 @@ describe("SponsorWelcomeCard", () => {
 		render(<SponsorWelcomeCard />);
 		await act(async () => {});
 		expect(screen.queryByText("一句话")).toBeNull();
+	});
+
+	it("标明赞助，文案跟随界面语言", async () => {
+		language.current = "en";
+		render(<SponsorWelcomeCard />);
+		expect(await screen.findByText("One line")).toBeTruthy();
+		expect(screen.getByText("sponsor.badge")).toBeTruthy();
+	});
+
+	it("没有配置这个展示位时不出现，远程下线后立即消失", async () => {
+		const { welcome: _welcome, ...links } = ACME.links;
+		sponsors = [{ ...ACME, links }];
+		const { container } = render(<SponsorWelcomeCard />);
+		await act(async () => {});
+		expect(container.innerHTML).toBe("");
+
+		sponsors = [ACME];
+		await act(async () => notifyChanged());
+		expect(screen.getByText("一句话")).toBeTruthy();
+		sponsors = [];
+		await act(async () => notifyChanged());
+		expect(container.innerHTML).toBe("");
 	});
 });

@@ -233,6 +233,11 @@ export type {
 	SpacesSettingsViewProps,
 } from "./SpacesSettingsView";
 export { SpacesSettingsView } from "./SpacesSettingsView";
+export {
+	ProviderLinkButton,
+	SponsoredProviderLinkRowView,
+	SponsoredProvidersSectionView,
+} from "./SponsoredProvidersSectionView";
 export type { StorageEntryView, StorageOwnerView } from "./StorageExplorer";
 export type {
 	StorageAutoCleanupView,

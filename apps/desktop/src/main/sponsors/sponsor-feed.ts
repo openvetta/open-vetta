@@ -5,8 +5,7 @@ const PLACEMENTS: readonly SponsorPlacement[] = ["provider-card", "update", "wel
 const PROVIDER_APIS = ["openai-completions", "openai-responses", "anthropic-messages"] as const;
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const IMAGE_PATTERN = /^data:image\/(?:svg\+xml|png);base64,[A-Za-z0-9+/]+=*$/;
-const MAX_IMAGE_LENGTH = 100_000;
-/** 启用后会随配置写进 models.json，比 Logo 收得更紧。 */
+/** 启用服务商后会随配置写进 models.json，所以收得紧。 */
 const MAX_ICON_LENGTH = 12_000;
 
 export interface SponsorProvider {
@@ -18,7 +17,7 @@ export interface SponsorProvider {
 	readonly icon: string;
 }
 
-export interface Sponsor extends Omit<SponsorInfo, "configured"> {
+export interface Sponsor extends Omit<SponsorInfo, "configured" | "providerId"> {
 	readonly startsAt: number;
 	readonly endsAt: number;
 	readonly provider?: SponsorProvider;
@@ -47,7 +46,8 @@ export function isSponsorActive(sponsor: Sponsor, now: number): boolean {
 
 export function toSponsorInfo(sponsor: Sponsor, providers: ConfiguredProviders): SponsorInfo {
 	const { startsAt: _startsAt, endsAt: _endsAt, provider, ...info } = sponsor;
-	return { ...info, configured: provider ? isProviderConfigured(provider, providers) : false };
+	if (!provider) return { ...info, configured: false };
+	return { ...info, providerId: provider.id, configured: isProviderConfigured(provider, providers) };
 }
 
 /** 从内置列表启用的，或者自己手动填了同一家地址的，都算已配置。 */
@@ -63,22 +63,18 @@ function parseSponsor(value: unknown): Sponsor | null {
 	const startsAt = parseTime(value.startsAt);
 	const endsAt = parseTime(value.endsAt);
 	const tagline = parseText(value.tagline);
-	const description = parseText(value.description);
 	const offer = parseText(value.offer);
-	if (startsAt === null || endsAt === null || startsAt >= endsAt || !tagline || !description) return null;
-	if (!isRecord(value.logo)) return null;
-	const { light, dark } = value.logo;
-	if (!isImage(light, MAX_IMAGE_LENGTH) || !isImage(dark, MAX_IMAGE_LENGTH)) return null;
-	const provider = parseProvider(value.provider);
+	if (startsAt === null || endsAt === null || startsAt >= endsAt || !tagline) return null;
+	if (!isIcon(value.icon)) return null;
+	const provider = parseProvider(value.provider, value.icon);
 	return {
 		id: value.id,
 		name: value.name,
 		startsAt,
 		endsAt,
 		tagline,
-		description,
 		...(offer ? { offer } : {}),
-		logo: { light, dark },
+		icon: value.icon,
 		links: parseLinks(value.placements),
 		...(provider ? { provider } : {}),
 	};
@@ -94,12 +90,11 @@ function parseLinks(value: unknown): Sponsor["links"] {
 	return links;
 }
 
-function parseProvider(value: unknown): SponsorProvider | null {
+function parseProvider(value: unknown, icon: string): SponsorProvider | null {
 	if (!isRecord(value) || !isId(value.id) || !isText(value.name)) return null;
 	const api = PROVIDER_APIS.find((candidate) => candidate === value.api);
-	if (!api || !isHttpsUrl(value.baseUrl) || !isHttpsUrl(value.url) || !isImage(value.icon, MAX_ICON_LENGTH))
-		return null;
-	return { id: value.id, name: value.name, api, baseUrl: value.baseUrl, url: value.url, icon: value.icon };
+	if (!api || !isHttpsUrl(value.baseUrl) || !isHttpsUrl(value.url)) return null;
+	return { id: value.id, name: value.name, api, baseUrl: value.baseUrl, url: value.url, icon };
 }
 
 function parseText(value: unknown): SponsorText | null {
@@ -127,8 +122,8 @@ function isId(value: unknown): value is string {
 	return typeof value === "string" && ID_PATTERN.test(value);
 }
 
-function isImage(value: unknown, maxLength: number): value is string {
-	return typeof value === "string" && value.length <= maxLength && IMAGE_PATTERN.test(value);
+function isIcon(value: unknown): value is string {
+	return typeof value === "string" && value.length <= MAX_ICON_LENGTH && IMAGE_PATTERN.test(value);
 }
 
 function isHttpsUrl(value: unknown): value is string {

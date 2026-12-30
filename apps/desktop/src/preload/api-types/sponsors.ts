@@ -10,11 +10,12 @@ export interface SponsorInfo {
 	id: string;
 	name: string;
 	tagline: SponsorText;
-	description: SponsorText;
-	/** 优惠信息，单独突出。 */
+	/** 优惠信息。 */
 	offer?: SponsorText;
-	/** data URL，按界面深浅色取用。 */
-	logo: { light: string; dark: string };
+	/** data URL。 */
+	icon: string;
+	/** 对应的预设服务商 ID；没有可启用的模型服务时不带。 */
+	providerId?: string;
 	/** 各展示位的跳转链接；没有的位置不展示。 */
 	links: Partial<Record<SponsorPlacement, string>>;
 	/** 用户已经配置了这家的模型服务，不必再向他推荐。 */

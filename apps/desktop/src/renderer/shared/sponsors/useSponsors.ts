@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 export interface SponsorItem extends SponsorView {
 	readonly id: string;
 	readonly configured: boolean;
+	/** 这家在预设服务商里对应的 ID；没有可启用的服务时为空。 */
+	readonly providerId?: string;
 }
 
 /** 某个展示位当前要展示的赞助商。读不到时为空，展示位整个不出现。 */
@@ -41,11 +43,11 @@ export function useSponsors(placement: SponsorPlacement, enabled = true): readon
 				{
 					id: sponsor.id,
 					configured: sponsor.configured,
+					providerId: sponsor.providerId,
 					name: sponsor.name,
 					tagline: text(sponsor.tagline),
-					description: text(sponsor.description),
 					...(sponsor.offer ? { offer: text(sponsor.offer) } : {}),
-					logo: sponsor.logo,
+					icon: sponsor.icon,
 					badge: t("sponsor.badge"),
 					onOpen: () => void window.vetta.shell.openExternal(url),
 				},
