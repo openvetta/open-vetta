@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { useChatBackground } from "@shared/hooks/useChatBackground";
 import { CHAT_BACKGROUND_STORAGE_KEY } from "@shared/theme/chat-background";
 import { THEMES } from "@shared/theme/themes";
+import { defaultSessionLayoutAtom } from "@shared/store/standalone-activity-atoms";
 import { applyInitialUserBubbleAppearance, USER_BUBBLE_PALETTE } from "@shared/theme/user-bubble-appearance";
 import { createStore, Provider } from "jotai";
 import { useState } from "react";
@@ -464,5 +465,19 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		await userEvent.click(within(row).getByRole("switch"));
 
 		expect(setGithubStarVisible).toHaveBeenCalledWith(false);
+	});
+});
+
+describe("默认会话布局", () => {
+	it("选独立模式后成为默认", async () => {
+		const store = createStore();
+		const view = render(
+			<Provider store={store}>
+				<AppearanceSettingsView model={model()} />
+			</Provider>,
+		);
+		await userEvent.click(view.getByRole("button", { name: "section_appearance-session-layout" }));
+		await userEvent.click(await within(document.body).findByRole("menuitemradio", { name: "sessionLayouts.standalone" }));
+		expect(store.get(defaultSessionLayoutAtom)).toBe("standalone");
 	});
 });

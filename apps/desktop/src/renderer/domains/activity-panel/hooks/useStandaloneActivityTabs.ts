@@ -3,8 +3,8 @@ import type { ActivityTabKey } from "@shared/lib/project-profile";
 import {
 	resolveStandaloneView,
 	type StandaloneAddableTab,
-	standaloneActivityByScopeAtom,
 	standaloneActivityHostAtom,
+	standaloneStateByScopeAtom,
 } from "@shared/store/standalone-activity-atoms";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useLayoutEffect, useMemo } from "react";
@@ -31,9 +31,9 @@ export function useStandaloneActivityTabs({
 	restorableTabs: readonly StandaloneAddableTab[];
 	availablePluginTabs: readonly StandaloneAddableTab[];
 }): StandaloneActivityTabs {
-	const byScope = useAtomValue(standaloneActivityByScopeAtom);
+	const stateOf = useAtomValue(standaloneStateByScopeAtom);
 	const setHost = useSetAtom(standaloneActivityHostAtom);
-	const state = scope ? byScope.get(scope) : undefined;
+	const state = scope ? stateOf(scope) : undefined;
 
 	// 布局前上报：顶栏标签、会话列的显隐与面板内容在同一帧切换。
 	useLayoutEffect(() => {

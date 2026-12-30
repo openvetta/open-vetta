@@ -18,6 +18,46 @@ export interface StandaloneActivityState {
 
 export const EMPTY_STANDALONE_ACTIVITY: StandaloneActivityState = { enabled: false, keys: [], active: null };
 
+export const SESSION_LAYOUTS = ["split", "standalone"] as const;
+export type SessionLayout = (typeof SESSION_LAYOUTS)[number];
+
+export function isSessionLayout(value: unknown): value is SessionLayout {
+	return SESSION_LAYOUTS.some((layout) => layout === value);
+}
+
+const DEFAULT_LAYOUT_STORAGE_KEY = "vetta-default-session-layout";
+
+function loadDefaultSessionLayout(): SessionLayout {
+	try {
+		const stored = localStorage.getItem(DEFAULT_LAYOUT_STORAGE_KEY);
+		return isSessionLayout(stored) ? stored : "split";
+	} catch {
+		return "split";
+	}
+}
+
+const defaultSessionLayoutStateAtom = atom<SessionLayout>(loadDefaultSessionLayout());
+
+/** 外观设置里的默认布局：没有手动切换过的会话都按它显示。 */
+export const defaultSessionLayoutAtom = atom(
+	(get) => get(defaultSessionLayoutStateAtom),
+	(_get, set, layout: SessionLayout) => {
+		set(defaultSessionLayoutStateAtom, layout);
+		try {
+			localStorage.setItem(DEFAULT_LAYOUT_STORAGE_KEY, layout);
+		} catch {
+			// 写不进去时只在本次运行里生效。
+		}
+	},
+);
+
+const EMPTY_STANDALONE_ENABLED: StandaloneActivityState = { ...EMPTY_STANDALONE_ACTIVITY, enabled: true };
+
+/** 没有记录时的布局状态。 */
+const defaultStandaloneStateAtom = atom((get) =>
+	get(defaultSessionLayoutStateAtom) === "standalone" ? EMPTY_STANDALONE_ENABLED : EMPTY_STANDALONE_ACTIVITY,
+);
+
 const STORAGE_KEY = "vetta-standalone-activity";
 const SCHEMA_VERSION = 1;
 /** 只留最近改过布局的这么多个会话，避免记录随会话数一直涨。 */
@@ -63,6 +103,13 @@ export const standaloneActivityByScopeAtom = atom(
 		}
 	},
 );
+
+/** 某个会话当前的布局状态。 */
+export const standaloneStateByScopeAtom = atom((get) => {
+	const byScope = get(standaloneActivityStateAtom);
+	const fallback = get(defaultStandaloneStateAtom);
+	return (scope: string): StandaloneActivityState => byScope.get(scope) ?? fallback;
+});
 
 /** 加一张标签（已有则不重复），`focus` 决定是否切过去。 */
 export function addStandaloneTab(
@@ -149,7 +196,7 @@ export function resolveStandaloneView(
 export const standaloneActivityViewAtom = atom<StandaloneActivityView>((get) => {
 	const host = get(standaloneActivityHostAtom);
 	if (!host) return SPLIT_VIEW;
-	return resolveStandaloneView(get(standaloneActivityByScopeAtom).get(host.scope), host.tabs);
+	return resolveStandaloneView(get(standaloneStateByScopeAtom)(host.scope), host.tabs);
 });
 
 /** 当前会话是否在独立模式、前台是谁；单独成 atom，角标之类的变化不会让会话页跟着重渲。 */
@@ -171,7 +218,7 @@ export const updateStandaloneActivityAtom = atom(
 		const scope = get(standaloneActivityHostAtom)?.scope;
 		if (!scope) return;
 		const map = get(standaloneActivityByScopeAtom);
-		const state = map.get(scope) ?? EMPTY_STANDALONE_ACTIVITY;
+		const state = get(standaloneStateByScopeAtom)(scope);
 		const next = update(state);
 		if (next === state) return;
 		const updated = new Map(map);

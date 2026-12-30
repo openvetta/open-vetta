@@ -279,6 +279,12 @@ export const SETTINGS_SECTIONS = [
 	{ tab: "appearance", id: "appearance-ui-zoom", title: "界面大小", titleKey: "section_appearance-ui-zoom" },
 	{
 		tab: "appearance",
+		id: "appearance-session-layout",
+		title: "默认会话布局",
+		titleKey: "section_appearance-session-layout",
+	},
+	{
+		tab: "appearance",
 		id: "appearance-chat-background",
 		title: "聊天外观",
 		titleKey: "section_appearance-chat-background",

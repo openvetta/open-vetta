@@ -22,6 +22,7 @@ async function launch() {
 		openSession,
 		enter: (key: "file" | "browser") => store.set(enterStandaloneModeAtom, key),
 		exit: () => store.set(exitStandaloneModeAtom),
+		setDefault: (layout: "split" | "standalone") => store.set(atoms.defaultSessionLayoutAtom, layout),
 		view: () => {
 			const { enabled, tabs, active } = store.get(atoms.standaloneActivityViewAtom);
 			return { enabled, tabs: tabs.map((tab) => tab.key), active };
@@ -61,5 +62,31 @@ describe("standalone layout across restarts", () => {
 			app.openSession("a");
 			expect(app.view().enabled).toBe(false);
 		}
+	});
+});
+
+describe("default session layout", () => {
+	beforeEach(() => localStorage.clear());
+
+	it("applies to sessions the user never switched and survives a restart", async () => {
+		const before = await launch();
+		before.openSession("switched");
+		before.enter("file");
+		before.exit();
+		before.setDefault("standalone");
+
+		const after = await launch();
+		after.openSession("untouched");
+		expect(after.view()).toEqual({ enabled: true, tabs: [], active: null });
+		after.openSession("switched");
+		expect(after.view().enabled).toBe(false);
+	});
+
+	it("lets a session leave the default standalone layout", async () => {
+		const app = await launch();
+		app.setDefault("standalone");
+		app.openSession("a");
+		app.exit();
+		expect(app.view().enabled).toBe(false);
 	});
 });
