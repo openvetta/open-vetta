@@ -12,13 +12,13 @@ import {
 	type FilePreviewItem,
 	filePreviewAtom,
 	mountedActivityWorkspacesAtom,
+	openActivityTabAtom,
 	persistCurrentInputActionState,
 	pluginInputActionsAtom,
 	pluginWorkspaceViewHeadersAtom,
 	promptAttachmentAtom,
 	resolveActivityWorkspaceKey,
 	setActivityPanelWidthAtom,
-	setActivityPanelWidthTabAtom,
 	setActivityTabDefaultWidthAtom,
 	workspaceViewHeaderKey,
 } from "@shared/store/atoms";
@@ -211,15 +211,15 @@ function openPluginActivityTab(
 	const recordsBefore = store.get(attachedPluginTabsAtom).get(scopeKey) ?? [];
 	const alreadyAttached = explicitTabVisibility(recordsBefore, key) === true;
 	writePluginTabVisibility(scopeKey, pluginId, tabId, true);
-	const active = new Map(store.get(activityPanelTabByProjectAtom));
-	const activeBefore = active.get(scopeKey) ?? null;
-	active.set(scopeKey, `plugin:${key}` as ActivityTabKey);
-	store.set(activityPanelTabByProjectAtom, active);
+	const activeBefore = store.get(activityPanelTabByProjectAtom).get(scopeKey) ?? null;
 	registerOpenWidth(pluginId, tabId, options?.width);
 	// 宽度必须和 open 写在同一次同步调用里：面板宽度是瞬间到位、靠 transform 滑出的，
 	// 等面板挂载后再按选中卡重算，就是滑完之后再猛地一拉。
-	if (isForegroundActivityScope(scopeKey)) store.set(setActivityPanelWidthTabAtom, `plugin:${key}`);
-	store.set(activityPanelOpenAtom, true);
+	store.set(openActivityTabAtom, {
+		workspaceId: scopeKey,
+		key: `plugin:${key}` as ActivityTabKey,
+		syncWidth: isForegroundActivityScope(scopeKey),
+	});
 	console.debug(
 		`[activity-tab-debug] open ${JSON.stringify({
 			pluginId,
@@ -233,7 +233,7 @@ function openPluginActivityTab(
 			recordsBefore,
 			recordsAfter: store.get(attachedPluginTabsAtom).get(scopeKey) ?? [],
 			activeBefore,
-			activeAfter: active.get(scopeKey) ?? null,
+			activeAfter: store.get(activityPanelTabByProjectAtom).get(scopeKey) ?? null,
 			panelOpen: store.get(activityPanelOpenAtom),
 		})}`,
 	);
