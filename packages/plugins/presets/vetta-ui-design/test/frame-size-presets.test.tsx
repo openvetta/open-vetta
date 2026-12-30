@@ -144,15 +144,15 @@ it("resize mode jumps to the frame's category, marks the matching card and says 
 	view.cleanup();
 });
 
-it("left panel starts beside the vertical toolbar and stacks presets in a vertically scrolling grid", () => {
+it("right panel sits beside the vertical toolbar and stacks presets in a vertically scrolling grid", () => {
 	const created: Array<{ width: number; height: number }> = [];
 	const view = mount(
-		<ToolPanel side="left" open offsetTop={40} label="panel">
+		<ToolPanel side="right" open offsetTop={40} label="panel">
 			<FrameSizePanel target={null} vertical onPick={(size) => created.push(size)} />
 		</ToolPanel>,
 	);
 	const panel = view.host.querySelector("section") as HTMLElement;
-	expect(panel.style.left).toBe("62px");
+	expect(panel.style.right).toBe("62px");
 	expect(panel.style.top).toBe("96px");
 	expect(panel.style.height).toBe("");
 	expect(view.host.querySelector("[role='tabpanel']")?.className).toContain("overflow-y-auto");

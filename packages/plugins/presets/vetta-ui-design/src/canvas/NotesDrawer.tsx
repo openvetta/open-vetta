@@ -17,9 +17,9 @@ const PANEL_GAP = 12;
 const PANEL_TOP = 48;
 /** 面板高度上限：内容撑多高就多高，最多吃掉画布的这个比例。 */
 const PANEL_MAX_HEIGHT = "80%";
-/** 面板打开时从画布左侧占走的总宽度；「定位到备注」按剩下的区域居中。 */
-export function notesPanelInset(left = PANEL_GAP): number {
-	return left + PANEL_WIDTH + PANEL_GAP;
+/** 面板打开时从画布那一侧占走的总宽度；「定位到备注」按剩下的区域居中。 */
+export function notesPanelInset(edge = PANEL_GAP): number {
+	return edge + PANEL_WIDTH + PANEL_GAP;
 }
 
 interface NotesDrawerProps {
@@ -30,16 +30,16 @@ interface NotesDrawerProps {
 	onLocate(noteId: string): void;
 	/** 查看模式的横幅压在画布顶部，面板要跟着往下让（同右上角按钮组）。 */
 	offsetTop: number;
-	/** 面板左边缘；工具栏竖排在左侧时要让到它右边。 */
-	left?: number;
+	/** 给了就贴画布右侧、离右边缘这么远（工具栏竖排在右侧时，面板挨着它）；缺省贴左侧。 */
+	right?: number;
 	onClose(): void;
 }
 
 /**
- * 左侧备注抽屉：待处理/已处理两段、让 Vetta 处理（全部/单条）、清空已处理。
+ * 备注抽屉：待处理/已处理两段、让 Vetta 处理（全部/单条）、清空已处理。
  * 宽度限死不推挤画布（画布本来就吃宽度），关掉即恢复。
  */
-export function NotesDrawer({ store, session, cwd, onLocate, offsetTop, left = PANEL_GAP, onClose }: NotesDrawerProps) {
+export function NotesDrawer({ store, session, cwd, onLocate, offsetTop, right, onClose }: NotesDrawerProps) {
 	const { t } = useTranslation();
 	const handoff = useNotesHandoff(cwd);
 	const [, setVersion] = useState(0);
@@ -104,7 +104,7 @@ export function NotesDrawer({ store, session, cwd, onLocate, offsetTop, left = P
 		<div
 			data-vetd-scrollable=""
 			className="vetd-note vetd-note-drawer-enter vetd-note-surface pointer-events-auto absolute z-40 flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-popover shadow-2xl ring-1 ring-black/5"
-			style={{ top: PANEL_TOP + offsetTop, left, width: PANEL_WIDTH, maxHeight: PANEL_MAX_HEIGHT }}
+			style={{ top: PANEL_TOP + offsetTop, ...(right === undefined ? { left: PANEL_GAP } : { right }), width: PANEL_WIDTH, maxHeight: PANEL_MAX_HEIGHT }}
 			onPointerDown={(event) => event.stopPropagation()}
 			onPointerMove={(event) => event.stopPropagation()}
 			onPointerUp={(event) => event.stopPropagation()}

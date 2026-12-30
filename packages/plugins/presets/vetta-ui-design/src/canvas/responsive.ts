@@ -8,7 +8,7 @@ import { type RefObject, useEffect, useState } from "react";
  * 档位是离散的：宽度连续变化时只有跨过阈值才会重渲染，拖分栏不会让整张画布每帧重渲。
  */
 
-/** 底部工具栏：full 带放大和缩放加减；compact 收掉加减、关放大；tight 再窄就可滚动。 */
+/** 底部工具栏：full 带缩放加减；compact 收掉加减；tight 再窄就可滚动。 */
 export type DockDensity = "full" | "compact" | "tight";
 /** 右上角按钮组：full 带文字；icons 版本历史和导出只留图标；minimal 连运行也只留图标。 */
 export type CornerDensity = "full" | "icons" | "minimal";
@@ -18,7 +18,7 @@ export interface CanvasDensity {
 	corner: CornerDensity;
 }
 
-/** 完整底部工具栏（含放大余量）大约 490px 宽，再加两侧各 12px 的边距。 */
+/** 完整底部工具栏大约 490px 宽，再加两侧各 12px 的边距。 */
 const DOCK_FULL_MIN = 560;
 /** 紧凑档（无缩放加减、图标 30px）约 370px。 */
 const DOCK_COMPACT_MIN = 400;
@@ -33,7 +33,7 @@ export function densityOf(width: number): CanvasDensity {
 	};
 }
 
-/** 竖排在左侧时看的是画布高度：完整一列约 470px，上下各让出 60px 给标题和边距。 */
+/** 竖排在右侧时看的是画布高度：完整一列约 470px，上下各让出 60px 给标题和边距。 */
 const VERTICAL_DOCK_FULL_MIN = 600;
 /** 紧凑一列约 310px，同样让出上下。 */
 const VERTICAL_DOCK_COMPACT_MIN = 440;

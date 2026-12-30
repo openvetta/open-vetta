@@ -56,7 +56,7 @@ import {
 	setFrameError,
 } from "./design-runtime";
 import { DesignSystemDialog } from "./DesignSystemDialog";
-import { BOTTOM_PANEL_LIFT, LEFT_PANEL_INSET, LEFT_PANEL_OFFSET, ToolPanel } from "./ToolPanel";
+import { BOTTOM_PANEL_LIFT, SIDE_PANEL_INSET, SIDE_PANEL_OFFSET, ToolPanel } from "./ToolPanel";
 import { CanvasCornerActions } from "./CanvasCornerActions";
 import type { MaterialAction, MaterialProgress } from "./ExportMenu";
 import { byCanvasOrder } from "./frame-order";
@@ -147,7 +147,7 @@ interface DesignCanvasProps {
 	titleSlot: ReactNode;
 	/** 右上角最右端的「设计 / 交互」开关（挂在角落按钮组的末尾）。 */
 	modeToggle?: ReactNode;
-	/** 独立模式：工具栏竖排在左侧，它的面板也从左侧展开；否则横排在底部。 */
+	/** 独立模式：工具栏竖排在右侧，它的面板也从右侧展开；否则横排在底部。 */
 	verticalToolbar: boolean;
 	/** 「运行交互」：切到交互模式并直接进入这一帧。引用要稳定，它在 Frame Menu 的依赖里。 */
 	onRunInteraction(frameId: string): void;
@@ -752,10 +752,11 @@ export const DesignCanvas = memo(function DesignCanvas({
 			const pos = noteWorldPosition(note, (frameId) => manifestRef.current.frames.find((f) => f.id === frameId));
 			const { width, height } = sizeRef.current;
 			const zoom = viewportRef.current.zoom;
-			// 定位只由面板里的条目发起，那时面板一定开着：按它让出的可见区域（面板右边
-			// 那块）居中，否则「居中」正好把气泡送到面板底下。
-			const visibleWidth = Math.max(width - notesPanelInset(verticalToolbar ? LEFT_PANEL_OFFSET : undefined), width * 0.35);
-			view.commitViewport({ zoom, x: width - visibleWidth / 2 - pos.x * zoom, y: height / 2 - pos.y * zoom });
+			// 定位只由面板里的条目发起，那时面板一定开着：按它让出的可见区域（没被面板
+			// 盖住的那块）居中，否则「居中」正好把气泡送到面板底下。
+			const visibleWidth = Math.max(width - notesPanelInset(verticalToolbar ? SIDE_PANEL_OFFSET : undefined), width * 0.35);
+			const centerX = verticalToolbar ? visibleWidth / 2 : width - visibleWidth / 2;
+			view.commitViewport({ zoom, x: centerX - pos.x * zoom, y: height / 2 - pos.y * zoom });
 			// 定位到一个被隐藏的气泡等于把视口挪到空白处：先把备注层拉回来。
 			showNotes();
 			setOpenNoteId(noteId);
@@ -1945,9 +1946,9 @@ export const DesignCanvas = memo(function DesignCanvas({
 		(size: { width: number; height: number }, radius: number): void => {
 			const bounds = containerRef.current?.getBoundingClientRect();
 			if (!bounds) return;
-			// 面板盖住了视口的下沿或左侧，中心取剩下的可见区域。
+			// 面板盖住了视口的下沿或右侧，中心取剩下的可见区域。
 			const center = verticalToolbar
-				? toWorld(bounds.left + (bounds.width + LEFT_PANEL_INSET) / 2, bounds.top + bounds.height / 2)
+				? toWorld(bounds.left + (bounds.width - SIDE_PANEL_INSET) / 2, bounds.top + bounds.height / 2)
 				: toWorld(bounds.left + bounds.width / 2, bounds.top + (bounds.height - BOTTOM_PANEL_LIFT) / 2);
 			const at = placeNewFrame(size, center, session.manifest.frames, FRAME_GAP);
 			setTool("select");
@@ -1966,7 +1967,15 @@ export const DesignCanvas = memo(function DesignCanvas({
 		[sizeTargetId, applySize, createFromPreset],
 	);
 
-	const handleToggleHistory = useCallback((): void => setHistoryOpen((open) => !open), []);
+	// 工具栏竖排在右侧时，版本历史与工具面板占同一块地方：后开的顶掉先开的。
+	const toolPanelOpen = tool === "frame" || tool === "note";
+	useEffect(() => {
+		if (verticalToolbar && toolPanelOpen) setHistoryOpen(false);
+	}, [verticalToolbar, toolPanelOpen]);
+	const handleToggleHistory = useCallback((): void => {
+		if (verticalToolbar && toolPanelOpen) setTool("select");
+		setHistoryOpen((open) => !open);
+	}, [verticalToolbar, toolPanelOpen]);
 	const handleZoomReset = useCallback((): void => {
 		view.commitViewport({ ...viewportRef.current, zoom: 1 });
 	}, [view.commitViewport, viewportRef]);
@@ -2235,7 +2244,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 					cwd={cwd}
 					onLocate={focusNote}
 					offsetTop={peek ? PEEK_BANNER_HEIGHT : 0}
-					left={verticalToolbar ? LEFT_PANEL_OFFSET : undefined}
+					right={verticalToolbar ? SIDE_PANEL_OFFSET : undefined}
 					onClose={() => setTool("select")}
 				/>
 			) : null}
@@ -2319,6 +2328,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 					}}
 					onRestored={reloadAll}
 					offsetTop={peek ? PEEK_BANNER_HEIGHT : 0}
+					right={verticalToolbar ? SIDE_PANEL_OFFSET : undefined}
 					onClose={() => setHistoryOpen(false)}
 				/>
 			) : null}
@@ -2327,7 +2337,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 			    新建模式点一下在视口中心新建；改尺寸模式（从 Frame Menu 进来）点一下改选中的那个 frame。 */}
 			<ToolPanel
 				open={tool === "frame"}
-				side={verticalToolbar ? "left" : "bottom"}
+				side={verticalToolbar ? "right" : "bottom"}
 				offsetTop={peek ? PEEK_BANNER_HEIGHT : 0}
 				label={t("canvas.size.panelLabel")}
 			>

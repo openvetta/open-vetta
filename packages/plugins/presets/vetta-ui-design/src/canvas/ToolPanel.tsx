@@ -6,14 +6,14 @@ const BOTTOM_PANEL_HEIGHT = 196;
 const BOTTOM_PANEL_GAP = 8;
 /** 面板开着时底部工具栏要抬高多少。 */
 export const BOTTOM_PANEL_LIFT = BOTTOM_PANEL_HEIGHT + BOTTOM_PANEL_GAP;
-/** 从左侧滑出时的宽度，够放两列预设卡片。 */
-const LEFT_PANEL_WIDTH = 272;
-/** 左侧竖排工具栏占的宽度（12 边距 + 42 栏宽）加间距，左侧各面板都从它右边开始。 */
-export const LEFT_PANEL_OFFSET = 62;
-/** 左侧面板开着时从画布左边占走的总宽度（工具栏 + 面板）。 */
-export const LEFT_PANEL_INSET = LEFT_PANEL_OFFSET + LEFT_PANEL_WIDTH;
-/** 左上角标题区的高度，左侧面板从它下面开始。 */
-const LEFT_PANEL_TOP = 56;
+/** 从右侧滑出时的宽度，够放两列预设卡片。 */
+const SIDE_PANEL_WIDTH = 272;
+/** 右侧竖排工具栏占的宽度（12 边距 + 42 栏宽）加间距，右侧各面板都贴在它左边。 */
+export const SIDE_PANEL_OFFSET = 62;
+/** 右侧面板开着时从画布右边占走的总宽度（工具栏 + 面板）。 */
+export const SIDE_PANEL_INSET = SIDE_PANEL_OFFSET + SIDE_PANEL_WIDTH;
+/** 右上角按钮组的高度，右侧面板从它下面开始。 */
+const SIDE_PANEL_TOP = 56;
 /** 收起过渡时长（与 TOOL_PANEL_TRANSITION 的 transform 时长一致），收完后卸载子节点。 */
 const TOOL_PANEL_CLOSE_MS = 360;
 
@@ -22,9 +22,9 @@ export const TOOL_PANEL_TRANSITION = "transform 360ms cubic-bezier(0.22, 1, 0.36
 
 interface ToolPanelProps {
 	open: boolean;
-	/** 跟着工具栏走：工具栏在底部就从底部伸起，竖排在左侧就从左侧滑出。 */
-	side: "bottom" | "left";
-	/** 顶部被查看模式横幅占掉的高度（px），只影响左侧面板。 */
+	/** 跟着工具栏走：工具栏在底部就从底部伸起，竖排在右侧就从右侧滑出。 */
+	side: "bottom" | "right";
+	/** 顶部被查看模式横幅占掉的高度（px），只影响右侧面板。 */
 	offsetTop?: number;
 	label: string;
 	children: ReactNode;
@@ -33,7 +33,7 @@ interface ToolPanelProps {
 /**
  * 画布工具的通用扩展面板：某个工具需要一块比浮层更大的操作区时，从工具栏那一侧展开。
  * 底部：伸起一块通栏圆角面板，工具栏同时被它顶高（见 ControlBar 的 lift）。
- * 左侧：从工具栏底下滑到它右边，工具栏不动，刚点过的按钮还在光标下。
+ * 右侧：从工具栏底下滑到它左边，工具栏不动，刚点过的按钮还在光标下。
  * 以后各工具的扩展面板都挂在这里，这个壳只管位置、动效和不吃画布手势。
  *
  * 不裁剪溢出：底部面板里的下拉菜单要朝上伸出面板之外（卡片行自己有横向滚动）。
@@ -65,10 +65,10 @@ export const ToolPanel = memo(function ToolPanel({ open, side, offsetTop = 0, la
 				...(side === "bottom"
 					? { height: BOTTOM_PANEL_HEIGHT, transform: open ? "translateY(0)" : "translateY(calc(100% + 24px))" }
 					: {
-							left: LEFT_PANEL_OFFSET,
-							top: LEFT_PANEL_TOP + offsetTop,
-							width: LEFT_PANEL_WIDTH,
-							transform: open ? "translateX(0)" : `translateX(calc(-100% - ${LEFT_PANEL_OFFSET + 12}px))`,
+							right: SIDE_PANEL_OFFSET,
+							top: SIDE_PANEL_TOP + offsetTop,
+							width: SIDE_PANEL_WIDTH,
+							transform: open ? "translateX(0)" : `translateX(calc(100% + ${SIDE_PANEL_OFFSET + 12}px))`,
 						}),
 				opacity: open ? 1 : 0,
 				transition: TOOL_PANEL_TRANSITION,

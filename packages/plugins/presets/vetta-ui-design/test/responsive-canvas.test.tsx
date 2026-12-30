@@ -132,9 +132,9 @@ it("corner actions keep their labels in full and lose history/export text in ico
 	icons.cleanup();
 });
 
-it("vertical toolbar docks to the left, is capped by height and keeps the zoom readout one button wide", () => {
+it("vertical toolbar docks to the right, is capped by height and keeps the zoom readout one button wide", () => {
 	const view = mount(<ControlBar {...barProps} vertical lift={204} density="tight" />);
-	const wrapper = view.host.querySelector<HTMLElement>("[data-vetd-dock='left']");
+	const wrapper = view.host.querySelector<HTMLElement>("[data-vetd-dock='right']");
 	expect(wrapper?.style.maxHeight).toBe("calc(100% - 120px)");
 	// 面板从旁边滑出，工具栏不跟着抬升。
 	expect(wrapper?.style.transform).toBe("translateY(-50%)");
@@ -143,4 +143,31 @@ it("vertical toolbar docks to the left, is capped by height and keeps the zoom r
 	view.cleanup();
 
 	expect([600, 599, 440, 439].map(verticalDockDensityOf)).toEqual(["full", "compact", "compact", "tight"]);
+});
+
+it("vertical toolbar swaps the notes switch for an eye button whose name follows the visibility", () => {
+	let visible = true;
+	const bar = () => (
+		<ControlBar
+			{...barProps}
+			vertical
+			notesVisible={visible}
+			onToggleNotes={() => {
+				visible = !visible;
+			}}
+		/>
+	);
+	const before = mount(bar());
+	expect(before.host.querySelector("[role='switch']")).toBeNull();
+	act(() => before.host.querySelector<HTMLButtonElement>("button[aria-label='notes.visibility.hide']")?.click());
+	before.cleanup();
+	expect(visible).toBe(false);
+
+	const after = mount(bar());
+	expect(after.host.querySelector("button[aria-label='notes.visibility.show']")).not.toBeNull();
+	after.cleanup();
+
+	const horizontal = mount(<ControlBar {...barProps} />);
+	expect(horizontal.host.querySelector("[role='switch']")?.getAttribute("aria-checked")).toBe("true");
+	horizontal.cleanup();
 });
