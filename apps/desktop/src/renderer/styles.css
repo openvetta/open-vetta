@@ -550,6 +550,52 @@ textarea:disabled,
 	border-right-color: color-mix(in srgb, var(--border) 60%, transparent);
 }
 
+/* 与系统窗口圆角同样大小：macOS 26 起约 16px，更早 10px，Windows 11 为 8px。 */
+:root {
+	--window-corner-radius: 8px;
+}
+:root[data-platform="mac"] {
+	--window-corner-radius: 16px;
+}
+:root[data-platform="mac"][data-window-corners="small"] {
+	--window-corner-radius: 10px;
+}
+
+/* 独立模式：内容区贴着侧边栏的上下两个角做成圆角，与窗口右侧两个角对称。
+   内容真的裁掉这两个角（用 clip 而不是 clip-path，浮窗等 fixed 元素不受影响），缺口由侧边栏的
+   ::before 用同一层底色补上，半透明底不会叠两遍；分割线改由 ::after 画，跟着弧线走。 */
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) ~ .app-main-frame {
+	overflow: clip;
+	border-radius: var(--window-corner-radius) 0 0 var(--window-corner-radius);
+}
+
+:root .app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface {
+	border-right-color: transparent;
+}
+
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before,
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::after {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	left: calc(100% + 1px);
+	width: var(--window-corner-radius);
+	pointer-events: none;
+}
+
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before {
+	--corner-cutout: transparent calc(var(--window-corner-radius) - 0.5px), #000 calc(var(--window-corner-radius) + 0.5px);
+	background-color: inherit;
+	mask:
+		radial-gradient(circle at 100% 100%, var(--corner-cutout)) top / 100% var(--window-corner-radius) no-repeat,
+		radial-gradient(circle at 100% 0, var(--corner-cutout)) bottom / 100% var(--window-corner-radius) no-repeat;
+}
+
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::after {
+	border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+	border-radius: var(--window-corner-radius) 0 0 var(--window-corner-radius);
+}
+
 /* 玻璃只在 macOS 上画，其余平台按扁平画：Windows / Linux 的窗口底是不透明平涂，没有 macOS 毛玻璃窗口
    那层透明与阴影做过渡，深色下的内高光、投影和背景模糊会显得突兀。组件本身不判断平台，这是应用层的取舍。 */
 :root:not([data-platform="mac"]) :is([data-slot="button-group"], [data-slot="glass-button"])[data-variant="glass"] {

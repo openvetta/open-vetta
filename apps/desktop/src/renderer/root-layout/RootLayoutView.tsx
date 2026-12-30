@@ -14,6 +14,7 @@ import { CommandMenu } from "../domains/command-menu/components/CommandMenu";
 import { useActiveWorkspaceViewHeader } from "../domains/plugins/components/WorkspaceViewHeaderSlot";
 import { Sidebar } from "../domains/project/components/sidebar/Sidebar";
 import { pageHeaderImmersiveAtom } from "../shared/store/atoms";
+import { standaloneModeAtom } from "../shared/store/standalone-activity-atoms";
 import { PageHeader } from "../shared/app-shell/page-header";
 import { SessionOpenProvider } from "../shared/app-shell/session-open-context";
 import { TooltipProvider } from "../shared/components/ui/tooltip";
@@ -61,6 +62,7 @@ export function RootLayoutView({ model }: RootLayoutViewProps): JSX.Element {
 	// 内容占满全高，视图自己的门面从窗口第一像素开始，不再被 44px 页头推出一条空带。
 	const workspaceViewHeader = useActiveWorkspaceViewHeader();
 	const pageImmersive = useAtomValue(pageHeaderImmersiveAtom);
+	const standaloneMode = useAtomValue(standaloneModeAtom);
 	const {
 		actions,
 		narrow,
@@ -104,6 +106,8 @@ export function RootLayoutView({ model }: RootLayoutViewProps): JSX.Element {
 				data-sidebar-collapsed={sidebarCollapsed ? "true" : "false"}
 				data-sidebar-narrow={narrow ? "true" : "false"}
 				data-sidebar-visible={!narrow && !sidebarCollapsed ? "true" : "false"}
+				// 独立模式的内容区在侧边栏一侧收成圆角，见 styles.css。
+				data-standalone={standaloneMode ? "true" : undefined}
 				decoration={<ThemedAppBackground />}
 				overlay={<ThemeSurface className="z-20" slot="app.frameOverlay" />}
 			>
