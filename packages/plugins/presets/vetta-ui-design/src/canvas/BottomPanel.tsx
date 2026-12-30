@@ -46,6 +46,7 @@ export const BottomPanel = memo(function BottomPanel({ open, label, children }: 
 			aria-hidden={!open}
 			inert={!open}
 			data-vetd-bottom-panel=""
+			data-vetd-scrollable=""
 			className="pointer-events-auto absolute right-3 bottom-3 left-3 z-30 rounded-2xl bg-popover shadow-lg"
 			style={{
 				height: BOTTOM_PANEL_HEIGHT,
