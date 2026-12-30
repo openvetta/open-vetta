@@ -3,7 +3,7 @@ import { useShortcutScope, type ShortcutBinding } from "@shared/shortcuts";
 import { activeSessionAtom, contextCompactionEligibilityAtom } from "@shared/store/atoms";
 import { getQueueForSession, messageQueueBySessionAtom } from "@shared/store/message-queue-atoms";
 import { showToast } from "@shared/store/toast-atoms";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
@@ -79,6 +79,7 @@ export function useCommandPanelModel({
 	className,
 	allowCompaction = true,
 }: CommandPanelModelInput): CommandPanelModel {
+	const store = useStore();
 	const { t } = useTranslation("chat");
 	const normalizedFilter = filter.startsWith("/") ? filter.slice(1) : filter;
 	const activeSession = useAtomValue(activeSessionAtom);
@@ -149,9 +150,9 @@ export function useCommandPanelModel({
 	const selectCompaction = useCallback(() => {
 		if (!activeSession || queueingCompaction || queuedCompaction || contextRing?.isCompacting) return;
 		setQueueingCompaction(true);
-		removeInputTrigger();
+		removeInputTrigger(store);
 		onClose();
-		focusInputEditor();
+		focusInputEditor(store);
 		void window.vetta.session.queueContextCompaction(activeSession.runtimeId).catch((error) => {
 			console.warn("[useCommandPanelModel] queue context compaction failed", error);
 			showToast({

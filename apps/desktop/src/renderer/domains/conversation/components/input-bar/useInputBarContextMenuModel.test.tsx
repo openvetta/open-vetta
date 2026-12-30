@@ -77,7 +77,7 @@ describe("useInputBarContextMenuModel", () => {
 		]);
 		expect(mocks.insertClipboardMessage).toHaveBeenCalledWith("before @C:/old/copied.png after", [
 			"C:/persisted/copied.png",
-		]);
+		], expect.anything());
 		expect(mocks.focusInputEditor).toHaveBeenCalledOnce();
 	});
 });

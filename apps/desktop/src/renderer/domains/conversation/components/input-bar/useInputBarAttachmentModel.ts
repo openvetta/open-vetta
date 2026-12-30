@@ -5,7 +5,7 @@ import { pathBasename } from "@shared/lib/utils";
 import type { MentionedFile } from "@shared/store/atoms";
 import { browserCapturesAtom, messageNotesAtom } from "@shared/store/atoms";
 import type { FilePreviewContext, FilePreviewItem } from "@shared/store/file-preview-atoms";
-import { useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { useCallback } from "react";
 import { focusInputEditor, insertFileToken, insertImageToken, removeImageToken } from "./editor/inputEditorHandle";
 import { persistBase64Images } from "./editor/persistImages";
@@ -38,15 +38,16 @@ export function useInputBarAttachmentModel({
 	setPendingMessageEdit: (value: null) => void;
 	setPromptAttachment: (value: null) => void;
 }) {
+	const store = useStore();
 	const setCaptures = useSetAtom(browserCapturesAtom);
 	const setNotes = useSetAtom(messageNotesAtom);
 	const handleSelectImages = useCallback(async () => {
 		if (!hasSession) return;
 		const selected = await window.vetta.dialog.selectImages();
 		const paths = await persistBase64Images(selected, activeRuntimeId ?? null, "image-dialog");
-		for (const path of paths) insertImageToken(path);
-		focusInputEditor();
-	}, [activeRuntimeId, hasSession]);
+		for (const path of paths) insertImageToken(path, undefined, store);
+		focusInputEditor(store);
+	}, [activeRuntimeId, hasSession, store]);
 
 	const handleSelectFiles = useCallback(async () => {
 		if (!hasSession) return;
@@ -57,8 +58,8 @@ export function useInputBarAttachmentModel({
 		);
 		const additions: Array<{ path: string; name: string; isDirectory: false; sizeBytes?: number }> = [];
 		for (const { path } of prepared) {
-			if (isImagePath(path)) insertImageToken(path);
-			else insertFileToken(path, false);
+			if (isImagePath(path)) insertImageToken(path, undefined, store);
+			else insertFileToken(path, false, undefined, store);
 			const sizeBytes = await readFileSize(path);
 			additions.push({
 				path,
@@ -68,17 +69,20 @@ export function useInputBarAttachmentModel({
 			});
 		}
 		if (additions.length > 0) recordInputFilesAdded("file-dialog", additions);
-		focusInputEditor();
-	}, [activeRuntimeId, effectiveCwd, hasSession]);
+		focusInputEditor(store);
+	}, [activeRuntimeId, effectiveCwd, hasSession, store]);
 
 	const openImagePreview = useCallback(
 		(index: number) => setFilePreview({ items: [...imageAttachments], index }),
 		[imageAttachments, setFilePreview],
 	);
-	const removeImage = useCallback((path: string) => {
-		removeImageToken(path);
-		focusInputEditor();
-	}, []);
+	const removeImage = useCallback(
+		(path: string) => {
+			removeImageToken(path, store);
+			focusInputEditor(store);
+		},
+		[store],
+	);
 	const removePromptAttachment = useCallback(() => setPromptAttachment(null), [setPromptAttachment]);
 	const removeAppshot = useCallback(() => setAppshotAttachment(null), [setAppshotAttachment]);
 	const cancelPendingEdit = useCallback(() => {

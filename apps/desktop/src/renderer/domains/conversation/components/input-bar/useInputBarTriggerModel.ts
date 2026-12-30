@@ -4,6 +4,7 @@ import { recordInputFilesAdded } from "@shared/lib/app-monitor-events";
 import { isImagePath } from "@shared/lib/input-tokens";
 import { perfSendBegin, perfSendMark } from "@shared/lib/perf-send";
 import { matchesShortcut } from "@shared/lib/platform";
+import { useStore } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AtPanelItem, AtPanelSelection } from "../AtPanel";
 import { PANEL_REVEAL_MS } from "../command-panel/constants";
@@ -58,6 +59,7 @@ export function useInputBarTriggerModel({
 	/** Handles connector supplied @ candidates while keeping file handling shared. */
 	onAtItemSelect?: (item: AtPanelItem) => void;
 }) {
+	const store = useStore();
 	const steerShortcut = useEffectiveShortcut("steer-message");
 	// Lexical dispatches KEY_ENTER through its command pipeline. A browser/IME
 	// replay can deliver the same KeyboardEvent more than once; consume an event
@@ -88,11 +90,11 @@ export function useInputBarTriggerModel({
 		return () => window.clearTimeout(timer);
 	}, [slashOpen]);
 	useEffect(() => {
-		if (hasSession && !isStreaming) focusInputEditor();
-	}, [hasSession, isStreaming]);
+		if (hasSession && !isStreaming) focusInputEditor(store);
+	}, [hasSession, isStreaming, store]);
 	useEffect(() => {
-		if (focusInputRequest > 0) focusInputEditor();
-	}, [focusInputRequest]);
+		if (focusInputRequest > 0) focusInputEditor(store);
+	}, [focusInputRequest, store]);
 
 	const handleSend = useCallback(() => {
 		const interactionId = perfSendBegin("send-button");
@@ -154,27 +156,33 @@ export function useInputBarTriggerModel({
 		dismissedTriggerRef.current = `${trigger.kind === "slash" ? "/" : "@"}${trigger.query}`;
 		setTrigger(null);
 	}, [trigger]);
-	const handleSlashSelect = useCallback((skill: SkillInfo, icon?: string) => {
-		insertSkillToken(skill.name, skill.alias, icon, { replaceTrigger: true });
-		setTrigger(null);
-		focusInputEditor();
-	}, []);
-	const handleConnectorSelect = useCallback((connector: ConnectorTokenInput) => {
-		insertConnectorToken(connector, { replaceTrigger: true });
-		setTrigger(null);
-		focusInputEditor();
-	}, []);
+	const handleSlashSelect = useCallback(
+		(skill: SkillInfo, icon?: string) => {
+			insertSkillToken(skill.name, skill.alias, icon, { replaceTrigger: true }, store);
+			setTrigger(null);
+			focusInputEditor(store);
+		},
+		[store],
+	);
+	const handleConnectorSelect = useCallback(
+		(connector: ConnectorTokenInput) => {
+			insertConnectorToken(connector, { replaceTrigger: true }, store);
+			setTrigger(null);
+			focusInputEditor(store);
+		},
+		[store],
+	);
 	const handleAtSelect = useCallback(
 		async (selection: AtPanelSelection) => {
 			if (!("path" in selection)) {
 				onAtItemSelect?.(selection);
 				setTrigger(null);
-				focusInputEditor();
+				focusInputEditor(store);
 				return;
 			}
 			const file = selection;
-			if (isImagePath(file.path)) insertImageToken(file.path, { replaceTrigger: true });
-			else insertFileToken(file.path, file.isDirectory, { replaceTrigger: true });
+			if (isImagePath(file.path)) insertImageToken(file.path, { replaceTrigger: true }, store);
+			else insertFileToken(file.path, file.isDirectory, { replaceTrigger: true }, store);
 			setTrigger(null);
 			const sizeBytes = await readFileSize(file.path, file.isDirectory);
 			recordInputFilesAdded("at-panel", [
@@ -185,9 +193,9 @@ export function useInputBarTriggerModel({
 					...(sizeBytes === undefined ? {} : { sizeBytes }),
 				},
 			]);
-			focusInputEditor();
+			focusInputEditor(store);
 		},
-		[onAtItemSelect],
+		[onAtItemSelect, store],
 	);
 	const handlePlusClick = useCallback(() => {
 		if (!hasSession) return;
@@ -195,8 +203,8 @@ export function useInputBarTriggerModel({
 		dismissedTriggerRef.current = null;
 		// The trigger button receives the click, so the editor would otherwise stay blurred
 		// and the next `/` or search text would never reach Lexical.
-		focusInputEditor();
-	}, [hasSession]);
+		focusInputEditor(store);
+	}, [hasSession, store]);
 
 	return {
 		atFilter,

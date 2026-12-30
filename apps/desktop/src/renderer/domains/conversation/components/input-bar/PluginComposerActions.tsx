@@ -110,8 +110,8 @@ export const PluginComposerActions = memo(function PluginComposerActions({
 	const store = useStore();
 	const readInput = useCallback(() => store.get(inputValueAtom), [store]);
 	const replaceInput = useCallback((text: string) => {
-		replaceInputSegments(parseInputSegments(text).segments);
-		focusInputEditor();
+		replaceInputSegments(parseInputSegments(text).segments, store);
+		focusInputEditor(store);
 	}, []);
 	const hasDraft = draft ? draft.hasDraft : !inputBlank;
 	const readDraft = draft?.read ?? readInput;

@@ -182,7 +182,7 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 			// switched away. activeSessionRef is this instance's last opened session; the module
 			// level owner is cleared the moment any openSession starts.
 			if (activeSessionRef.current?.runtimeId !== sessionId) return;
-			if (getChatStreamOwner() !== sessionId) return;
+			if (getChatStreamOwner(store) !== sessionId) return;
 			switch (routeSessionEvent(event)) {
 				case "conversation-feed":
 					// retry.end only arrives after the whole retried Turn, tool rounds included.
@@ -201,7 +201,7 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 					return;
 			}
 		},
-		[activeSessionRef, applySessionStateEvent, applyTurnLifecycle, enqueueFeedEvent, setRetryProgress],
+		[activeSessionRef, applySessionStateEvent, applyTurnLifecycle, enqueueFeedEvent, setRetryProgress, store],
 	);
 
 	return { bumpSuggestionToken, createSessionEventHandler, resetEventBuffers, holdFeedWrites, releaseFeedWrites };

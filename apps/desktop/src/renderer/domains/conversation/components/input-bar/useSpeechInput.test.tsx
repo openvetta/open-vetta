@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { getDefaultStore } from "jotai";
 import type { DesktopApi, DesktopSpeechInputApi, SpeechInputEvent, SpeechInputStatus } from "@preload/api";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,9 +95,9 @@ describe("useSpeechInput", () => {
 		await waitFor(() => expect(mocks.captureStart).toHaveBeenCalledOnce());
 
 		act(() => emit({ type: "partial", sessionId: "session-1", text: "你好" }));
-		expect(mocks.replaceSpeechText).toHaveBeenCalledWith("你好");
+		expect(mocks.replaceSpeechText).toHaveBeenCalledWith("你好", getDefaultStore());
 		act(() => emit({ type: "final", sessionId: "session-1", text: "你好世界" }));
-		expect(mocks.replaceSpeechText).toHaveBeenCalledWith("你好世界");
+		expect(mocks.replaceSpeechText).toHaveBeenCalledWith("你好世界", getDefaultStore());
 		expect(mocks.clearSpeechText).toHaveBeenCalledOnce();
 		expect(mocks.focusInputEditor).toHaveBeenCalledOnce();
 	});

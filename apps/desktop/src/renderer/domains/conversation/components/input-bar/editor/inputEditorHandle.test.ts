@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { createStore } from "jotai";
 import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from "lexical";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { insertConnectorToken, insertInputParts, prependPlainText, setInputEditor } from "./inputEditorHandle";
@@ -47,6 +48,39 @@ describe("insertInputParts", () => {
 		expect(editor.getEditorState().read(() => $getRoot().getTextContent())).toBe(
 			"before @C:/one.png middle @C:/two.png ",
 		);
+	});
+});
+
+describe("editors of separate conversations", () => {
+	it("insert into the conversation that asked, and one closing leaves the other usable", async () => {
+		const open = (store: ReturnType<typeof createStore>) => {
+			const editor = createEditor({
+				namespace: "input-editor-scope-test",
+				onError: (error) => {
+					throw error;
+				},
+			});
+			editor.update(
+				() => {
+					const paragraph = $createParagraphNode();
+					$getRoot().append(paragraph);
+					paragraph.selectEnd();
+				},
+				{ discrete: true },
+			);
+			setInputEditor(editor, store);
+			return () => editor.getEditorState().read(() => $getRoot().getTextContent());
+		};
+		const [left, right] = [createStore(), createStore()];
+		const [leftText, rightText] = [open(left), open(right)];
+
+		insertInputParts([{ kind: "text", text: "for left" }], left);
+		await vi.waitFor(() => expect(leftText()).toBe("for left"));
+		expect(rightText()).toBe("");
+
+		setInputEditor(null, right);
+		insertInputParts([{ kind: "text", text: " again" }], left);
+		await vi.waitFor(() => expect(leftText()).toBe("for left again"));
 	});
 });
 
