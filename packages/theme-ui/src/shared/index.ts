@@ -43,6 +43,8 @@ export { ScrollFade } from "./ScrollFade";
 export type { SegmentedControlItem, SegmentedControlProps } from "./SegmentedControl";
 export { SegmentedControl } from "./SegmentedControl";
 export { MenuDropLine } from "./SortableMenuItems";
+export type { SponsorView } from "./SponsorCard";
+export { SponsorBannerView, SponsorCornerCardView } from "./SponsorCard";
 export type { StageChoiceCardProps } from "./StageChoiceCard";
 export { StageChoiceCard } from "./StageChoiceCard";
 export type { StageDialogContentProps, StageToolbarAction } from "./StageDialogContent";

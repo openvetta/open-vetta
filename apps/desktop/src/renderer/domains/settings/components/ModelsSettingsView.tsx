@@ -1,3 +1,4 @@
+import { SponsorBanners } from "@shared/sponsors/SponsorBanners";
 import { useTranslation } from "react-i18next";
 import { SettingsPageShellView } from "@vetta-org/theme-ui/settings";
 import { ModelsDefaultModelSection } from "./ModelsDefaultModelSection";
@@ -68,6 +69,7 @@ export function ModelsSettingsView({
 						</div>
 					)}
 					<ModelsDefaultModelSection model={model} />
+					<SponsorBanners placement="provider-card" />
 					<PresetProvidersSection config={model.config} saveConfig={model.saveConfig} />
 					<ModelsProvidersSection model={model} />
 					<ModelTransportSettingsSection model={transport} />

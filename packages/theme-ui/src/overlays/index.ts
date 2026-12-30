@@ -70,6 +70,7 @@ export { UpdateCheckerAction, UpdateCheckerDetail, UpdateCheckerView } from "./U
 export type {
 	UpdateRestartDialogAction,
 	UpdateRestartDialogEarlierNote,
+	UpdateRestartDialogSponsor,
 	UpdateRestartDialogStatus,
 	UpdateRestartDialogViewProps,
 } from "./UpdateRestartDialogView";

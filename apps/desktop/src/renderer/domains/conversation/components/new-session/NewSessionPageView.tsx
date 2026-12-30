@@ -2,6 +2,7 @@ import { ActivityPanel } from "@domains/activity-panel/components/ActivityPanel"
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@shared/lib/utils";
+import { SponsorWelcomeCard } from "@shared/sponsors/SponsorWelcomeCard";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
 import { NewSessionPageLayoutView } from "@vetta-org/theme-ui/chat/NewSessionPageLayoutView";
@@ -142,6 +143,8 @@ export function NewSessionPageView({
 							)}
 						>
 							{children}
+							{/* 右下角的赞助介绍只在版面空着时出现，不和命令区、插件上下文区或矮窗口抢位置。 */}
+							{!isShort && !commandPanelExpanded && contextBlock.contexts.length === 0 && <SponsorWelcomeCard />}
 						</div>
 					)}
 					hero={

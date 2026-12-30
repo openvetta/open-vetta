@@ -1241,6 +1241,11 @@
 		"label": "Star on GitHub",
 		"title": "Star Vetta on GitHub"
 	},
+	"sponsor": {
+		"badge": "Sponsored",
+		"learnMore": "Learn more",
+		"close": "Close"
+	},
 	"launchTips": {
 		"ariaLabel": "What's new in this update",
 		"skip": "Skip",

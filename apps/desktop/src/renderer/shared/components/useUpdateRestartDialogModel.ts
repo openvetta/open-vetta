@@ -1,6 +1,7 @@
 import { openVettaGithub } from "@shared/github";
 import { imagePreviewItem } from "@shared/lib/image-preview";
 import { useShortcutScope } from "@shared/shortcuts";
+import { useSponsors } from "@shared/sponsors/useSponsors";
 import {
 	type FilePreviewItem,
 	filePreviewAtom,
@@ -41,6 +42,7 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 	const [currentNote, setCurrentNote] = useState<string | null | undefined>(undefined);
 
 	const visible = notesOpen || updateOpen;
+	const sponsors = useSponsors("update", updateOpen);
 
 	useEffect(() => {
 		if (!notesOpen) return;
@@ -95,6 +97,7 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 	}
 
 	const latest = state.latestVersion ?? "";
+	const updateBase = { ...base, sponsors };
 	// 跨多个版本更新：最新一版直接展示，更早的各版折叠，末尾给出完整更新记录的入口。
 	const earlier = state.earlierReleaseNotes?.length
 		? {
@@ -114,14 +117,14 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 	switch (state.phase) {
 		case "checking":
 			return {
-				...base,
+				...updateBase,
 				status: { kind: "checking", text: t("updateDialog.checking") },
 				subtitle: t("updateDialog.currentVersion", { version: state.currentVersion }),
 				title: t("updateDialog.checkingTitle"),
 			};
 		case "available":
 			return {
-				...base,
+				...updateBase,
 				primary: {
 					label: t("updateDialog.updateNow"),
 					onClick: () => void window.vetta.updater.download(),
@@ -134,7 +137,7 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 		case "downloading": {
 			const progress = state.progress ?? 0;
 			return {
-				...base,
+				...updateBase,
 				...earlier,
 				releaseNote: state.releaseNote,
 				status: {
@@ -148,7 +151,7 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 		}
 		case "ready":
 			return {
-				...base,
+				...updateBase,
 				primary: {
 					label: t("updateDialog.updateNow"),
 					onClick: () => {
@@ -163,13 +166,13 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 			};
 		case "installing":
 			return {
-				...base,
+				...updateBase,
 				primary: { disabled: true, label: t("updateDialog.installing"), onClick: close },
 				title: t("updateDialog.installingTitle"),
 			};
 		case "error":
 			return {
-				...base,
+				...updateBase,
 				primary: { label: t("updateDialog.retry"), onClick: () => void window.vetta.updater.check() },
 				status: { kind: "error", text: state.error ?? t("updateDialog.errorFallback") },
 				subtitle: t("updateDialog.currentVersion", { version: state.currentVersion }),
@@ -177,7 +180,7 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 			};
 		default:
 			return {
-				...base,
+				...updateBase,
 				primary: {
 					label: t("updateDialog.viewCurrent"),
 					onClick: () => {
