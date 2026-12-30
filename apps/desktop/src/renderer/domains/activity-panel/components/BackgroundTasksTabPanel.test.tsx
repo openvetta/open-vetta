@@ -7,12 +7,13 @@ import {
 } from "@shared/store/atoms";
 import type { BackgroundTask } from "@shared/store/background-tasks-atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActivityPanelContextProvider } from "../registry/context";
+import { ActivityTabActivationContextProvider, ActivityTabLayoutContextProvider } from "../registry/activation-context";
 import { BackgroundTasksTabPanel } from "./BackgroundTasksTabPanel";
 
 vi.mock("react-i18next", () => ({
@@ -86,7 +87,7 @@ const SUBAGENT_DONE: SubagentTask = {
 	usage: { input: 100, output: 200, cacheRead: 0, cacheWrite: 0, costTotal: 0.01 },
 };
 
-function renderPanel(store = createStore()) {
+function renderPanel(store = createStore(), panel = <BackgroundTasksTabPanel />) {
 	const workspace = createActivityWorkspace("/repo", "/repo", ["runtime-1"]);
 	const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
 		<Provider store={store}>
@@ -95,7 +96,17 @@ function renderPanel(store = createStore()) {
 			</ActivityPanelContextProvider>
 		</Provider>
 	);
-	return { store, ...render(<BackgroundTasksTabPanel />, { wrapper }) };
+	return { store, ...render(panel, { wrapper }) };
+}
+
+function StandalonePanel({ layout = "standalone", active = true }: { layout?: "standalone" | "docked"; active?: boolean }) {
+	return (
+		<ActivityTabLayoutContextProvider value={layout}>
+			<ActivityTabActivationContextProvider value={active}>
+				<BackgroundTasksTabPanel />
+			</ActivityTabActivationContextProvider>
+		</ActivityTabLayoutContextProvider>
+	);
 }
 
 beforeEach(() => {
@@ -156,5 +167,59 @@ describe("BackgroundTasksTabPanel user flow", () => {
 		await user.click(screen.getByRole("button", { name: /Inspect public API boundaries/ }));
 		const subagentDialog = await screen.findByRole("dialog");
 		expect(within(subagentDialog).getByText(/FULL_SUBAGENT_REPORT_TEXT/)).toBeTruthy();
+	});
+});
+
+describe("BackgroundTasksTabPanel in standalone mode", () => {
+	it("shows the running task beside the list, switches in place, and keeps the choice when tasks change", async () => {
+		const user = userEvent.setup();
+		const store = createStore();
+		store.set(backgroundTasksBySessionAtom, new Map([["runtime-1", [BASH_DONE, BASH_RUNNING]]]));
+		store.set(subagentsForSessionAtom("runtime-1"), [SUBAGENT_DONE]);
+		const { rerender } = renderPanel(store, <StandalonePanel />);
+
+		// The running task is selected without a click, and its full output is loaded.
+		const running = screen.getByRole("region", { name: "b10" });
+		expect(await within(running).findByText(/HEADER_LINE_FROM_START/)).toBeTruthy();
+		expect(outputReads).toEqual([["runtime-1", "b10"]]);
+
+		// Finishing does not move the reader to another task.
+		act(() =>
+			store.set(
+				backgroundTasksBySessionAtom,
+				new Map([["runtime-1", [BASH_DONE, { ...BASH_RUNNING, status: "completed" as const, exitCode: 0 }]]]),
+			),
+		);
+		expect(screen.getByRole("region", { name: "b10" })).toBeTruthy();
+
+		await user.click(screen.getByRole("button", { name: /Inspect public API boundaries/ }));
+		const report = screen.getByRole("region", { name: "audit_api" });
+		expect(within(report).getByText(/FULL_SUBAGENT_REPORT_TEXT/)).toBeTruthy();
+		expect(screen.queryByRole("dialog")).toBeNull();
+
+		// Back in the narrow panel nothing pops up by itself.
+		rerender(<StandalonePanel layout="docked" />);
+		expect(screen.queryByRole("region")).toBeNull();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("falls back to a remaining task when the selected one is cleared, and to the empty state after the last", () => {
+		const store = createStore();
+		store.set(backgroundTasksBySessionAtom, new Map([["runtime-1", [BASH_RUNNING, BASH_DONE]]]));
+		renderPanel(store, <StandalonePanel />);
+		expect(screen.getByRole("region", { name: "b10" })).toBeTruthy();
+
+		act(() => store.set(backgroundTasksBySessionAtom, new Map([["runtime-1", [BASH_DONE]]])));
+		expect(screen.getByRole("region", { name: "b9" })).toBeTruthy();
+
+		act(() => store.set(backgroundTasksBySessionAtom, new Map()));
+		expect(screen.getByText("activityPanel.backgroundTasks.empty")).toBeTruthy();
+	});
+
+	it("does not read output while another tab is in front", () => {
+		const store = createStore();
+		store.set(backgroundTasksBySessionAtom, new Map([["runtime-1", [BASH_RUNNING]]]));
+		renderPanel(store, <StandalonePanel active={false} />);
+		expect(outputReads).toEqual([]);
 	});
 });

@@ -179,6 +179,8 @@
 			"manualTitle": "手动映射",
 			"remotePortLabel": "远端端口",
 			"localPortLabel": "本机端口",
+			"forwardedEmpty": "还没有映射。在左侧的服务上点「映射」，或在上面直接填端口号。",
+			"noOtherServices": "没有其他在运行的服务",
 			"empty": "远端还没有在运行的服务",
 			"emptyHint": "在远端起一个服务（比如 npm run dev），它会出现在这里；点「映射」就能在本机打开。",
 			"remotePortPlaceholder": "如 3000",
