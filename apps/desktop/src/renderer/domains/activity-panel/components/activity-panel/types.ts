@@ -67,6 +67,8 @@ export interface ActivityPanelActions {
 	onResizeStart: () => void;
 	onResize: (width: number) => void;
 	onResizeEnd: (width: number) => void;
+	/** 拖拽以进入独立模式告终：不记这次的宽度，回到分栏时还是拖之前的样子。 */
+	onResizeCancel: () => void;
 	/** 双击分隔条：当前标签卡回到默认宽度。 */
 	onResizeReset: () => void;
 	onRestoreTab: (key: string) => void;

@@ -3,6 +3,8 @@
 import {
 	activityPanelOpenAtom,
 	activityPanelPreviewAvailableAtom,
+	activityPanelResizingAtom,
+	activityPanelWidthAtom,
 	exitStandaloneModeAtom,
 	hiddenActivityTabsAtom,
 	openActivityTabAtom,
@@ -249,6 +251,49 @@ describe("activity panel standalone mode", () => {
 
 		act(() => store.set(exitStandaloneModeAtom));
 		expect(layout()).toContain("docked");
+	});
+
+	it("enters by pausing at the widest and pulling further, then returns to the width before the drag", async () => {
+		const { store } = setup();
+		await screen.findByLabelText("file body");
+		const before = store.get(activityPanelWidthAtom);
+		let now = 1000;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
+		let frame: FrameRequestCallback | null = null;
+		vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+			frame = callback;
+			return 1;
+		});
+		vi.stubGlobal("cancelAnimationFrame", () => {
+			frame = null;
+		});
+		const moveTo = (clientX: number) =>
+			act(() => {
+				document.dispatchEvent(new MouseEvent("pointermove", { clientX }));
+				const run = frame;
+				frame = null;
+				run?.(now);
+			});
+		const handle = dock().querySelector('[data-resize-handle="left"]') as HTMLElement;
+		const hint = () => screen.getByText("standalone.pullHint");
+
+		fireEvent(handle, new MouseEvent("pointerdown", { bubbles: true, clientX: 5000 }));
+		// 一把甩到头只会停在最宽。
+		moveTo(0);
+		expect(headerTabs()).toEqual([]);
+		expect(hint().dataset.visible).toBe("true");
+
+		now += 400;
+		moveTo(-100);
+		expect(selectedHeaderTab()).toBe(FILE_TAB);
+		// 不用松手拖拽就已结束，也没把最宽记成用户宽度。
+		expect(document.documentElement.hasAttribute("data-resizing")).toBe(false);
+		expect(store.get(activityPanelResizingAtom)).toBe(false);
+		expect(store.get(activityPanelWidthAtom)).toBe(before);
+
+		act(() => store.set(exitStandaloneModeAtom));
+		expect(dock().style.width).toBe(`${before}px`);
+		expect((dock().firstElementChild as HTMLElement).style.width).toBe(`${before}px`);
 	});
 
 	it("offers no standalone mode on pages without a session", () => {

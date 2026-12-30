@@ -233,6 +233,11 @@ export function useActivityPanelModel({
 		},
 		[setIsResizing, setWidth],
 	);
+	const onResizeCancel = useCallback(() => {
+		liveWidthRef.current = resizeStartWidthRef.current;
+		syncPreviewAvailability(resizeStartWidthRef.current);
+		setIsResizing(false);
+	}, [setIsResizing, syncPreviewAvailability]);
 	const resetWidth = useSetAtom(resetActivityPanelWidthAtom);
 	const onResizeReset = useCallback(() => resetWidth(), [resetWidth]);
 	const onClose = useCallback(() => setOpen(false), [setOpen]);
@@ -475,6 +480,7 @@ export function useActivityPanelModel({
 			onResizeStart,
 			onResize,
 			onResizeEnd,
+			onResizeCancel,
 			onResizeReset,
 			onRestoreTab,
 			onTabChange,
@@ -499,6 +505,7 @@ export function useActivityPanelModel({
 			onResizeStart,
 			onResize,
 			onResizeEnd,
+			onResizeCancel,
 			onResizeReset,
 			onRestoreTab,
 			onTabChange,

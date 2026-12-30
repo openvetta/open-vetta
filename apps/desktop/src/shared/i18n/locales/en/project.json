@@ -381,6 +381,7 @@
 	},
 	"standalone": {
 		"enter": "Standalone mode",
+		"pullHint": "Keep dragging left for standalone mode",
 		"tabList": "Session tabs",
 		"add": "Add tab",
 		"close": "Close tab",

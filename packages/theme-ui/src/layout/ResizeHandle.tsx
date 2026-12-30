@@ -10,7 +10,8 @@ export type ResizeHandleSide = "left" | "right" | "top" | "bottom";
 export interface ResizeHandleProps {
 	side: ResizeHandleSide;
 	onResizeStart?: () => void;
-	onResize: (delta: number) => void;
+	/** 返回 `false` 立即结束这次拖拽，不等松手。 */
+	onResize: (delta: number) => void | false;
 	onResizeEnd?: () => void;
 	/** 双击把手（常见约定：恢复默认尺寸）。 */
 	onReset?: () => void;
@@ -88,6 +89,7 @@ export function ResizeHandle({ side, onResizeStart, onResize, onResizeEnd, onRes
 			const pinsContent = !axis.vertical && !e.currentTarget.closest(`[${RESIZE_PIN_ATTRIBUTE}]`);
 			let unpin: (() => void) | null = null;
 			let settleTimer: number | undefined;
+			let finished = false;
 			const releasePins = () => {
 				window.clearTimeout(settleTimer);
 				unpin?.();
@@ -109,7 +111,7 @@ export function ResizeHandle({ side, onResizeStart, onResize, onResizeEnd, onRes
 						settleTimer = window.setTimeout(releasePins, PIN_SETTLE_MS);
 					}
 				}
-				onResize(delta);
+				if (onResize(delta) === false) finish();
 			};
 
 			// Full-screen overlay during drag: independent WebContents (e.g. <webview>)
@@ -131,10 +133,16 @@ export function ResizeHandle({ side, onResizeStart, onResize, onResizeEnd, onRes
 			};
 
 			const onPointerUp = () => {
-				document.removeEventListener("pointermove", onPointerMove);
-				document.removeEventListener("pointerup", onPointerUp);
 				if (animationFrame !== null) cancelAnimationFrame(animationFrame);
 				flushResize();
+				finish();
+			};
+
+			const finish = () => {
+				if (finished) return;
+				finished = true;
+				document.removeEventListener("pointermove", onPointerMove);
+				document.removeEventListener("pointerup", onPointerUp);
 				releasePins();
 				overlay.remove();
 				document.documentElement.removeAttribute(RESIZING_ATTRIBUTE);

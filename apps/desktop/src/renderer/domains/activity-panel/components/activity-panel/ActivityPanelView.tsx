@@ -2,7 +2,7 @@ import { TabBar } from "@shared/components/ui/tab-bar";
 import type { ActivityTabKey } from "@shared/lib/project-profile";
 import { ActivityStandaloneButton } from "@vetta-org/theme-ui/activity";
 import { ActivityPanel as ActivityPanelPrimitive } from "@vetta-org/theme-ui/activity/ActivityPanel";
-import { type ComponentType, useRef } from "react";
+import { type ComponentType, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useDockedContentReady } from "../../hooks/useDockedContentReady";
 import { useDockedOutlet } from "../../hooks/useDockedOutlet";
@@ -68,13 +68,33 @@ export function ActivityPanelView({
 	const [dockedOutlet, registerDockedOutlet] = useDockedOutlet();
 	const [standaloneOutlet, registerStandaloneOutlet] = useDockedOutlet();
 	const { standalone } = model;
-	const standaloneButton =
-		standalone.available && model.tabItems.some((item) => item.key === model.activeTab) ? (
-			<ActivityStandaloneButton
-				label={t("standalone.enter")}
-				onClick={() => actions.onEnterStandalone(model.activeTab)}
-			/>
-		) : null;
+	const canEnterStandalone = standalone.available && model.tabItems.some((item) => item.key === model.activeTab);
+	const standaloneButton = canEnterStandalone ? (
+		<ActivityStandaloneButton
+			label={t("standalone.enter")}
+			onClick={() => actions.onEnterStandalone(model.activeTab)}
+		/>
+	) : null;
+	const stageRef = useRef<HTMLDivElement>(null);
+	/** 拖着进入独立模式时面板左缘的位置：内容从这里接着铺开，手上的动作不断。 */
+	const pulledFromRef = useRef<number | null>(null);
+	const enterByPull = () => {
+		pulledFromRef.current = surfaceRef.current?.getBoundingClientRect().left ?? null;
+		actions.onResizeCancel();
+		actions.onEnterStandalone(model.activeTab);
+	};
+	useLayoutEffect(() => {
+		const from = pulledFromRef.current;
+		pulledFromRef.current = null;
+		const stage = stageRef.current;
+		if (!standalone.enabled || from === null || !stage) return;
+		if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+		const inset = Math.max(0, from - stage.getBoundingClientRect().left);
+		stage.animate?.([{ clipPath: `inset(0 0 0 ${inset}px)` }, { clipPath: "inset(0)" }], {
+			duration: 280,
+			easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+		});
+	}, [standalone.enabled]);
 
 	const panelBody = renderDockedPanel ? (
 		<>
@@ -108,6 +128,7 @@ export function ActivityPanelView({
 				onResize={actions.onResize}
 				onResizeEnd={actions.onResizeEnd}
 				onResizeReset={actions.onResizeReset}
+				onPullPastMax={canEnterStandalone ? enterByPull : undefined}
 			>
 				<ActivityPanelPrimitive.Desktop
 					present={!model.narrowSheet}
@@ -115,7 +136,9 @@ export function ActivityPanelView({
 				>
 					<ActivityPanelPrimitive.Surface ref={surfaceRef}>
 						{panelBody}
-						<ActivityPanelPrimitive.ResizeHandle />
+						<ActivityPanelPrimitive.ResizeHandle
+							pullHint={canEnterStandalone ? t("standalone.pullHint") : undefined}
+						/>
 					</ActivityPanelPrimitive.Surface>
 				</ActivityPanelPrimitive.Desktop>
 				<ActivityPanelPrimitive.Sheet present={model.bottomSheet}>
@@ -126,6 +149,7 @@ export function ActivityPanelView({
 				// 盖住会话列，由 DefaultChatView 的内容行定位；会话在前台时藏起但不卸载。
 				// 顶栏的胶囊下缘在 44px，内容从 52px（顶栏底边）开始，中间留 8px，不贴在一起。
 				<div
+					ref={stageRef}
 					data-activity-standalone-stage=""
 					className={
 						standalone.active !== null

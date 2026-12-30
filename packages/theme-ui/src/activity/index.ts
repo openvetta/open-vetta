@@ -10,6 +10,7 @@ export type {
 	ActivityPanelBodyProps,
 	ActivityPanelDesktopProps,
 	ActivityPanelHeaderProps,
+	ActivityPanelResizeHandleProps,
 	ActivityPanelRootProps,
 	ActivityPanelSheetProps,
 	ActivityPanelSurfaceProps,
