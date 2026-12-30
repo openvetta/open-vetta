@@ -131,7 +131,7 @@ export function TextFileEditorView({
 					/>
 					<span className="truncate text-[11px]">{state.statusLabel}</span>
 				</div>
-				<ButtonGroup variant="flat" className="shrink-0">
+				<ButtonGroup variant="ghost" className="shrink-0">
 					<ButtonGroupItem
 						label={labels.save}
 						icon={<span aria-hidden className="icon-[solar--diskette-linear] size-3.5" />}

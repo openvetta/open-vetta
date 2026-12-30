@@ -387,8 +387,6 @@
 		"showTree": "Show file tree",
 		"hideTree": "Hide file tree",
 		"locate": "Locate in file tree",
-		"previous": "Previous (←)",
-		"next": "Next (→)",
 		"downloadShort": "Download",
 		"refresh": "Refresh",
 		"close": "Close"

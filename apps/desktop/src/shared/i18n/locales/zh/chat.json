@@ -386,8 +386,6 @@
 		"showTree": "显示文件树",
 		"hideTree": "隐藏文件树",
 		"locate": "在文件树中定位",
-		"previous": "上一个 (←)",
-		"next": "下一个 (→)",
 		"downloadShort": "下载",
 		"refresh": "刷新",
 		"close": "关闭"
