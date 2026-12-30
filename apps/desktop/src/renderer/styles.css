@@ -563,7 +563,8 @@ textarea:disabled,
 
 /* 独立模式：内容区贴着侧边栏的上下两个角做成圆角，与窗口右侧两个角对称。
    内容真的裁掉这两个角（用 clip 而不是 clip-path，浮窗等 fixed 元素不受影响），缺口由侧边栏的
-   ::before 用同一层底色补上，半透明底不会叠两遍；分割线改由 ::after 画，跟着弧线走。 */
+   ::before 连同整块底色一次画出来：半透明底分两块画，交界处会叠深或露出一条亮线。底色往分割线
+   底下和窗口上下边外各多伸 1px，界面缩放落在半个像素上时也不漏缝。分割线改由 ::after 画，跟着弧线走。 */
 .app-frame[data-standalone="true"] .sidebar-dock:not([inert]) ~ .app-main-frame {
 	overflow: clip;
 	border-radius: var(--window-corner-radius) 0 0 var(--window-corner-radius);
@@ -573,27 +574,35 @@ textarea:disabled,
 	border-right-color: transparent;
 }
 
-.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before,
+.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before {
+	--corner-cutout: transparent calc(var(--window-corner-radius) - 1px), #000 var(--window-corner-radius);
+	content: "";
+	position: absolute;
+	inset: 0 calc(-1px - var(--window-corner-radius)) 0 0;
+	pointer-events: none;
+	mask:
+		linear-gradient(#000, #000) left / calc(100% - var(--window-corner-radius) + 1px) 100% no-repeat,
+		radial-gradient(circle at 100% 100%, var(--corner-cutout)) right 0 top -1px / var(--window-corner-radius)
+			calc(var(--window-corner-radius) + 1px) no-repeat,
+		radial-gradient(circle at 100% 0, var(--corner-cutout)) right 0 bottom -1px / var(--window-corner-radius)
+			calc(var(--window-corner-radius) + 1px) no-repeat;
+}
+
+/* mac 的底色本来就画在 ::before 上（见下方毛玻璃一节），其余平台沿用面板自身的实色。 */
+:root:not([data-platform="mac"]) .app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before {
+	background-color: inherit;
+}
+
 .app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::after {
 	content: "";
 	position: absolute;
 	inset-block: 0;
-	left: calc(100% + 1px);
+	/* 骑在交界上，各占半像素：缩放取整后线与内容之间不会空出一列。 */
+	left: calc(100% + 0.5px);
 	width: var(--window-corner-radius);
-	pointer-events: none;
-}
-
-.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::before {
-	--corner-cutout: transparent calc(var(--window-corner-radius) - 0.5px), #000 calc(var(--window-corner-radius) + 0.5px);
-	background-color: inherit;
-	mask:
-		radial-gradient(circle at 100% 100%, var(--corner-cutout)) top / 100% var(--window-corner-radius) no-repeat,
-		radial-gradient(circle at 100% 0, var(--corner-cutout)) bottom / 100% var(--window-corner-radius) no-repeat;
-}
-
-.app-frame[data-standalone="true"] .sidebar-dock:not([inert]) .sidebar-surface::after {
 	border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 	border-radius: var(--window-corner-radius) 0 0 var(--window-corner-radius);
+	pointer-events: none;
 }
 
 /* 玻璃只在 macOS 上画，其余平台按扁平画：Windows / Linux 的窗口底是不透明平涂，没有 macOS 毛玻璃窗口
@@ -836,12 +845,23 @@ textarea:disabled,
 :root[data-platform="mac"]
 	.sidebar-dock
 	.sidebar-surface {
+	background-color: transparent;
+	--accent: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+/* 底色画在 ::before 上而不是面板自身：独立模式要把它伸进内容区的圆角缺口，必须是同一块。 */
+:root[data-platform="mac"]
+	.sidebar-dock
+	.sidebar-surface::before {
+	content: "";
+	position: absolute;
+	inset: 0 -1px 0 0;
 	background-color: color-mix(
 		in srgb,
 		var(--background) var(--sidebar-vibrancy-tint, 60%),
 		transparent
 	);
-	--accent: color-mix(in srgb, var(--foreground) 10%, transparent);
+	pointer-events: none;
 	transition: background-color 240ms ease;
 }
 
@@ -862,7 +882,7 @@ textarea:disabled,
 
 :root[data-platform="mac"]:has(.overlay-backdrop)
 	.sidebar-dock:not([inert])
-	.sidebar-surface {
+	.sidebar-surface::before {
 	background-color: var(--background);
 	transition: none;
 }
@@ -909,7 +929,7 @@ textarea:disabled,
    否则会比页面动画早一步瞬变）；属性移除后按上面的 240ms 淡回半透明。 */
 :root[data-platform="mac"][data-theme-transition]
 	.sidebar-dock
-	.sidebar-surface {
+	.sidebar-surface::before {
 	background-color: var(--background);
 	transition: none;
 }
