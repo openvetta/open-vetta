@@ -292,7 +292,19 @@ Logo 和应用图标也可以用 Vetta Design 来做。
 - **权限由你批准。** 插件要声明自己需要什么权限，启用时由你授权，之后也能随时查看。
 - **可以用自己的来源。** 把 GitHub 仓库添加为能力来源，私有仓库也行；也可以直接导入 `.vettapkg` 文件。
 
-Git、Vetta Design 和内置浏览器本身也是插件。想自己写一个，不需要 Vetta 源码，用这条命令创建工程：
+Git、Vetta Design 和内置浏览器本身也是插件。
+
+### 让 Agent 帮你做插件
+
+把这句话发给 Vetta 或其他编程 Agent，在最后写上你想要的功能：
+
+```text
+阅读 https://raw.githubusercontent.com/openvetta/vetta-community/main/plugins/DEVELOPING.zh-CN.md ，按里面的步骤做一个 Vetta 插件：……
+```
+
+指南从创建工程一直讲到从你自己的仓库发布，不用提 PR，也不用排队等审核。想自己看，打开[开发并发布插件](https://github.com/openvetta/vetta-community/blob/main/plugins/DEVELOPING.zh-CN.md)。
+
+想自己动手也不需要 Vetta 源码，用这条命令创建工程：
 
 ```bash
 npx @vetta-org/plugin-cli init --id my-plugin --name "My Plugin"
@@ -374,6 +386,8 @@ Pull Request 发往 **`dev`** 分支。贡献地图、测试要求与评审门�
 文档站同时提供 [`llms.txt`](https://docs.openvetta.com/llms.txt)、[`llms-full.txt`](https://docs.openvetta.com/llms-full.txt)，以及每个页面的 Markdown 版本，方便 Agent 获取内容。
 
 ## 社区
+
+[**Vetta 社区仓库**](https://github.com/openvetta/vetta-community)汇集大家为 Vetta 制作和分享的内容，想发布自己的插件可以从这里开始。
 
 欢迎加入 Open Vetta 的 Discord：提问、交流工作流，分享技能、插件与主题，获取版本发布动态，并直接和维护者对话。
 
