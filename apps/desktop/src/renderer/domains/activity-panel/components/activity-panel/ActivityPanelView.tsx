@@ -124,11 +124,12 @@ export function ActivityPanelView({
 			</ActivityPanelPrimitive.Root>
 			{standalone.enabled && (
 				// 盖住会话列，由 DefaultChatView 的内容行定位；会话在前台时藏起但不卸载。
+				// 顶栏的胶囊下缘在 44px，内容从 52px（顶栏底边）开始，中间留 8px，不贴在一起。
 				<div
 					data-activity-standalone-stage=""
 					className={
 						standalone.active !== null
-							? "absolute inset-0 z-10 flex min-w-0 flex-col [[data-header-overlay=true]_&]:top-11"
+							? "absolute inset-0 z-10 flex min-w-0 flex-col [[data-header-overlay=true]_&]:top-13"
 							: "hidden"
 					}
 				>
