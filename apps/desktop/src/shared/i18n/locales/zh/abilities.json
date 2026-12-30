@@ -24,6 +24,7 @@
 	"group": {
 		"connectors": "连接",
 		"other": "其他",
+		"community": "社区",
 		"vettaBuiltin": "Vetta 内置",
 		"personalSkills": "我的技能",
 		"personalTools": "我的 MCP 与插件",
@@ -40,6 +41,7 @@
 		"provenanceOption": {
 			"all": "全部",
 			"market": "市场",
+			"community": "社区",
 			"builtin": "内置"
 		},
 		"reset": "清除筛选"
@@ -51,10 +53,28 @@
 		"updateAvailable": "可更新",
 		"openSource": "开源",
 		"sameName": "{{count}} 个同名",
-		"builtin": "内建"
+		"builtin": "内建",
+		"blocked": "已封禁"
 	},
 	"card": {
 		"noDescription": "暂无能力说明"
+	},
+	"community": {
+		"trust": {
+			"official": "官方",
+			"verified": "认可",
+			"unreviewed": "未审核"
+		},
+		"trustHint": {
+			"official": "由 Vetta 团队开发和维护",
+			"verified": "Vetta 认识这位作者，但不代表每个版本都经过审核",
+			"unreviewed": "由作者自行发布，Vetta 没有审核过"
+		},
+		"notice": {
+			"unreviewed": "这个插件由 GitHub 用户 {{author}} 自行发布，Vetta 没有审核过。启用后，它的代码会直接在应用里运行，权限设置不能阻止恶意代码；请先查看它的仓库，只启用你信任的插件。",
+			"verified": "这个插件由 GitHub 用户 {{author}} 发布。Vetta 认识这位作者，但没有审核每个版本。启用后，它的代码会直接在应用里运行，权限不是安全沙箱。"
+		},
+		"blocked": "Vetta 已封禁你安装的这个版本，并把它停用了。建议移除，或等作者发布新版本后更新。"
 	},
 	"operation": {
 		"processing": "正在处理…",

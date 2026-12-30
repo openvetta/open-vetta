@@ -3,6 +3,8 @@ import {
 	ABILITY_CATEGORY_CONNECTORS,
 	ABILITY_CATEGORY_OTHER,
 	ABILITY_CATEGORY_VETTA_BUILTIN,
+	ABILITY_GROUP_COMMUNITY,
+	type AbilityItem,
 	type SkillAbility,
 } from "../types";
 import { groupAbilities } from "./group-abilities";
@@ -100,5 +102,32 @@ describe("groupAbilities", () => {
 			[ABILITY_CATEGORY_OTHER, ["market-skill"]],
 			[ABILITY_CATEGORY_VETTA_BUILTIN, ["system-plugin"]],
 		]);
+	});
+});
+
+describe("community plugins", () => {
+	const community = (slug: string, communityTrust: string): AbilityItem =>
+		({
+			...ability(slug, { category: "Design" }),
+			type: "plugin",
+			catalogSource: { kind: "github", id: "vetta-community", name: "c", repository: "r", community: true },
+			communityTrust,
+		}) as unknown as AbilityItem;
+
+	it("stay out of the official categories, marked ones first, ahead of built-in abilities", () => {
+		const groups = groupAbilities([
+			ability("builtin", { isBuiltin: true, category: "" }),
+			community("stranger", "unreviewed"),
+			community("friend", "verified"),
+			community("ours", "official"),
+			ability("design-1", { category: "Design" }),
+			ability("design-2", { category: "Design" }),
+		]);
+		expect(groups.map((group) => group.category)).toEqual([
+			"Design",
+			ABILITY_GROUP_COMMUNITY,
+			ABILITY_CATEGORY_VETTA_BUILTIN,
+		]);
+		expect(groups[1]?.items.map((item) => item.slug)).toEqual(["ours", "friend", "stranger"]);
 	});
 });

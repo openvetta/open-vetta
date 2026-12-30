@@ -10,6 +10,7 @@ import {
 	ABILITY_CATEGORY_CONNECTORS,
 	ABILITY_CATEGORY_OTHER,
 	ABILITY_CATEGORY_VETTA_BUILTIN,
+	ABILITY_GROUP_COMMUNITY,
 	ABILITY_GROUP_PERSONAL_SKILLS,
 	ABILITY_GROUP_PERSONAL_TOOLS,
 	ABILITY_GROUP_SWARM_SKILLS,
@@ -101,6 +102,8 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 				return t("group.personalTools");
 			case ABILITY_GROUP_UNIVERSAL_SKILLS:
 				return t("group.universalSkills");
+			case ABILITY_GROUP_COMMUNITY:
+				return t("group.community");
 			case ABILITY_GROUP_SWARM_SKILLS:
 				return t("group.swarmSkills");
 			default:

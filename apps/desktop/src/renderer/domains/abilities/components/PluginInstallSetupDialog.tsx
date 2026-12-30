@@ -100,6 +100,11 @@ export function PluginInstallSetupDialog({
 				confirm: tCommon("actions.confirm"),
 				submitting: t("operation.applyingSetup"),
 			}}
+			trustNotice={
+				item.communityTrust === "unreviewed" || item.communityTrust === "verified"
+					? t(`community.notice.${item.communityTrust}`, { author: item.market?.author || item.author })
+					: undefined
+			}
 			busy={item.busy || submitting}
 			submitting={submitting}
 			onConfirm={() => void apply()}

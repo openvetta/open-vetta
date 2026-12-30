@@ -8,7 +8,7 @@ export interface AbilityCatalogQuery {
 	category?: string;
 	types?: AbilityItem["type"][];
 	sourceIds?: string[];
-	/** 来源维度：`market` 只留市场条目，`builtin` 只留随 App 分发的内置能力；缺省不限。 */
+	/** 来源维度：`market` 只留市场条目，`community` 只留社区收录的，`builtin` 只留随 App 分发的内置能力；缺省不限。 */
 	provenance?: AbilityProvenanceFilter;
 	page: number;
 	pageSize: number;
@@ -92,6 +92,15 @@ export function canSharePlugin(item: AbilityItem): item is PluginAbility {
 	return item.type === "plugin" && isAbilityListedInPersonal(item);
 }
 
+export function isCommunityAbility(item: AbilityItem): boolean {
+	return item.catalogSource.kind === "github" && item.catalogSource.community === true;
+}
+
+function provenanceOf(item: AbilityItem): Exclude<AbilityProvenanceFilter, "all"> {
+	if (item.isBuiltin) return "builtin";
+	return isCommunityAbility(item) ? "community" : "market";
+}
+
 /** 按分区、关键词与各筛选维度过滤并排序，不分页。 */
 export function filterAbilityCatalog(items: AbilityItem[], filter: AbilityCatalogFilter): AbilityItem[] {
 	const keyword = filter.keyword?.trim().toLowerCase() ?? "";
@@ -105,7 +114,7 @@ export function filterAbilityCatalog(items: AbilityItem[], filter: AbilityCatalo
 		.filter((item) => !filter.category || item.category === filter.category)
 		.filter((item) => !types || types.has(item.type))
 		.filter((item) => !sourceIds || sourceIds.has(sourceId(item)))
-		.filter((item) => !provenance || (provenance === "builtin") === item.isBuiltin)
+		.filter((item) => !provenance || provenanceOf(item) === provenance)
 		.sort(
 			// 「个人」里自己的能力排在通用技能前：通用技能可能很多，不能把它们挤到下一页。
 			(a, b) => (isPublic ? 0 : Number(isUniversalSkill(a)) - Number(isUniversalSkill(b))) || compareAbilities(a, b),

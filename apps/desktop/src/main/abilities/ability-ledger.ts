@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import { atomicWriteJSON } from "@vetta/toolkit/atomic-write";
 import type {
+	AbilityBlock,
 	AbilityInstallMetadata,
 	AbilityInstallOrigin,
 	AbilityLedger,
@@ -91,7 +92,21 @@ function parseEntry(value: unknown): AbilityLedgerEntry | null {
 		...(catalogId ? { catalogId } : {}),
 		...(slug ? { slug } : {}),
 		...(runtimeName ? { runtimeName } : {}),
+		...(isRecord(entry.blocked) ? { blocked: parseBlock(entry.blocked) } : {}),
 	};
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** A block with an unreadable reason is still a block. */
+function parseBlock(value: Record<string, unknown>): AbilityBlock {
+	if (!isRecord(value.reason)) return {};
+	const reason = Object.fromEntries(
+		Object.entries(value.reason).filter((item): item is [string, string] => typeof item[1] === "string"),
+	);
+	return Object.keys(reason).length > 0 ? { reason } : {};
 }
 
 function normalizeLedgerConfig(value: unknown): PersistedAbilityLedger {
@@ -210,8 +225,35 @@ export function recordAbilityInstall(
 			: {}),
 		...((metadata?.slug ?? previous?.slug) ? { slug: metadata?.slug ?? previous?.slug } : {}),
 		...(type === "mcp" ? { runtimeName: metadata?.runtimeName ?? previous?.runtimeName ?? physicalName } : {}),
+		// 封禁针对来源里的具体版本：重装同一版本不能绕过，换了版本由下一次同步重新判断；
+		// 换了来源就不再归原来的市场管，留着会永远解除不了。
+		...(previous?.blocked && previous.version === version && keepsOrigin(previous.origin, metadata?.origin)
+			? { blocked: previous.blocked }
+			: {}),
 	};
 	writeLedgerFile(ledger);
+}
+
+function keepsOrigin(previous: AbilityLedgerEntry["origin"], next: AbilityLedgerEntry["origin"]): boolean {
+	if (!next) return true;
+	const sourceOf = (origin: AbilityLedgerEntry["origin"]) =>
+		origin?.kind === "github-marketplace" ? origin.sourceId : undefined;
+	return sourceOf(previous) === sourceOf(next);
+}
+
+/** 记录或解除（`undefined`）市场对已装插件的封禁；不在台账里的插件忽略。 */
+export function setPluginLedgerBlock(pluginId: string, block: AbilityBlock | undefined): void {
+	const ledger = readLedgerFile();
+	const key = buildAbilityLedgerKey("plugin", pluginId);
+	const entry = ledger[key];
+	if (!entry) return;
+	const { blocked: _previous, ...rest } = entry;
+	ledger[key] = block ? { ...rest, blocked: block } : rest;
+	writeLedgerFile(ledger);
+}
+
+export function isPluginBlocked(pluginId: string): boolean {
+	return readLedgerFile()[buildAbilityLedgerKey("plugin", pluginId)]?.blocked !== undefined;
 }
 
 /** 移除条目（卸载路径调用）。条目不存在时不落盘。 */

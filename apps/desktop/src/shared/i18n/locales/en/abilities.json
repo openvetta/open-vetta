@@ -24,6 +24,7 @@
 	"group": {
 		"connectors": "Connections",
 		"other": "Other",
+		"community": "Community",
 		"vettaBuiltin": "Built into Vetta",
 		"personalSkills": "My skills",
 		"personalTools": "My MCP servers and plugins",
@@ -40,6 +41,7 @@
 		"provenanceOption": {
 			"all": "All",
 			"market": "Marketplace",
+			"community": "Community",
 			"builtin": "Built-in"
 		},
 		"reset": "Clear filters"
@@ -51,10 +53,28 @@
 		"updateAvailable": "Update available",
 		"openSource": "Open source",
 		"sameName": "{{count}} with same name",
-		"builtin": "Built-in"
+		"builtin": "Built-in",
+		"blocked": "Blocked"
 	},
 	"card": {
 		"noDescription": "No description"
+	},
+	"community": {
+		"trust": {
+			"official": "Official",
+			"verified": "Verified",
+			"unreviewed": "Unreviewed"
+		},
+		"trustHint": {
+			"official": "Built and maintained by the Vetta team",
+			"verified": "Vetta knows this author, but has not reviewed every version",
+			"unreviewed": "Published by its author; Vetta has not reviewed it"
+		},
+		"notice": {
+			"unreviewed": "GitHub user {{author}} published this plugin on their own, and Vetta has not reviewed it. Once enabled, its code runs directly in the app, and permissions cannot stop malicious code. Look at its repository first, and enable only plugins you trust.",
+			"verified": "This plugin is published by GitHub user {{author}}. Vetta knows this author, but has not reviewed every version. Once enabled, its code runs directly in the app; permissions are not a security sandbox."
+		},
+		"blocked": "Vetta has blocked the version you installed and turned it off. Remove it, or update once the author publishes a new version."
 	},
 	"operation": {
 		"processing": "Working…",

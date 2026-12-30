@@ -27,9 +27,22 @@ Desktop 的市场来源 ref 配置为 gh-pages，无需另建注册服务或启�
 `gh-pages`，自定义仓库省略时保留 `main` 兼容行为。归档 URL 可单独配置，否则从仓库与分支推导。
 
 在「能力 → 市场来源」可添加多个仓库，分别设置启用、自动更新和分支，并单独刷新。
-内置来源可启停及设置自动更新，但不能在界面修改坐标或删除；自定义来源支持编辑和删除。
+内置来源不能在界面修改坐标或删除，可以设置自动更新；官方来源始终启用，社区来源可以停用；自定义来源支持编辑和删除。
 关闭自动更新后浏览只读缓存，手动刷新仍会拉取远程内容。同步失败会标记对应来源，有可用缓存则继续展示。
 关闭或删除来源只影响目录发现，不卸载已经安装的能力。跨来源同名条目不合并身份，物理安装冲突仍需显式处理。
+
+### 社区来源
+
+官方发行另外内置 `vetta-community` 来源，读取 `openvetta/vetta-community` 的 `plugins-index` 分支。
+它自动收录带 `vetta-plugin` topic 的公开仓库，条目未经审核；作者如何发布见
+[插件手册](plugin/publishing.md)，取舍见 [ADR-0201](adr/0201-community-plugins-are-indexed-not-reviewed.md)。
+设置了 `VETTA_OPEN_MARKETPLACE_REPOSITORY` 的 fork 发行版不注册它。
+
+它的清单在 schema v3 之上多用两个字段，客户端只认这个来源给出的值：
+
+- 条目的 `trust`：`official` 或 `verified`，省略即未审核。只影响显示和排序。
+- 顶层的 `blocked`：`{ slug, versions?, reason? }[]`，`versions` 省略表示所有版本，`reason` 是语言到文案的映射。
+  从该来源安装的对应版本会被停用，且不能启用。
 
 ### 私有 GitHub 仓库
 

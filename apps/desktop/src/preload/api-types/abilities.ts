@@ -36,7 +36,23 @@ export interface AbilityLedgerEntry {
 	slug?: string;
 	/** MCP 在 `mcp.json` 中实际使用的 key；仅 MCP 条目携带。 */
 	runtimeName?: string;
+	/** 所属市场封禁了这个已装版本；存在期间插件不能启用。 */
+	blocked?: AbilityBlock;
 }
+
+export interface AbilityBlock {
+	/** 语言 → 原因。 */
+	reason?: Record<string, string>;
+}
+
+export interface MarketplaceBlockEntry extends AbilityBlock {
+	slug: string;
+	/** 缺省表示所有版本。 */
+	versions?: string[];
+}
+
+/** 社区索引给条目的标记，只用于展示，不对应任何宿主权限。没有标记即未经审核。 */
+export type MarketplaceTrust = "official" | "verified";
 
 export interface AbilityInstallMetadata {
 	origin?: AbilityInstallOrigin;
@@ -201,6 +217,8 @@ export interface OpenMarketplaceAbility {
 	config: OpenMarketplaceAbilityConfig;
 	detail: OpenMarketplaceDetail;
 	origin: GitHubMarketplaceOrigin;
+	/** 仅社区来源的条目可能携带。 */
+	trust?: MarketplaceTrust;
 	/** GitHub Release 各版本累计下载次数，含更新与重装；仅官方源的插件提供。 */
 	downloadCount?: number;
 }
@@ -216,6 +234,7 @@ export interface OpenMarketplaceSnapshot {
 	error?: "sync-failed" | "auth-required" | "forbidden" | "not-found" | "rate-limited" | "app-outdated";
 	/** 仅 `app-outdated`：市场清单要求的最低桌面端版本。 */
 	requiredAppVersion?: string;
+	blocked?: MarketplaceBlockEntry[];
 }
 
 export interface MarketplaceSource {
@@ -231,6 +250,8 @@ export interface MarketplaceSource {
 	priority: number;
 	createdAt: string;
 	updatedAt: string;
+	/** Derived by the main process: the built-in index of plugins anyone can publish. */
+	community?: boolean;
 	/** Derived by the main process; the credential value is never exposed. */
 	credentialConfigured?: boolean;
 }

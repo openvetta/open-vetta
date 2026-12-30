@@ -19,6 +19,7 @@ vi.mock("electron", () => ({
 	},
 }));
 vi.mock("../abilities/ability-ledger.js", () => ({
+	isPluginBlocked: vi.fn(() => false),
 	recordAbilityInstall: vi.fn(),
 	removeAbilityLedgerEntry: vi.fn(),
 }));
@@ -27,13 +28,15 @@ vi.mock("../logger.js", () => ({
 	getAppLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 
-import { recordAbilityInstall } from "../abilities/ability-ledger.js";
+import { isPluginBlocked, recordAbilityInstall } from "../abilities/ability-ledger.js";
 import {
+	applyPluginSetup,
 	getInstalledPluginPackage,
 	getPluginsBaseDir,
 	installPluginFromArchive,
 	installPluginFromPath,
 	previewPluginPackage,
+	setPluginEnabled,
 	uninstallPlugin,
 } from "./plugin-catalog.js";
 import { writePluginPackage } from "./plugin-package-export.js";
@@ -239,5 +242,21 @@ describe("插件包的授权预览与分享", () => {
 		await expect(writePluginPackage({ pluginId: PLUGIN_ID, sourceDir, targetPath })).rejects.toThrow("missing");
 
 		expect(readFileSync(targetPath, "utf-8")).toBe("previous");
+	});
+});
+
+describe("a plugin blocked by its marketplace", () => {
+	it("cannot be enabled by either route, but can still be turned off", async () => {
+		await installPluginFromArchive(archive("1.0.0"));
+		vi.mocked(isPluginBlocked).mockReturnValue(true);
+		try {
+			const setup = { grantedPermissions: [], grantedCommands: [] };
+			expect(() => setPluginEnabled(PLUGIN_ID, true)).toThrow(/blocked/);
+			expect(() => applyPluginSetup(PLUGIN_ID, { enabled: true, ...setup })).toThrow(/blocked/);
+			expect(setPluginEnabled(PLUGIN_ID, false).enabled).toBe(false);
+		} finally {
+			vi.mocked(isPluginBlocked).mockReturnValue(false);
+			await uninstallPlugin(PLUGIN_ID);
+		}
 	});
 });

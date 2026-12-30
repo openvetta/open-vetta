@@ -38,7 +38,12 @@ import type {
 	SkillAbility,
 } from "../types";
 import { isReadonlyLocalSkillSource } from "./local-skill-source-policy";
-import { buildMarketAbilityId, getMarketCatalogSource, getOpenCatalogOrigin } from "./merge-ability-catalogs";
+import {
+	buildMarketAbilityId,
+	getCommunityTrust,
+	getMarketCatalogSource,
+	getOpenCatalogOrigin,
+} from "./merge-ability-catalogs";
 
 /**
  * 解析插件 manifest 里的 `%key%` NLS 占位符（ADR-0033）。已装插件走它自带的
@@ -572,7 +577,9 @@ export function buildPluginAbilities(
 			commands: installedPlugin ? installedPlugin.declaredCommands : (entry?.config.commands ?? []),
 			grantedCommands: installedPlugin?.grantedCommandNames ?? [],
 			pendingVersion: installedPlugin?.pendingVersion,
-			searchTerms: terms(slug, title, description, entry?.tags),
+			communityTrust: entry ? getCommunityTrust(entry) : undefined,
+			blocked: installed ? ledgerEntry?.blocked : undefined,
+			searchTerms: terms(slug, title, description, entry?.tags, entry && getCommunityTrust(entry) && entry.author),
 		};
 	};
 

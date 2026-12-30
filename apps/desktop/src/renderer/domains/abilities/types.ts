@@ -3,10 +3,12 @@
  * 五种 type 共用一套卡片与详情呈现；物理安装仍分三轨，MCP 的可选受管运行时也是其轨道内部实现。
  */
 import type {
+	AbilityBlock,
 	AddMarketplaceSourceInput,
 	GitHubMarketplaceOrigin,
 	InstalledPlugin,
 	MarketplaceSource,
+	MarketplaceTrust,
 	OpenMarketplaceCatalog,
 	OpenMarketplaceMcpRuntimeProgress,
 	PluginPermission,
@@ -28,10 +30,13 @@ export type AbilityCatalogSource =
 	| { kind: "builtin"; id: "builtin" }
 	| { kind: "local"; id: "local" }
 	| { kind: "server"; id: "server" }
-	| { kind: "github"; id: string; name: string; repository: string };
+	| { kind: "github"; id: string; name: string; repository: string; community?: boolean };
 
-/** 来源筛选：全部 / 市场条目 / 随 App 分发的内置能力。只在「公开」分区生效。 */
-export type AbilityProvenanceFilter = "all" | "market" | "builtin";
+/** 社区索引里一个条目的可信标记；只用于展示。 */
+export type CommunityTrust = MarketplaceTrust | "unreviewed";
+
+/** 来源筛选：全部 / 市场条目 / 社区收录 / 随 App 分发的内置能力。只在「公开」分区生效。 */
+export type AbilityProvenanceFilter = "all" | "market" | "community" | "builtin";
 
 /** 能力列表的筛选条件；`types` 为空表示不限类型。 */
 export interface AbilityFilter {
@@ -56,6 +61,9 @@ export const ABILITY_CATEGORY_CONNECTORS = "__connectors__";
  * `abilities:group.vettaBuiltin`。
  */
 export const ABILITY_CATEGORY_VETTA_BUILTIN = "__vetta_builtin__";
+
+/** 分组 key：社区索引收录的插件，不与官方市场的分类混排。 */
+export const ABILITY_GROUP_COMMUNITY = "__community__";
 
 /** 「个人」分区的分组 key，按来路而非市场分类划分；规则见 `groupPersonalAbilities`。 */
 export const ABILITY_GROUP_PERSONAL_SKILLS = "__personal_skills__";
@@ -170,6 +178,10 @@ export interface PluginAbility extends AbilityBase {
 	commands: string[];
 	grantedCommands: string[];
 	pendingVersion?: string;
+	/** 仅社区来源且目录中仍有的插件携带。 */
+	communityTrust?: CommunityTrust;
+	/** 已装版本被所属市场封禁，不能启用。 */
+	blocked?: AbilityBlock;
 	/** 更新待确认时，新旧 manifest 的权限/命令差异。 */
 	permissionChanges?: PluginChangeSet<PluginPermission>;
 	commandChanges?: PluginChangeSet<string>;
