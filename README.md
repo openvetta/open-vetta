@@ -34,9 +34,7 @@
   <tr>
     <td width="67%" valign="top">
       <sub>Sponsor</sub><br>
-      <a href="https://modelgo.ai/?utm_source=openvetta&amp;utm_medium=sponsorship&amp;utm_campaign=github&amp;utm_adgroup=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/modelgo-dark.svg"><img src="docs/assets/sponsors/modelgo-light.svg" alt="ModelGo" height="32"></picture></a><br><br>
-      ModelGo is an AI model platform for developers, teams and businesses. One API key gives you Claude, GPT, Gemini, DeepSeek and more, plus image, speech and video generation models. It is compatible with the OpenAI, Anthropic and Gemini protocols, and lets you check the cost of every call, follow usage trends and set spending limits.<br><br>
-      🎁 Sign up for 50% off the latest DeepSeek V4.1 Flash 1214, and get up to $25 in bonus credit on your first top-up!
+      <a href="https://modelgo.ai/?utm_source=openvetta&amp;utm_medium=sponsorship&amp;utm_campaign=github&amp;utm_adgroup=readme"><img src="docs/assets/sponsors/modelgo-en.webp" alt="ModelGo: one API key for 100+ models, 50% off DeepSeek V4.1 Flash 1214" width="100%"></a>
     </td>
     <td width="33%" align="center" valign="middle">
       <a href="https://www.openvetta.com/en/sponsor"><b>Become a sponsor</b></a><br><br>
