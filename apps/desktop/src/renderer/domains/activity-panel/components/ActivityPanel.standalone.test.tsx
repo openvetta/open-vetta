@@ -75,7 +75,7 @@ afterEach(() => {
 const enter = () => screen.getByRole("button", { name: "standalone.enter" });
 const addFromMenu = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
 	await user.click(header().getByRole("button", { name: "standalone.add" }));
-	await user.click(await screen.findByRole("button", { name }));
+	await user.click(await screen.findByRole("menuitem", { name }));
 };
 
 describe("activity panel standalone mode", () => {

@@ -1,10 +1,10 @@
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
 import { glassButtonSurfaceClass } from "@vetta-org/ui/glass-button";
-import { Popover, PopoverContent, PopoverTrigger } from "@vetta-org/ui/popover";
 import { cn } from "@vetta-org/ui/utils";
-import { type JSX, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { useHeaderCrowded } from "../app-shell/header-crowding";
-import { DEFAULT_PLUGIN_TAB_ICON, type HiddenTabEntryView } from "./PluginTabPickerView";
+import { type HiddenTabEntryView, TabMenuItem } from "./PluginTabPickerView";
 import { tabShift, useTabStripReorder, useTabStripScroll } from "./use-tab-strip";
 
 export interface StandaloneTabItem {
@@ -113,37 +113,22 @@ function AddTabMenu({
 	readonly entries: readonly HiddenTabEntryView[];
 	readonly onAdd: (key: string) => void;
 }): JSX.Element {
-	const [open, setOpen] = useState(false);
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
 				<ButtonGroupItem
 					title={label}
 					aria-label={label}
 					className="h-8"
 					icon={<span aria-hidden className="icon-[mdi--plus] h-4 w-4" />}
 				/>
-			</PopoverTrigger>
-			<PopoverContent align="start" sideOffset={6} className="max-h-80 w-56 gap-0 overflow-y-auto p-1.5">
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start" className="max-h-80 w-56">
 				{entries.map((entry) => (
-					<button
-						key={entry.key}
-						type="button"
-						onClick={() => {
-							setOpen(false);
-							onAdd(entry.key);
-						}}
-						className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground hover:bg-muted"
-					>
-						<TabIcon icon={entry.icon ?? DEFAULT_PLUGIN_TAB_ICON} />
-						<span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{entry.label}</span>
-						{entry.subtitle && entry.subtitle !== entry.label ? (
-							<span className="max-w-[45%] shrink-0 truncate text-[11px]">{entry.subtitle}</span>
-						) : null}
-					</button>
+					<TabMenuItem key={entry.key} entry={entry} onSelect={onAdd} />
 				))}
-			</PopoverContent>
-		</Popover>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 

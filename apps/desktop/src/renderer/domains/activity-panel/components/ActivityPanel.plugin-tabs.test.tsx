@@ -87,8 +87,8 @@ it("restores the browser from the tab menu before a project is selected", async 
 	);
 	expect(document.querySelector('[data-floating-activity-tab] [data-tabkey="file"]')).toBeTruthy();
 	const menu = screen.getByRole("button", { name: /tabPicker.menu|标签页菜单|Tab menu/i });
-	fireEvent.click(menu);
-	fireEvent.click(await screen.findByRole("button", { name: /browser|浏览器/i }));
+	fireEvent.keyDown(menu, { key: "Enter" });
+	fireEvent.click(await screen.findByRole("menuitem", { name: /browser|浏览器/i }));
 	expect(document.querySelector('[data-tabkey="browser"]')).toBeTruthy();
 	expect(store.get(hiddenActivityTabsAtom).get(unbound.id)).toEqual([]);
 });
