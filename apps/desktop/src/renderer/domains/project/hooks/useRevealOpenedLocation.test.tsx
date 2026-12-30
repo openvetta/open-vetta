@@ -2,18 +2,28 @@
 import {
 	activeSessionAtom,
 	batchProjectsAtom,
+	conversationTagsAtom,
+	defaultConversationFilterAtom,
 	defaultConversationCwdAtom,
 	expandedBatchProjectsAtom,
 	expandedProjectsAtom,
 	pendingSessionOpenAtom,
 	sidebarProjectsOpenAtom,
 } from "@shared/store/atoms";
-import { sidebarConversationsOpenAtom } from "@shared/store/sidebar-sections";
+import {
+	setSectionVisible,
+	sidebarConversationsOpenAtom,
+	sidebarHiddenProjectsAtom,
+	sidebarSectionLayoutAtom,
+} from "@shared/store/sidebar-sections";
 import { INITIAL_SPACES, MAIN_SPACE, selectSpace, spacesAtom } from "@shared/store/spaces";
 import { act, render } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRevealOpenedLocation } from "./useRevealOpenedLocation";
+
+// 展开项目后的读列表会等一帧绘制；等待用的定时器活得比用例久，直接放行。
+vi.mock("@shared/lib/committed-paint", () => ({ waitForCommittedPaint: async () => "painted" }));
 
 const DEFAULT_CWD = "/test/default-conversations";
 const PROJECT_CWD = "/test/work-project";
@@ -160,5 +170,39 @@ describe("useRevealOpenedLocation", () => {
 
 		expect(app.store.get(sidebarProjectsOpenAtom)).toBe(false);
 		expect(app.store.get(expandedProjectsAtom).size).toBe(0);
+	});
+
+	it("takes an opened project out of the sidebar filter, keeping the others filtered", () => {
+		const app = setup({ currentPath: "/plugin/gallery" });
+		const other = "/test/other-project";
+		app.store.set(sidebarHiddenProjectsAtom, new Set([PROJECT_CWD, other]));
+
+		app.startOpening(PROJECT_CWD, PROJECT_SESSION);
+		expect(app.store.get(sidebarHiddenProjectsAtom)).toEqual(new Set([other]));
+
+		app.store.set(sidebarSectionLayoutAtom, setSectionVisible(app.store.get(sidebarSectionLayoutAtom), "conversations", false));
+		app.startOpening(DEFAULT_CWD, CHAT_SESSION);
+		expect(app.store.get(sidebarSectionLayoutAtom).hidden).not.toContain("conversations");
+	});
+
+	it("leaves the tag filter only when the opened session does not carry that tag", () => {
+		const app = setup({ currentPath: "/" });
+		app.store.set(conversationTagsAtom, { tags: [], assignments: { [PROJECT_SESSION]: ["blue"] } });
+		app.store.set(defaultConversationFilterAtom, "tag:blue");
+
+		app.startOpening(PROJECT_CWD, PROJECT_SESSION);
+		expect(app.store.get(defaultConversationFilterAtom)).toBe("tag:blue");
+
+		app.startOpening(DEFAULT_CWD, CHAT_SESSION);
+		expect(app.store.get(defaultConversationFilterAtom)).toBe("conversation");
+	});
+
+	it("keeps filters while restoring at startup", () => {
+		const app = setup({ currentPath: "/", restoring: true });
+		app.store.set(sidebarHiddenProjectsAtom, new Set([PROJECT_CWD]));
+
+		app.startOpening(PROJECT_CWD, PROJECT_SESSION);
+
+		expect(app.store.get(sidebarHiddenProjectsAtom)).toEqual(new Set([PROJECT_CWD]));
 	});
 });
