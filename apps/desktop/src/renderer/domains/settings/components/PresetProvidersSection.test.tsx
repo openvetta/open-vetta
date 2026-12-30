@@ -24,7 +24,7 @@ const ACME: SponsorInfo = {
 	name: "Acme",
 	tagline: { zh: "一句话", en: "One line" },
 	icon: ICON,
-	links: { "provider-card": "https://acme.test/?from=card" },
+	placements: { "provider-card": { url: "https://acme.test/?from=card" } },
 	configured: false,
 };
 let sponsors: SponsorInfo[];

@@ -1,6 +1,7 @@
 import { cn } from "@vetta-org/ui/utils";
 import { AnimatePresence, motion } from "motion/react";
 import type { JSX } from "react";
+import { type IconLinkRow, IconLinkRowView } from "../shared/IconLinkRowView";
 
 export type ToasterVariant = "info" | "success" | "warning" | "error";
 
@@ -19,6 +20,8 @@ export interface ToasterItemView {
 	/** 图片地址，代替状态图标。 */
 	readonly icon?: string;
 	readonly id: string;
+	/** 正文下的可点条目，点开不收起提示；带了它就不再显示状态图标。 */
+	readonly links?: readonly IconLinkRow[];
 	readonly message: string;
 	readonly title?: string;
 	readonly variant: ToasterVariant;
@@ -69,7 +72,7 @@ export function ToasterView({ closeTitle, onAction, onDismiss, toasts, look = "g
 						transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
 						className={cn(SURFACE_CLASS, LOOK_CLASS[look])}
 					>
-						{toast.icon ? (
+						{toast.links ? null : toast.icon ? (
 							<img src={toast.icon} alt="" draggable={false} className="mt-0.5 h-4 w-auto shrink-0 select-none" />
 						) : (
 							<span className={cn(STATUS_ICON[toast.variant], "mt-0.5 h-4 w-4 shrink-0")} />
@@ -79,9 +82,18 @@ export function ToasterView({ closeTitle, onAction, onDismiss, toasts, look = "g
 							{toast.title && (
 								<div className="text-[13px] font-medium text-foreground">{toast.title}</div>
 							)}
-							<div className="whitespace-pre-line break-words text-[12px] leading-[1.5] text-muted-foreground">
-								{toast.message}
-							</div>
+							{toast.message && (
+								<div className="whitespace-pre-line break-words text-[12px] leading-[1.5] text-muted-foreground">
+									{toast.message}
+								</div>
+							)}
+							{toast.links && (
+								<div className="-mr-6 -ml-2 mt-1 -mb-1">
+									{toast.links.map((link) => (
+										<IconLinkRowView key={link.id} row={link} />
+									))}
+								</div>
+							)}
 							{toast.actionLabel && (
 								<button
 									type="button"

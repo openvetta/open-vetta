@@ -18,7 +18,10 @@ const ACME: SponsorInfo = {
 	name: "Acme",
 	tagline: { zh: "一句话", en: "One line" },
 	icon: "data:image/png;base64,AA==",
-	links: { welcome: "https://acme.test/?from=welcome", "provider-card": "https://acme.test/?from=card" },
+	placements: {
+		welcome: { url: "https://acme.test/?from=welcome" },
+		"provider-card": { url: "https://acme.test/?from=card" },
+	},
 	configured: false,
 };
 let sponsors: SponsorInfo[];
@@ -30,6 +33,7 @@ beforeEach(() => {
 	language.current = "zh";
 	opened = [];
 	localStorage.clear();
+	sessionStorage.clear();
 	getDefaultStore().set(toastsAtom, []);
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
@@ -55,19 +59,55 @@ const Page = ({ open = true }: { open?: boolean }) => (
 );
 /** 收起有退场动效，以提示列表为准。 */
 const shown = () => getDefaultStore().get(toastsAtom).map((toast) => toast.message);
+/** 并列展示时列出的赞助商。 */
+const names = () => getDefaultStore().get(toastsAtom).flatMap((toast) => toast.links?.map((link) => link.title) ?? []);
+const another = (id: string): SponsorInfo => ({ ...ACME, id, name: id, tagline: { zh: `${id} 介绍`, en: id } });
 
 describe("SponsorWelcomeToast", () => {
-	it("关闭后不再出现，换一家赞助商才会再介绍一次", async () => {
+	it("关闭后不再出现，之后新增的赞助商单独介绍一次", async () => {
 		render(<Page />);
 		await userEvent.click(await screen.findByRole("button", { name: "actions.close" }));
-		expect(shown()).not.toContain("一句话");
+		expect(shown()).toEqual([]);
 		expect(opened).toEqual([]);
 		cleanup();
 
-		sponsors = [ACME, { ...ACME, id: "other", name: "Other", tagline: { zh: "另一家", en: "Other" } }];
+		sessionStorage.clear();
+		sponsors = [ACME, another("other")];
 		render(<Page />);
-		expect(await screen.findByText("另一家")).toBeTruthy();
-		expect(shown()).not.toContain("一句话");
+		expect(await screen.findByText("other 介绍")).toBeTruthy();
+		expect(shown()).toEqual(["other 介绍"]);
+	});
+
+	it("多家并列在一条提示里，点开一家不收起，关掉后都算看过", async () => {
+		sponsors = [ACME, another("other")];
+		render(<Page />);
+		await userEvent.click(await screen.findByRole("button", { name: /Acme/ }));
+		expect(opened).toEqual(["https://acme.test/?from=welcome"]);
+		expect(names().sort()).toEqual(["Acme", "other"]);
+
+		await userEvent.click(screen.getByRole("button", { name: "actions.close" }));
+		expect(shown()).toEqual([]);
+		cleanup();
+		sessionStorage.clear();
+		render(<Page />);
+		await act(async () => {});
+		expect(shown()).toEqual([]);
+	});
+
+	it("一次最多三家，其余等下次启动，不会关掉一条又弹一条", async () => {
+		const ids = ["s1", "s2", "s3", "s4", "s5"];
+		sponsors = ids.map(another);
+		render(<Page />);
+		await waitFor(() => expect(names()).toHaveLength(3));
+		const firstLaunch = names();
+		await userEvent.click(screen.getByRole("button", { name: "actions.close" }));
+		expect(shown()).toEqual([]);
+		cleanup();
+
+		sessionStorage.clear();
+		render(<Page />);
+		await waitFor(() => expect(names()).toHaveLength(2));
+		expect([...firstLaunch, ...names()].sort()).toEqual(ids);
 	});
 
 	it("点开详情也算看过", async () => {
@@ -91,9 +131,16 @@ describe("SponsorWelcomeToast", () => {
 		expect(screen.getByText("Acme · sponsor.badge")).toBeTruthy();
 	});
 
+	it("这个位置配了专用文案就用它，不用默认介绍", async () => {
+		const text = { zh: "新用户首月五折", en: "Half price" };
+		sponsors = [{ ...ACME, placements: { welcome: { url: "https://acme.test", text } } }];
+		render(<Page />);
+		await waitFor(() => expect(shown()).toEqual(["新用户首月五折"]));
+	});
+
 	it("没有配置这个展示位时不出现，远程下线后立即消失", async () => {
-		const { welcome: _welcome, ...links } = ACME.links;
-		sponsors = [{ ...ACME, links }];
+		const { welcome: _welcome, ...placements } = ACME.placements;
+		sponsors = [{ ...ACME, placements }];
 		render(<Page />);
 		await act(async () => {});
 		expect(shown()).toEqual([]);

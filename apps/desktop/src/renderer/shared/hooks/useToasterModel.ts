@@ -24,6 +24,7 @@ export function useToasterModel(): ToasterViewProps {
 				actionLabel: toast.action?.label,
 				icon: toast.icon,
 				id: toast.id,
+				links: toast.links,
 				message: toast.message,
 				title: toast.title,
 				variant: toast.variant,

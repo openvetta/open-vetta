@@ -1,3 +1,4 @@
+import type { IconLinkRow } from "@vetta-org/theme-ui/shared";
 import { atom, getDefaultStore } from "jotai";
 
 export type ToastVariant = "info" | "success" | "warning" | "error";
@@ -17,6 +18,8 @@ export interface ToastItem {
 	/** Optional bold title rendered above the message. */
 	title?: string;
 	message: string;
+	/** 见 {@link ShowToastInput.links}。 */
+	links?: readonly IconLinkRow[];
 	/** Auto-dismiss delay in ms; 0 keeps it until manually dismissed. */
 	durationMs: number;
 	/** Optional single action button (e.g. "前往设置"). */
@@ -36,6 +39,8 @@ export interface ShowToastInput {
 	icon?: string;
 	title?: string;
 	message: string;
+	/** 正文下的可点条目，点开不收起提示。 */
+	links?: readonly IconLinkRow[];
 	durationMs?: number;
 	action?: ToastAction;
 	/** 用户点关闭按钮时调用；到时间或由代码收起时不调用。 */
@@ -63,6 +68,7 @@ export function showToast(input: ShowToastInput): string {
 		icon: input.icon,
 		title: input.title,
 		message: input.message,
+		links: input.links,
 		durationMs,
 		action: input.action,
 		onClose: input.onClose,

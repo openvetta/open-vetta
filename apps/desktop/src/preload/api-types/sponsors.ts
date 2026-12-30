@@ -9,15 +9,14 @@ export interface SponsorText {
 export interface SponsorInfo {
 	id: string;
 	name: string;
+	/** 默认的一句话介绍。 */
 	tagline: SponsorText;
-	/** 优惠信息。 */
-	offer?: SponsorText;
 	/** data URL。 */
 	icon: string;
 	/** 对应的预设服务商 ID；没有可启用的模型服务时不带。 */
 	providerId?: string;
-	/** 各展示位的跳转链接；没有的位置不展示。 */
-	links: Partial<Record<SponsorPlacement, string>>;
+	/** 各展示位的跳转链接和专用文案（不写就用 `tagline`）；没有的位置不展示。 */
+	placements: Partial<Record<SponsorPlacement, { url: string; text?: SponsorText }>>;
 	/** 用户已经配置了这家的模型服务，不必再向他推荐。 */
 	configured: boolean;
 }

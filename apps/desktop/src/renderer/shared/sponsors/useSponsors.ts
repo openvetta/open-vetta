@@ -37,19 +37,18 @@ export function useSponsors(placement: SponsorPlacement, enabled = true): readon
 	return useMemo(() => {
 		const text = (value: SponsorText): string => (i18n.language.startsWith("zh") ? value.zh : value.en);
 		return sponsors.flatMap((sponsor) => {
-			const url = sponsor.links[placement];
-			if (!url) return [];
+			const place = sponsor.placements[placement];
+			if (!place) return [];
 			return [
 				{
 					id: sponsor.id,
 					configured: sponsor.configured,
 					providerId: sponsor.providerId,
 					name: sponsor.name,
-					tagline: text(sponsor.tagline),
-					...(sponsor.offer ? { offer: text(sponsor.offer) } : {}),
+					tagline: text(place.text ?? sponsor.tagline),
 					icon: sponsor.icon,
 					badge: t("sponsor.badge"),
-					onOpen: () => void window.vetta.shell.openExternal(url),
+					onOpen: () => void window.vetta.shell.openExternal(place.url),
 				},
 			];
 		});

@@ -27,7 +27,7 @@ const sponsors = {
 			name: "Acme",
 			tagline: { zh: "一句话", en: "One line" },
 			icon: "",
-			links: { update: "https://acme.test/?from=update" },
+			placements: { update: { url: "https://acme.test/?from=update" } },
 			configured: false,
 		},
 	]),

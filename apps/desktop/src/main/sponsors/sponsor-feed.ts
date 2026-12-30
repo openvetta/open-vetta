@@ -63,7 +63,6 @@ function parseSponsor(value: unknown): Sponsor | null {
 	const startsAt = parseTime(value.startsAt);
 	const endsAt = parseTime(value.endsAt);
 	const tagline = parseText(value.tagline);
-	const offer = parseText(value.offer);
 	if (startsAt === null || endsAt === null || startsAt >= endsAt || !tagline) return null;
 	if (!isIcon(value.icon)) return null;
 	const provider = parseProvider(value.provider, value.icon);
@@ -73,21 +72,22 @@ function parseSponsor(value: unknown): Sponsor | null {
 		startsAt,
 		endsAt,
 		tagline,
-		...(offer ? { offer } : {}),
 		icon: value.icon,
-		links: parseLinks(value.placements),
+		placements: parsePlacements(value.placements),
 		...(provider ? { provider } : {}),
 	};
 }
 
-function parseLinks(value: unknown): Sponsor["links"] {
-	const links: Sponsor["links"] = {};
-	if (!isRecord(value)) return links;
+function parsePlacements(value: unknown): Sponsor["placements"] {
+	const placements: Sponsor["placements"] = {};
+	if (!isRecord(value)) return placements;
 	for (const placement of PLACEMENTS) {
 		const entry = value[placement];
-		if (isRecord(entry) && isHttpsUrl(entry.url)) links[placement] = entry.url;
+		if (!isRecord(entry) || !isHttpsUrl(entry.url)) continue;
+		const text = parseText(entry.text);
+		placements[placement] = { url: entry.url, ...(text ? { text } : {}) };
 	}
-	return links;
+	return placements;
 }
 
 function parseProvider(value: unknown, icon: string): SponsorProvider | null {

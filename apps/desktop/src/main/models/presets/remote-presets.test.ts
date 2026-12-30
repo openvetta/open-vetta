@@ -10,7 +10,7 @@ function sponsor(provider: Partial<SponsorProvider> = {}): Sponsor {
 		endsAt: 1,
 		tagline: { zh: "", en: "" },
 		icon: "",
-		links: {},
+		placements: {},
 		provider: {
 			id: "acme",
 			name: "Acme",

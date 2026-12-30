@@ -46,11 +46,11 @@ describe("parseSponsorFeed", () => {
 	it("写错的赞助商只丢它自己，桌面端用不到的展示位忽略", () => {
 		const sponsors = parseSponsorFeed(feed({ ...SPONSOR, id: "broken", endsAt: "soon" }, SPONSOR));
 		expect(sponsors?.map((sponsor) => sponsor.id)).toEqual(["acme"]);
-		expect(sponsors?.[0]?.links).toEqual({ welcome: "https://acme.test/?from=welcome" });
+		expect(sponsors?.[0]?.placements).toEqual({ welcome: { url: "https://acme.test/?from=welcome" } });
 	});
 
 	it.each(["javascript:alert(1)", "http://acme.test", "https://user:pass@acme.test"])("不接受跳转到 %s", (url) => {
-		expect(parseSponsorFeed(feed({ ...SPONSOR, placements: { welcome: { url } } }))?.[0]?.links).toEqual({});
+		expect(parseSponsorFeed(feed({ ...SPONSOR, placements: { welcome: { url } } }))?.[0]?.placements).toEqual({});
 	});
 
 	it("图标只接受内嵌的 SVG 与 PNG，避免打开界面时请求外部地址", () => {

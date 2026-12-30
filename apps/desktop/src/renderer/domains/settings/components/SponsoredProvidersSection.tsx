@@ -18,16 +18,15 @@ export function SponsoredProvidersSection({
 	return (
 		<SponsoredProvidersSectionView title={t("sponsoredProviders")}>
 			{sponsors.map((sponsor) => {
-				const description = [sponsor.tagline, sponsor.offer].filter(Boolean).join(" · ");
 				const link = { label: t("visitWebsite"), onOpen: sponsor.onOpen };
 				const row = model.rows.find((candidate) => candidate.id === sponsor.providerId);
 				return row ? (
-					<PresetProviderRowConnector key={sponsor.id} row={row} model={model} description={description} link={link} />
+					<PresetProviderRowConnector key={sponsor.id} row={row} model={model} description={sponsor.tagline} link={link} />
 				) : (
 					<SponsoredProviderLinkRowView
 						key={sponsor.id}
 						name={sponsor.name}
-						description={description}
+						description={sponsor.tagline}
 						icon={<ProviderIcon symbol={sponsor.icon} className="h-7 w-7" />}
 						linkLabel={link.label}
 						onOpenLink={link.onOpen}

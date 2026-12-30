@@ -37,6 +37,8 @@ export function SponsoredProviderLinkRowView({
 }): JSX.Element {
 	return (
 		<div className={`relative flex items-center gap-3 px-4 py-3 ${settingRowDividerClass}`}>
+			{/* 占住可展开行的箭头位置，图标才能与它们对齐。 */}
+			<span aria-hidden className="h-4 w-4 shrink-0" />
 			{icon}
 			<div className="min-w-0 flex-1">
 				<div className="truncate text-[13px] font-medium text-foreground">{name}</div>
