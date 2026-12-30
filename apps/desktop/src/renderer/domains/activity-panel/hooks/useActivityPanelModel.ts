@@ -31,6 +31,7 @@ import type { ActivityTabDefinition, ActivityTabId, ActivityTabMeta, ResolvedAct
 import { mergeDockedTabOrder } from "../services/floating-activity-tab";
 import { useActivityTabResidency } from "./useActivityTabResidency";
 import { useFloatingActivityTabs } from "./useFloatingActivityTabs";
+import { useStandaloneActivityTabs } from "./useStandaloneActivityTabs";
 
 const EMPTY_FLOATING_TABS: readonly FloatingActivityTabPlacement[] = [];
 
@@ -51,6 +52,8 @@ export interface UseActivityPanelModelInput {
 	/** 已由外层解析的 cwd（与 Context 一致）。 */
 	cwd: string | null;
 	workspaceId: string;
+	/** 会话标识；为 null 时不提供独立模式。 */
+	standaloneScope?: string | null;
 }
 
 export function useActivityPanelModel({
@@ -59,6 +62,7 @@ export function useActivityPanelModel({
 	definitions,
 	metaById,
 	knowledgeHistory = false,
+	standaloneScope = null,
 }: UseActivityPanelModelInput): { actions: ActivityPanelActions; model: ActivityPanelModel } {
 	const [isOpen, setOpen] = useAtom(activityPanelOpenAtom);
 	const narrow = useNarrowScreen();
@@ -157,13 +161,26 @@ export function useActivityPanelModel({
 		panelWidth: width,
 		scopeKey: workspaceId,
 	});
-	const floatingKeys = useMemo(
-		() => (narrow ? new Set<ActivityTabKey>() : floating.model.floatingKeys),
-		[narrow, floating.model.floatingKeys],
+	const standalone = useStandaloneActivityTabs({ scope: standaloneScope, workspaceId, tabItems });
+	// 浮窗按工作空间、独立模式按会话：同一张卡两边都有时，本会话的独立模式优先。
+	const floatingTabs = useMemo(
+		() =>
+			narrow
+				? EMPTY_FLOATING_TABS
+				: floating.model.floatingTabs.filter((placement) => !standalone.keys.has(placement.key)),
+		[narrow, floating.model.floatingTabs, standalone.keys],
+	);
+	const undockedKeys = useMemo(
+		() => new Set<ActivityTabKey>([...floatingTabs.map((placement) => placement.key), ...standalone.keys]),
+		[floatingTabs, standalone.keys],
+	);
+	const residentKeys = useMemo(
+		() => new Set<ActivityTabKey>([...floating.model.floatingKeys, ...standalone.keys]),
+		[floating.model.floatingKeys, standalone.keys],
 	);
 	const dockedTabItems = useMemo(
-		() => tabItems.filter((item) => !floatingKeys.has(item.key)),
-		[tabItems, floatingKeys],
+		() => tabItems.filter((item) => !undockedKeys.has(item.key)),
+		[tabItems, undockedKeys],
 	);
 
 	const reconcileSidebarForWidth = useCallback(
@@ -351,7 +368,7 @@ export function useActivityPanelModel({
 	const mountedTabs = useActivityTabResidency({
 		activeTab,
 		candidates: resolved.candidates,
-		floatingKeys: floating.model.floatingKeys,
+		floatingKeys: residentKeys,
 		scopeKey: workspaceId,
 		warmEligibleTabs: resolved.onBar,
 	});
@@ -418,10 +435,10 @@ export function useActivityPanelModel({
 	);
 	const onReorderTabs = useCallback(
 		(keys: ActivityTabKey[]) => {
-			const merged = mergeDockedTabOrder(allTabKeys, floatingKeys, keys);
+			const merged = mergeDockedTabOrder(allTabKeys, undockedKeys, keys);
 			onTabOrderChange(merged);
 		},
-		[allTabKeys, floatingKeys, onTabOrderChange],
+		[allTabKeys, undockedKeys, onTabOrderChange],
 	);
 	const overflowTabs = useMemo(
 		() =>
@@ -430,6 +447,15 @@ export function useActivityPanelModel({
 				.map((item) => ({ key: item.key, label: item.label, icon: item.icon })),
 		[tabItems, overflowKeys],
 	);
+	const enterStandalone = standalone.enter;
+	const onEnterStandalone = useCallback(
+		(key: ActivityTabKey) => {
+			enterStandalone(key);
+			// 窄屏的面板是盖在会话上的抽屉，放大后收起，回到会话时才看得见对话。
+			if (narrow) setOpen(false);
+		},
+		[enterStandalone, narrow, setOpen],
+	);
 	const showTabPicker =
 		!knowledgeHistory && (restorableTabs.length > 0 || overflowTabs.length > 0 || availablePluginTabs.length > 0);
 
@@ -437,6 +463,7 @@ export function useActivityPanelModel({
 		() => ({
 			onAttachPluginTab,
 			onClose,
+			onEnterStandalone,
 			onFloatingResize: floating.actions.onFloatingResize,
 			onFloatingResizeEnd: floating.actions.onFloatingResizeEnd,
 			onFloatingTabDragEnd: floating.actions.onFloatingTabDragEnd,
@@ -459,6 +486,7 @@ export function useActivityPanelModel({
 		[
 			onAttachPluginTab,
 			onClose,
+			onEnterStandalone,
 			floating.actions.onDockedTabDragEnd,
 			floating.actions.onDockedTabDragMove,
 			floating.actions.onFloatingResize,
@@ -488,7 +516,7 @@ export function useActivityPanelModel({
 			cwd,
 			workspaceId,
 			dockPreviewBounds: narrow ? null : floating.model.dockPreviewBounds,
-			floatingTabs: narrow ? EMPTY_FLOATING_TABS : floating.model.floatingTabs,
+			floatingTabs,
 			isOpen,
 			isResizing,
 			knowledgeHistory,
@@ -501,6 +529,7 @@ export function useActivityPanelModel({
 			panelRef,
 			restorableTabs,
 			showTabPicker,
+			standalone,
 			tabItems: dockedTabItems,
 			width,
 		},

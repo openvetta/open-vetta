@@ -403,6 +403,13 @@
 		"hideTab": "隐藏标签页",
 		"menu": "标签页菜单"
 	},
+	"standalone": {
+		"enter": "全屏",
+		"tabList": "顶栏标签",
+		"exit": "退出全屏",
+		"sessionRunning": "会话正在运行",
+		"sessionWaiting": "会话在等你处理"
+	},
 	"tour": {
 		"sidebar": {
 			"projects": {

@@ -1,5 +1,6 @@
 import type { ActivityTabKey } from "@shared/lib/project-profile";
 import { atom, type Getter, type Setter } from "jotai";
+import { standaloneActivityViewAtom } from "./standalone-activity-atoms";
 
 export const activityPanelOpenAtom = atom<boolean>(false);
 export const activityPanelResizingAtom = atom<boolean>(false);
@@ -163,8 +164,13 @@ const activityPanelPreviewAvailableBaseAtom = atom(
 /**
  * 文件区是否有足够宽度展示内嵌预览。消费者只订阅这个离散状态，避免面板逐像素变化时
  * 重渲染文件树和预览内容。拖拽外壳会在实时宽度跨过阈值时同步它。
+ * 文件标签卡在独立模式里占满主内容区，与停靠面板的宽度无关，总是够宽。
  */
-export const activityPanelPreviewAvailableAtom = atom((get) => get(activityPanelPreviewAvailableBaseAtom));
+export const activityPanelPreviewAvailableAtom = atom(
+	(get) =>
+		get(activityPanelPreviewAvailableBaseAtom) ||
+		get(standaloneActivityViewAtom).tabs.some((tab) => tab.key === "file"),
+);
 
 export const syncActivityPanelPreviewAvailabilityAtom = atom(null, (get, set, width: number) => {
 	const available = width >= ACTIVITY_PANEL_PREVIEW_MIN_WIDTH;

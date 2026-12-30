@@ -1,5 +1,6 @@
 import { TabBar } from "@shared/components/ui/tab-bar";
 import type { ActivityTabKey } from "@shared/lib/project-profile";
+import { ActivityStandaloneButton } from "@vetta-org/theme-ui/activity";
 import { ActivityPanel as ActivityPanelPrimitive } from "@vetta-org/theme-ui/activity/ActivityPanel";
 import { type ComponentType, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -62,12 +63,23 @@ export function ActivityPanelView({
 				/>
 			) : null;
 	const [dockedOutlet, registerDockedOutlet] = useDockedOutlet();
+	const [standaloneOutlet, registerStandaloneOutlet] = useDockedOutlet();
+	const { standalone } = model;
+	const dockCovered = standalone.active !== null;
+	const standaloneButton =
+		standalone.available && model.tabItems.some((item) => item.key === model.activeTab) ? (
+			<ActivityStandaloneButton
+				label={t("standalone.enter")}
+				onClick={() => actions.onEnterStandalone(model.activeTab)}
+			/>
+		) : null;
 
 	const panelBody = renderDockedPanel ? (
 		<>
-			{tabBar || tabPicker ? (
+			{tabBar || tabPicker || standaloneButton ? (
 				<ActivityPanelPrimitive.Header>
 					{tabBar}
+					{standaloneButton}
 					{tabPicker}
 				</ActivityPanelPrimitive.Header>
 			) : null}
@@ -97,6 +109,8 @@ export function ActivityPanelView({
 			>
 				<ActivityPanelPrimitive.Desktop
 					present={!model.narrowSheet}
+					className={dockCovered ? "invisible" : undefined}
+					inert={dockCovered}
 					data-activity-panel-dock={model.isOpen ? "open" : "closed"}
 				>
 					<ActivityPanelPrimitive.Surface ref={surfaceRef}>
@@ -104,10 +118,26 @@ export function ActivityPanelView({
 						<ActivityPanelPrimitive.ResizeHandle />
 					</ActivityPanelPrimitive.Surface>
 				</ActivityPanelPrimitive.Desktop>
-				<ActivityPanelPrimitive.Sheet present={model.bottomSheet}>
+				<ActivityPanelPrimitive.Sheet present={model.bottomSheet && !dockCovered}>
 					{panelBody}
 				</ActivityPanelPrimitive.Sheet>
 			</ActivityPanelPrimitive.Root>
+			{standalone.keys.size > 0 && (
+				// 盖住整行（会话列与停靠面板），由 DefaultChatView 的内容行定位；会话在前台时藏起但不卸载。
+				<div
+					data-activity-standalone-stage=""
+					className={
+						dockCovered
+							? "absolute inset-0 z-10 flex min-w-0 flex-col [[data-header-overlay=true]_&]:top-11"
+							: "hidden"
+					}
+				>
+					{/* 四边都贴着窗口或侧边栏，只留顶栏下面那条分界线。 */}
+					<Frame className="rounded-none border-l-0">
+						<div ref={registerStandaloneOutlet} className="flex min-h-0 flex-1 flex-col" />
+					</Frame>
+				</div>
+			)}
 			{model.dockPreviewBounds && (
 				<div
 					aria-hidden
@@ -122,15 +152,19 @@ export function ActivityPanelView({
 			)}
 			{model.mountedTabs.map((tab) => {
 				const floating = model.floatingTabs.find((placement) => placement.key === tab.id) ?? null;
-				if (!mountDockedContent && floating === null) return null;
+				const isStandalone = standalone.keys.has(tab.id as ActivityTabKey);
+				if (!mountDockedContent && floating === null && !isStandalone) return null;
 				return (
 					<ActivityTabSurface
 						key={`${model.workspaceId}:${tab.id}`}
 						actions={actions}
-						dockedOutlet={dockedOutlet}
+						outlet={isStandalone ? standaloneOutlet : dockedOutlet}
 						Frame={Frame}
 						floating={floating}
-						isActiveDocked={floating === null && tab.id === model.activeTab}
+						isSelected={
+							floating === null && tab.id === (isStandalone ? standalone.active : model.activeTab)
+						}
+						isCovered={!isStandalone && dockCovered}
 						removeLabel={removeLabel}
 						tab={tab}
 					/>

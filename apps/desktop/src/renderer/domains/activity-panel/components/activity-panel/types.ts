@@ -15,6 +15,11 @@ export interface ActivityPanelProps {
 	/** Host-selected static abilities. Omitted means every built-in contribution. */
 	enabledBuiltinTabs?: readonly string[];
 	pluginScenario?: ConversationScenario;
+	/**
+	 * 会话标识。给出时标签卡可以放大成顶栏的独立标签，状态按它记忆；
+	 * 不给（项目详情、新会话等没有会话标签的页面）则不提供独立模式。
+	 */
+	standaloneScope?: string | null;
 }
 
 export interface ActivityPanelModel {
@@ -32,7 +37,9 @@ export interface ActivityPanelModel {
 	maxWidth: number;
 	mainTabListRef: RefObject<HTMLDivElement | null>;
 	minWidth: number;
-	/** 当前需挂载的 tab：激活项、浮动项及显式 keepAlive 项。 */
+	/** 独立模式：可用时才有入口；tabs 是占满主内容区的标签卡，active 为 null 时会话在前台。 */
+	standalone: { available: boolean; keys: ReadonlySet<ActivityTabKey>; active: ActivityTabKey | null };
+	/** 当前需挂载的 tab：激活项、浮动项、独立项及显式 keepAlive 项。 */
 	mountedTabs: ResolvedActivityTab[];
 	narrowSheet: boolean;
 	overflowTabs: HiddenTabEntry[];
@@ -46,6 +53,7 @@ export interface ActivityPanelModel {
 export interface ActivityPanelActions {
 	onAttachPluginTab: (key: string) => void;
 	onClose: () => void;
+	onEnterStandalone: (key: ActivityTabKey) => void;
 	onFloatingResize: (key: ActivityTabKey, delta: ActivityTabPoint) => void;
 	onFloatingResizeEnd: (key: ActivityTabKey) => void;
 	onFloatingTabDragEnd: (event: TabBarDragEvent<ActivityTabKey>) => boolean | undefined;

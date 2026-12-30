@@ -6,6 +6,7 @@ import { cn } from "@shared/lib/utils";
 import { PerfSendProfiler } from "@shared/lib/perf-send";
 import { chatMessagesAtom, type ChatConversationItem } from "@shared/store/atoms";
 import { CHAT_BACKGROUND_COMPONENTS } from "@shared/theme/chat-background";
+import { standaloneActivityActiveAtom } from "@shared/store/standalone-activity-atoms";
 import type { ActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
 import type { ConversationParticipantViewModel } from "@shared/conversation";
@@ -22,6 +23,8 @@ export interface DefaultChatViewProps {
 	readonly messages?: readonly ChatConversationItem[];
 	readonly workspace: ActivityWorkspace;
 	readonly workSurface: WorkSurfaceScope | null;
+	/** 会话标识；给出时活动面板的标签卡可以放大成顶栏的独立标签。 */
+	readonly standaloneScope?: string | null;
 	readonly rootClassName?: string;
 	readonly exportState?: {
 		readonly title: string;
@@ -57,19 +60,25 @@ function sameActivity(
 }
 
 const ActivityColumn = memo(
-	function ActivityColumn({ workspace, activity }: Pick<DefaultChatViewProps, "workspace" | "activity">) {
+	function ActivityColumn({
+		workspace,
+		activity,
+		standaloneScope,
+	}: Pick<DefaultChatViewProps, "workspace" | "activity" | "standaloneScope">) {
 		return activity ? (
 			<ActivityPanel
 				workspace={workspace}
 				enablePluginTabs={activity.enablePluginTabs}
 				enabledBuiltinTabs={activity.enabledBuiltinTabs}
 				pluginScenario={activity.pluginScenario}
+				standaloneScope={standaloneScope}
 			/>
 		) : (
-			<CurrentScenarioActivityPanel workspace={workspace} />
+			<CurrentScenarioActivityPanel workspace={workspace} standaloneScope={standaloneScope} />
 		);
 	},
 	(previous, next) =>
+		previous.standaloneScope === next.standaloneScope &&
 		previous.workspace.id === next.workspace.id &&
 		previous.workspace.cwd === next.workspace.cwd &&
 		sameIds(previous.workspace.runtimeIds, next.workspace.runtimeIds) &&
@@ -95,11 +104,13 @@ export function DefaultChatView({
 	messages,
 	workspace,
 	workSurface,
+	standaloneScope,
 	rootClassName,
 	exportState,
 	activity,
 }: DefaultChatViewProps): JSX.Element {
 	const { background } = useChatBackground();
+	const covered = useAtomValue(standaloneActivityActiveAtom) !== null;
 	const Backdrop = background.kind === "builtin" ? CHAT_BACKGROUND_COMPONENTS[background.id] : null;
 
 	return (
@@ -134,7 +145,15 @@ export function DefaultChatView({
 					 * 窗口边缘，右边得越过这一行的 gap-2 再加 AppFrame 的 p-2（共 16px），
 					 * 而消息流本身仍然需要被裁住。
 					 */}
-					<div className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-clip [overflow-clip-margin:16px] [[data-header-overlay=true]_&]:-mt-11">
+					{/* 独立标签在前台时会话只是看不见：保持尺寸与挂载，流式输出、滚动位置和草稿都不受影响。 */}
+					<div
+						data-chat-column=""
+						inert={covered}
+						className={cn(
+							"relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-clip [overflow-clip-margin:16px] [[data-header-overlay=true]_&]:-mt-11",
+							covered && "invisible",
+						)}
+					>
 						{/*
 						 * 只压消息列这一段的纹路：卡片和正文几乎没有自带底色，图案直接怼在文字后面会糊。
 						 * 压暗层用的是同一个 --background，颜色上看不出来，只把底下的线条降到四成左右；
@@ -160,7 +179,7 @@ export function DefaultChatView({
 						 */}
 						<BottomPanelHost scope={workSurface} />
 					</div>
-					<ActivityColumn workspace={workspace} activity={activity} />
+					<ActivityColumn workspace={workspace} activity={activity} standaloneScope={standaloneScope} />
 				</div>
 				{/* 非 mac 的实心顶栏底：显隐与外观由 styles.css 按平台决定，排在内容后面才能盖住滚上来的消息。 */}
 				<div aria-hidden data-chat-titlebar-fill="" />

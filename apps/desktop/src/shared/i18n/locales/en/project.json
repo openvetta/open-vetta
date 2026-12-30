@@ -379,6 +379,13 @@
 		"hideTab": "Hide tab",
 		"menu": "Tab menu"
 	},
+	"standalone": {
+		"enter": "Full screen",
+		"tabList": "Header tabs",
+		"exit": "Exit full screen",
+		"sessionRunning": "Session is running",
+		"sessionWaiting": "Session is waiting for you"
+	},
 	"tour": {
 		"sidebar": {
 			"projects": {

@@ -11,20 +11,25 @@ import type { ActivityPanelActions } from "./types";
 
 export interface ActivityTabSurfaceProps {
 	actions: ActivityPanelActions;
-	dockedOutlet: HTMLDivElement | null;
+	/** 内容落在哪个容器：停靠面板或独立模式舞台。 */
+	outlet: HTMLDivElement | null;
 	Frame: ComponentType<ActivityPanelFrameProps>;
 	floating: FloatingActivityTabPlacement | null;
-	isActiveDocked: boolean;
+	/** 是否是所在容器里被选中的那张。 */
+	isSelected: boolean;
+	/** 所在容器此刻被盖住：内容保持挂载，但按未激活处理。 */
+	isCovered: boolean;
 	removeLabel: string;
 	tab: ResolvedActivityTab;
 }
 
 export const ActivityTabSurface = memo(function ActivityTabSurface({
 	actions,
-	dockedOutlet,
+	outlet,
 	Frame,
 	floating,
-	isActiveDocked,
+	isSelected,
+	isCovered,
 	removeLabel,
 	tab,
 }: ActivityTabSurfaceProps): JSX.Element {
@@ -60,7 +65,7 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 		),
 		[Content],
 	);
-	const active = floating !== null || isActiveDocked;
+	const active = floating !== null || (isSelected && !isCovered);
 	const contentPortal = createPortal(
 		<ActivityTabActivationContextProvider value={active}>
 			{content}
@@ -110,13 +115,13 @@ export const ActivityTabSurface = memo(function ActivityTabSurface({
 	return (
 		<>
 			{contentPortal}
-			{dockedOutlet
+			{outlet
 				? createPortal(
 						<div
 							ref={attachContentHost}
-							className={isActiveDocked ? "flex min-h-0 flex-1 flex-col" : "hidden"}
+							className={isSelected ? "flex min-h-0 flex-1 flex-col" : "hidden"}
 						/>,
-						dockedOutlet,
+						outlet,
 						`activity-tab-docked:${tab.id}`,
 					)
 				: null}
