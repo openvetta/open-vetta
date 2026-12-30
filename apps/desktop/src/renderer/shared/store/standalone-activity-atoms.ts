@@ -38,7 +38,7 @@ function loadDefaultSessionLayout(): SessionLayout {
 
 const defaultSessionLayoutStateAtom = atom<SessionLayout>(loadDefaultSessionLayout());
 
-/** 外观设置里的默认布局：没有手动切换过的会话都按它显示。 */
+/** 外观设置里的默认布局：没有手动切换过的会话和新会话页都按它显示。 */
 export const defaultSessionLayoutAtom = atom(
 	(get) => get(defaultSessionLayoutStateAtom),
 	(_get, set, layout: SessionLayout) => {
@@ -60,6 +60,8 @@ const defaultStandaloneStateAtom = atom((get) =>
 
 const STORAGE_KEY = "vetta-standalone-activity";
 const SCHEMA_VERSION = 1;
+/** 新会话页的标识就是它的草稿键（见 newSessionInputDraftKey）；它的布局只在内存里，发送后转给建出的会话。 */
+const NEW_SESSION_SCOPE_PREFIX = "new:";
 /** 只留最近改过布局的这么多个会话，避免记录随会话数一直涨。 */
 const MAX_STORED_SCOPES = 200;
 
@@ -95,7 +97,10 @@ export const standaloneActivityByScopeAtom = atom(
 	(get) => get(standaloneActivityStateAtom),
 	(_get, set, next: StandaloneActivityByScope) => {
 		set(standaloneActivityStateAtom, next);
-		const scopes = [...next].slice(-MAX_STORED_SCOPES).map(([scope, state]) => ({ scope, ...state }));
+		const scopes = [...next]
+			.filter(([scope]) => !scope.startsWith(NEW_SESSION_SCOPE_PREFIX))
+			.slice(-MAX_STORED_SCOPES)
+			.map(([scope, state]) => ({ scope, ...state }));
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, scopes }));
 		} catch {
@@ -104,11 +109,33 @@ export const standaloneActivityByScopeAtom = atom(
 	},
 );
 
-/** 某个会话当前的布局状态。 */
+/** 某个会话（或新会话页）当前的布局状态。 */
 export const standaloneStateByScopeAtom = atom((get) => {
 	const byScope = get(standaloneActivityStateAtom);
 	const fallback = get(defaultStandaloneStateAtom);
 	return (scope: string): StandaloneActivityState => byScope.get(scope) ?? fallback;
+});
+
+/** 新会话页的布局转给刚建出的会话，新会话页自己回到默认。返回转过去的状态，没手动动过布局时为 null。 */
+export const claimNewSessionLayoutAtom = atom(
+	null,
+	(get, set, { from, to }: { readonly from: string; readonly to: string }): StandaloneActivityState | null => {
+		const map = get(standaloneActivityStateAtom);
+		const state = map.get(from);
+		if (!state) return null;
+		const updated = new Map(map);
+		updated.delete(from);
+		set(standaloneActivityByScopeAtom, updated.set(to, state));
+		return state;
+	},
+);
+
+/** 进入新会话页时总是先看到输入框：上次离开时停在别的标签，也切回来，标签照旧留着。 */
+export const showNewSessionTabAtom = atom(null, (get, set, scope: string) => {
+	const map = get(standaloneActivityStateAtom);
+	const state = map.get(scope);
+	if (!state || state.active === null) return;
+	set(standaloneActivityByScopeAtom, new Map(map).set(scope, { ...state, active: null }));
 });
 
 /** 加一张标签（已有则不重复），`focus` 决定是否切过去。 */

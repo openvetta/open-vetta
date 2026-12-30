@@ -23,6 +23,8 @@ async function launch() {
 		enter: (key: "file" | "browser") => store.set(enterStandaloneModeAtom, key),
 		exit: () => store.set(exitStandaloneModeAtom),
 		setDefault: (layout: "split" | "standalone") => store.set(atoms.defaultSessionLayoutAtom, layout),
+		claim: (from: string, to: string) => store.set(atoms.claimNewSessionLayoutAtom, { from, to }),
+		showNewSession: (scope: string) => store.set(atoms.showNewSessionTabAtom, scope),
 		view: () => {
 			const { enabled, tabs, active } = store.get(atoms.standaloneActivityViewAtom);
 			return { enabled, tabs: tabs.map((tab) => tab.key), active };
@@ -88,5 +90,32 @@ describe("default session layout", () => {
 		app.openSession("a");
 		app.exit();
 		expect(app.view().enabled).toBe(false);
+	});
+});
+
+describe("new-session page layout", () => {
+	beforeEach(() => localStorage.clear());
+
+	it("moves to the created session and leaves the next new session on the default", async () => {
+		const app = await launch();
+		app.openSession("new:/project");
+		app.enter("browser");
+		app.showNewSession("new:/project");
+		app.claim("new:/project", "/sessions/a.jsonl");
+
+		app.openSession("/sessions/a.jsonl");
+		expect(app.view()).toEqual({ enabled: true, tabs: ["browser"], active: null });
+		app.openSession("new:/project");
+		expect(app.view().enabled).toBe(false);
+	});
+
+	it("is not remembered across restarts", async () => {
+		const before = await launch();
+		before.openSession("new:/project");
+		before.enter("browser");
+
+		const after = await launch();
+		after.openSession("new:/project");
+		expect(after.view().enabled).toBe(false);
 	});
 });

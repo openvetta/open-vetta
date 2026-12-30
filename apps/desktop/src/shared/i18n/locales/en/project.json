@@ -386,6 +386,7 @@
 		"add": "Add tab",
 		"close": "Close tab",
 		"session": "Chat",
+		"newSession": "New session",
 		"sessionRunning": "Session is running",
 		"sessionWaiting": "Session is waiting for you"
 	},

@@ -10,7 +10,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useLayoutEffect, useMemo } from "react";
 
 export interface StandaloneActivityTabs {
-	/** 这个页面有没有独立模式（只有会话页有）。 */
+	/** 这个页面有没有独立模式（会话页和新会话页有）。 */
 	readonly available: boolean;
 	readonly enabled: boolean;
 	readonly keys: ReadonlySet<ActivityTabKey>;

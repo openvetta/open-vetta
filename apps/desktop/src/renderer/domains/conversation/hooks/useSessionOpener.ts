@@ -67,6 +67,7 @@ import {
 	nextConversationHistoryRevision,
 	resetConversationFeed,
 } from "../services/conversation-feed-store";
+import { handOverNewSessionLayout } from "../services/new-session-layout";
 import { applySessionHydrationStateAtom } from "../services/session-hydration-state";
 import { isMissingSessionError, isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
 import { persistSelectedModel } from "./useModelSelectorModel";
@@ -216,7 +217,11 @@ export function useSessionOpener(): SessionOpenerController {
 				if (isExistingSessionOpen) perfSessionSwitchComplete("failed", interactionId);
 			};
 			if (navigateBeforeCreate) {
-				setPendingSessionCreation({ cwd, interactionId: interactionId ?? "" });
+				setPendingSessionCreation({
+					cwd,
+					interactionId: interactionId ?? "",
+					...(options?.newSessionDraftKey ? { newSessionDraftKey: options.newSessionDraftKey } : {}),
+				});
 			} else if (stageExistingSessionOpen) {
 				setPendingSessionOpen({ cwd, sessionPath, interactionId: interactionId ?? "" });
 				// Draft ownership follows the user's click immediately. Runtime readiness
@@ -377,6 +382,7 @@ export function useSessionOpener(): SessionOpenerController {
 							? {
 									cwd: current.cwd,
 									interactionId: current.interactionId,
+									...(current.newSessionDraftKey ? { newSessionDraftKey: current.newSessionDraftKey } : {}),
 									...(statusLabel ? { statusLabel } : {}),
 								}
 							: current,
@@ -576,6 +582,11 @@ export function useSessionOpener(): SessionOpenerController {
 				sessionPath: canonicalSessionPath,
 				runtimeId: sessionId,
 			};
+			// 布局先转过去再露出会话标识，页面不会先闪一下默认布局。
+			const newSessionDraftKey = isExistingSessionOpen ? undefined : options?.newSessionDraftKey;
+			if (newSessionDraftKey) {
+				handOverNewSessionLayout(newSessionDraftKey, { path: canonicalSessionPath, cwd: effectiveCwd });
+			}
 			// Existing-session UI already follows pendingSessionOpen and the history read from its file.
 			// Keep Runtime identity out of presentation state until getState can commit the
 			// complete session snapshot once. New sessions still need the early identity to
@@ -607,7 +618,12 @@ export function useSessionOpener(): SessionOpenerController {
 				});
 			}
 			const cachedKey = resolvedSessionPath;
-			if (!canonicalSessionPath) assignNewConversation(cachedKey);
+			if (!canonicalSessionPath) {
+				assignNewConversation(cachedKey);
+				if (newSessionDraftKey) {
+					handOverNewSessionLayout(newSessionDraftKey, { path: cachedKey, cwd: effectiveCwd });
+				}
+			}
 			let subscribed = false;
 			// History and the running Turn's replay arrive as one snapshot (ADR-0146). The
 			// Turn is rebuilt from its events alone, so the snapshot has no gap or overlap.

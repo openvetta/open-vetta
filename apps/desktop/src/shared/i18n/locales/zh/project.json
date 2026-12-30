@@ -410,6 +410,7 @@
 		"add": "添加标签",
 		"close": "关闭标签",
 		"session": "对话",
+		"newSession": "新会话",
 		"sessionRunning": "会话正在运行",
 		"sessionWaiting": "会话在等你处理"
 	},

@@ -1,7 +1,9 @@
 import { ActivityPanel } from "@domains/activity-panel/components/ActivityPanel";
+import { useAtomValue } from "jotai";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@shared/lib/utils";
+import { standaloneActivityActiveAtom } from "@shared/store/standalone-activity-atoms";
 import { SponsorWelcomeToast } from "@shared/sponsors/SponsorWelcomeToast";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
@@ -62,6 +64,8 @@ interface NewSessionPageViewProps {
 	worktree?: NewSessionWorktreeModel;
 	/** 「团队协作」：这次会话用哪个蜂巢或不用。 */
 	swarm?: NewSessionSwarmModel;
+	/** 本页在独立模式里的标识，见 standalone-activity-atoms。 */
+	standaloneScope?: string | null;
 	subtitle: string;
 }
 
@@ -89,9 +93,11 @@ export function NewSessionPageView({
 	contextBlock,
 	worktree,
 	swarm,
+	standaloneScope,
 	subtitle,
 }: NewSessionPageViewProps): JSX.Element {
 	const activeRuntimeIds = useActiveSessionRuntimeIds();
+	const covered = useAtomValue(standaloneActivityActiveAtom) !== null;
 	const ThemedNewSessionBackground = useThemeComponent(
 		"chat.newSessionBackground",
 		EmptyNewSessionBackground,
@@ -136,8 +142,12 @@ export function NewSessionPageView({
 					background={<NewSessionBackground layer="column" />}
 					themedBackground={<ThemedNewSessionBackground />}
 					dropZone={(children) => (
+						// 独立模式切到别的标签时本页只是看不见，仍保持挂载：草稿、附件和已选的项目、分支都不受影响。
 						<div
+							data-new-session-column=""
+							inert={covered}
 							className={cn(
+								covered && "invisible",
 								"relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [[data-header-overlay=true]_&]:-mt-11 [[data-header-overlay=true]_&]:pt-11",
 								className,
 							)}
@@ -250,6 +260,7 @@ export function NewSessionPageView({
 				    场景按「即将建出的会话」下发，不继承全局 currentScenarioAtom。 */}
 				<ActivityPanel
 					pluginScenario={activityPanelScenario}
+					standaloneScope={standaloneScope}
 					workspace={createActivityWorkspace(
 						activityPanelCwd ?? "new-session:unbound",
 						activityPanelCwd,
