@@ -3,6 +3,86 @@
   "byNo": {
     "1": [
       {
+        "hash": "b461bfc5971598e0d15bae23e5e38665286b9878",
+        "date": "2026-12-30",
+        "subject": "chore(release): 合并 dev 发布 v0.6.80"
+      },
+      {
+        "hash": "42893d72946605d98487fa63e1c055bebabcecb0",
+        "date": "2026-12-30",
+        "subject": "docs(release): 定稿 v0.6.80 的双语发布说明"
+      },
+      {
+        "hash": "a3cc64ea0d7e1d1cbfcde99cd36105531cbe1176",
+        "date": "2026-12-30",
+        "subject": "docs(readme): 展示赞助商 ModelGo 和赞助入口"
+      },
+      {
+        "hash": "8cbe3c88f01632590f18390b94ff24d82e7d03ea",
+        "date": "2026-12-30",
+        "subject": "fix(sponsors): 官方构建也能读到线上赞助配置"
+      },
+      {
+        "hash": "daa7e43da0b887e55e492a1f828badccbf617470",
+        "date": "2026-12-30",
+        "subject": "fix(models): 移除已结束合作的赞助服务商后立刻从列表消失"
+      },
+      {
+        "hash": "029f4b1be055aa78c7d7e7dc0f2367bb20ce1bfd",
+        "date": "2026-12-30",
+        "subject": "refactor(sponsors): 赞助供应商的简介独立成块，官网链接移到名称旁"
+      },
+      {
+        "hash": "6ec35eb76faeca64fbc646fe59edff4135425059",
+        "date": "2026-12-30",
+        "subject": "feat(sponsors): 赞助供应商可以显示完整的长简介"
+      },
+      {
+        "hash": "611b676143c4b3c4d6ab1c80ffd3a1cef595cda2",
+        "date": "2026-12-30",
+        "subject": "feat(sponsors): 多家赞助商并列展示，介绍文案按位置配置"
+      },
+      {
+        "hash": "4c3bfadaa8a41f60ca129227359f53f5ddaf7522",
+        "date": "2026-12-30",
+        "subject": "refactor(sponsors): 新会话页的赞助介绍改用全局提示"
+      },
+      {
+        "hash": "75d472b26ead2f3d10e81163ed03e6d3f3fe4568",
+        "date": "2026-12-30",
+        "subject": "refactor(sponsors): 赞助展示改轻，设置页改为「赞助供应商」分组"
+      },
+      {
+        "hash": "50a1160ad9495f0187e648fc523b4ade4b3d92b1",
+        "date": "2026-12-30",
+        "subject": "feat(models): 预设服务商可以由赞助配置追加"
+      },
+      {
+        "hash": "72ba234f27bc190b32faab7fe37d306755b31e56",
+        "date": "2026-12-30",
+        "subject": "feat(sponsors): 赞助内容由社区仓库远程配置"
+      },
+      {
+        "hash": "e4c9e9763bfac3bb9da9ecd26dde6971942c7b96",
+        "date": "2026-12-30",
+        "subject": "chore(release): 桌面端版本推进到 0.6.80"
+      },
+      {
+        "hash": "3427fd2b8bd219a48e5e67f448be9591ab136654",
+        "date": "2026-12-30",
+        "subject": "docs(release): v0.6.79 标记为已发布"
+      },
+      {
+        "hash": "70bddbb7ce54c5f6311f77d153a4360a7313d82d",
+        "date": "2026-12-30",
+        "subject": "chore(release): 定版 ui 0.1.8、theme-ui 0.9.1、plugin-sdk 0.3.31、plugin-vite 0.2.7 与 plugin-cli 0.1.14"
+      },
+      {
+        "hash": "f8d9b26152a2ffe8c6f90e7cd6122a15f275be35",
+        "date": "2026-12-30",
+        "subject": "fix(plugin-cli): 预发布版本号里带字母 v 时也能推 tag 发布"
+      },
+      {
         "hash": "2430d432e06852128574222b058f84ff958bcfc4",
         "date": "2026-12-30",
         "subject": "chore(release): 合并 dev 发布 v0.6.79"
@@ -421,86 +501,6 @@
         "hash": "fde07a90cd8ab47f96fa91fec3db69b2aa786932",
         "date": "2026-12-29",
         "subject": "feat(ui-design): 直接说出设计资源里的风格名就能用上那套风格"
-      },
-      {
-        "hash": "c7f9d1d568087ba412241917c9844f0ff39565f9",
-        "date": "2026-12-29",
-        "subject": "style(sidebar): macOS 上会话列表从底部玻璃按钮后面滚过"
-      },
-      {
-        "hash": "34fd20b6148f652a9a142892232a33483da963ea",
-        "date": "2026-12-29",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.5"
-      },
-      {
-        "hash": "368b5de5f67269bb1886a9373bbb60774b99e075",
-        "date": "2026-12-29",
-        "subject": "fix(ui-design): 设计风格舞台的二次确认框按钮点不动"
-      },
-      {
-        "hash": "a363ced6f30b70a51283cbc250042b15f5afe2eb",
-        "date": "2026-12-29",
-        "subject": "fix(agent): 模型反复用错误参数调用工具时停下来，不再无限循环"
-      },
-      {
-        "hash": "31cd84ecc219c0702a4658a599e34298f2954fe4",
-        "date": "2026-12-28",
-        "subject": "chore(release): 桌面端版本推进到 0.6.76"
-      },
-      {
-        "hash": "282c36320cba993f27426df3245ef17f172a8edd",
-        "date": "2026-12-28",
-        "subject": "docs(release): v0.6.75 标记为已发布"
-      },
-      {
-        "hash": "4a2fe023cbbd7f1b5ca2c7f266ddcbf5b4eb9415",
-        "date": "2026-12-28",
-        "subject": "chore(release): 合并 dev 发布 v0.6.75"
-      },
-      {
-        "hash": "f21f2072f08b90fae3ba7fccd1cd714b8f4f82cb",
-        "date": "2026-12-28",
-        "subject": "docs(release): 定稿 v0.6.75 的双语发布说明"
-      },
-      {
-        "hash": "cecb92e61be01a0392679f2656726360f32dc001",
-        "date": "2026-12-28",
-        "subject": "docs(plugin): 补齐 Plugin API 2.23.0 的说明"
-      },
-      {
-        "hash": "1b2c14836f52557e6e2c4229f82fab37baeaea3e",
-        "date": "2026-12-28",
-        "subject": "test(plugin): 新增插件接口的测试改为断言可观察结果"
-      },
-      {
-        "hash": "35c126a13c662c21bdea3ed5f0b8b9bb67258b86",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以通过浏览器授权连接第三方账号"
-      },
-      {
-        "hash": "98c21c78223f05d86f1d1ded9369ad7c96a98285",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以查询能力目录"
-      },
-      {
-        "hash": "1586717f957998662e4cbb9f061e975f420e8a19",
-        "date": "2026-12-28",
-        "subject": "refactor(abilities): 抽出能力目录的取数与组装"
-      },
-      {
-        "hash": "4dfe4a1c44878223cafa4398289e64f472cb2e37",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以在 Vetta 不在前台时发系统通知"
-      },
-      {
-        "hash": "564c2bef1e752ce22f6dff5f3696e31e86f189ce",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以注册由宿主掌管的后台定时任务"
-      },
-      {
-        "hash": "994469ae4a796ae30032accc535ac4ae5c30733e",
-        "date": "2026-12-28",
-        "subject": "feat(plugin-sdk): 插件可以声明可选 CLI 并由用户点击安装"
       }
     ],
     "2": [
