@@ -6,6 +6,8 @@ import type { Plugin } from "vite";
 import { hasOpaqueResourceQuery } from "./request-query.js";
 
 const PLUGIN_ROOT_ATTRIBUTE = "data-vetta-plugin-root";
+/** 宿主画在插件界面里的部分（嵌入的对话）：插件样式到此为止，否则同名工具类会改掉宿主控件。 */
+const HOST_SURFACE_SELECTOR = "[data-vetta-host-surface]";
 const PLUGIN_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const KEYFRAMES_PATTERN = /(?:^|-)keyframes$/i;
 const ICONIFY_CLASS_PATTERN = /^icon-\[[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*\]$/u;
@@ -120,7 +122,7 @@ function isSafeGlobalIconifyRule(rule: Rule): boolean {
 function createScopeRule(pluginId: string): AtRule {
 	return postcss.atRule({
 		name: "scope",
-		params: `(${createPluginRootAttribute(pluginId).toString()})`,
+		params: `(${createPluginRootAttribute(pluginId).toString()}) to (${HOST_SURFACE_SELECTOR})`,
 	});
 }
 
