@@ -501,6 +501,14 @@
 	"chatExport": {
 		"defaultSessionName": "Vetta 会话"
 	},
+	"chatDock": {
+		"title": "对话",
+		"replying": "正在回复",
+		"expand": "展开对话",
+		"collapse": "收起对话",
+		"minimize": "收成按钮",
+		"restore": "显示输入框"
+	},
 	"chatView": {
 		"defaultSessionTitle": "Vetta 会话",
 		"bottomPanelButton": {

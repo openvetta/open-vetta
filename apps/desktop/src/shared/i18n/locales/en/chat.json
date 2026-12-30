@@ -502,6 +502,14 @@
 	"chatExport": {
 		"defaultSessionName": "Vetta Session"
 	},
+	"chatDock": {
+		"title": "Chat",
+		"replying": "Replying",
+		"expand": "Show conversation",
+		"collapse": "Hide conversation",
+		"minimize": "Minimize",
+		"restore": "Show input"
+	},
 	"chatView": {
 		"defaultSessionTitle": "Vetta Session",
 		"bottomPanelButton": {

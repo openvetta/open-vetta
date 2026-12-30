@@ -29,6 +29,7 @@ import { BackgroundTasksBadge } from "./BackgroundTasksBadge";
 import { SandboxGrantsBadge } from "./SandboxGrantsBadge";
 import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 import { ChatHeaderNewSessionButton } from "./chat-view/ChatHeaderNewSessionButton";
+import { ChatDock } from "./chat-view/ChatDock";
 import { DefaultChatView, ChatComposer } from "./chat-view/DefaultChatView";
 import { SessionConversation } from "../session-conversation/SessionConversation";
 import { DefaultInputBarConnector } from "./input-bar/DefaultInputBarConnector";
@@ -228,14 +229,18 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 			rootClassName={model.rootClassName}
 			exportState={model.exporting ? { title: model.exportTitle, onFinished: actions.finishExport } : undefined}
 		>
-			<SessionFeed
-				workspace={workspace}
-				pendingLabel={model.pendingLabel}
-				sessionId={model.sessionId}
-				onSend={props.onSend}
-				onAbort={onAbort}
+			<ChatDock
+				feed={
+					<SessionFeed
+						workspace={workspace}
+						pendingLabel={model.pendingLabel}
+						sessionId={model.sessionId}
+						onSend={props.onSend}
+						onAbort={onAbort}
+					/>
+				}
+				composer={<DefaultChatComposer {...props} workSurface={model.workSurface} />}
 			/>
-			<DefaultChatComposer {...props} workSurface={model.workSurface} />
 		</DefaultChatView>
 	);
 }
