@@ -31,7 +31,7 @@ type State =
 	| { kind: "error"; message: string };
 
 export function GitPanel(): JSX.Element {
-	const { cwd } = useActivityTab();
+	const { cwd, layout } = useActivityTab();
 	const { t } = useTranslation();
 	const [state, setState] = useState<State>({ kind: "loading" });
 	const [view, setView] = useState<ViewTab>("changes");
@@ -147,7 +147,7 @@ export function GitPanel(): JSX.Element {
 	);
 
 	return (
-		<div className="git-panel flex h-full flex-col bg-panel">
+		<div data-layout={layout} className="git-panel flex h-full flex-col bg-panel">
 			<div className="@container shrink-0">
 				<div className="flex h-11 items-center gap-2 px-2">
 					{state.kind === "ready" ? (

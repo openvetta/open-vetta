@@ -73,11 +73,11 @@ const DIFF_CSS = `
 `;
 
 const DIFF_VARS = {
-	"--diffs-bg": "var(--background)",
-	"--diffs-bg-context-override": "var(--background)",
-	"--diffs-bg-context-gutter-override": "var(--background)",
+	"--diffs-bg": "var(--git-diff-surface, var(--background))",
+	"--diffs-bg-context-override": "var(--git-diff-surface, var(--background))",
+	"--diffs-bg-context-gutter-override": "var(--git-diff-surface, var(--background))",
 	"--diffs-bg-buffer-override": "var(--border)",
-	"--diffs-bg-separator-override": "var(--background)",
+	"--diffs-bg-separator-override": "var(--git-diff-surface, var(--background))",
 	"--diffs-addition-color-override": "var(--git-added)",
 	"--diffs-deletion-color-override": "var(--git-deleted)",
 	"--diffs-font-size": "12px",
