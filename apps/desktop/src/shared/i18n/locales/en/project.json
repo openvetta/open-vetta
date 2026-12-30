@@ -384,7 +384,7 @@
 		"tabList": "Session tabs",
 		"add": "Add tab",
 		"close": "Close tab",
-		"exit": "Exit standalone mode",
+		"session": "Chat",
 		"sessionRunning": "Session is running",
 		"sessionWaiting": "Session is waiting for you"
 	},

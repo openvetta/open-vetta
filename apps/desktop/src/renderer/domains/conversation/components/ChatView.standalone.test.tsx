@@ -73,7 +73,7 @@ vi.mock("@domains/header-actions/ConversationHeaderActions", () => ({
 }));
 vi.mock("./BackgroundTasksBadge", () => ({ BackgroundTasksBadge: () => null }));
 vi.mock("./SandboxGrantsBadge", () => ({ SandboxGrantsBadge: () => null }));
-vi.mock("./SessionHeaderCrumb", () => ({ SessionHeaderCrumb: () => null }));
+vi.mock("./SessionHeaderCrumb", () => ({ SessionHeaderCrumb: ({ inTab }: { inTab?: boolean }) => <span>{inTab ? "crumb in tab" : "crumb"}</span> }));
 vi.mock("./chat-view/ChatHeaderNewSessionButton", () => ({ ChatHeaderNewSessionButton: () => null }));
 vi.mock("./chat-view/DefaultChatView", () => ({
 	ChatComposer: () => null,
@@ -117,13 +117,17 @@ afterEach(cleanup);
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
 describe("ChatView header in standalone mode", () => {
-	it("turns the title into the session tab and restores the plain title in the split layout", () => {
+	it("moves the project crumb into the chat tab and restores the plain title in the split layout", () => {
 		const { store } = setup();
-		expect(screen.getByRole("tab", { name: "My session" })).toBeTruthy();
+		const tab = screen.getByRole("tab", { name: "standalone.session" });
+		expect(tab.title).toBe("My session");
+		expect(tab.parentElement?.textContent).toBe("crumb in tabstandalone.session");
+		expect(screen.queryByText("crumb")).toBeNull();
 		expect(store.get(pageHeaderTitleHiddenAtom)).toBe(true);
 
 		act(() => store.set(standaloneActivityByScopeAtom, new Map()));
 		expect(screen.queryByRole("tab")).toBeNull();
+		expect(screen.getByText("crumb")).toBeTruthy();
 		expect(store.get(pageHeaderTitleHiddenAtom)).toBe(false);
 	});
 
@@ -145,10 +149,12 @@ describe("ChatView header in standalone mode", () => {
 		expect(pressed("builtin:bottom-panel")).toBe("false");
 	});
 
-	it("goes back to the split layout from the panel button", async () => {
+	it("replaces the panel button with one that exits to the split layout", async () => {
 		const { store, user } = setup();
-		await user.click(screen.getByRole("button", { name: "chatView.panelButton.closed" }));
+		expect(screen.queryByRole("button", { name: "panel" })).toBeNull();
+		await user.click(screen.getByRole("button", { name: "chatView.panelButton.exitStandalone" }));
 		expect(store.get(standaloneModeAtom)).toBe(false);
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
+		expect(screen.getByRole("button", { name: "panel" })).toBeTruthy();
 	});
 });

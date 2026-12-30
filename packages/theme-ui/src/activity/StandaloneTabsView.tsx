@@ -12,7 +12,10 @@ export interface StandaloneTabItem {
 }
 
 export interface StandaloneTabsViewProps {
+	/** 会话全名：标签上只写「对话」，全名放在悬停提示里。 */
 	readonly sessionTitle: string;
+	/** 第一个标签里「对话」前面的「项目 / 分支 /」。 */
+	readonly sessionCrumb?: ReactNode;
 	/** 会话不在前台时也要看得见的状态：正在运行，或停下来等用户处理。 */
 	readonly sessionStatus: "idle" | "running" | "waiting";
 	readonly tabs: readonly StandaloneTabItem[];
@@ -23,13 +26,11 @@ export interface StandaloneTabsViewProps {
 	readonly onSelect: (key: string | null) => void;
 	readonly onClose: (key: string) => void;
 	readonly onAdd: (key: string) => void;
-	/** 回到「对话 + 右侧面板」的分栏。 */
-	readonly onExit: () => void;
 	readonly labels: {
 		readonly tabList: string;
+		readonly session: string;
 		readonly add: string;
 		readonly close: string;
-		readonly exit: string;
 		readonly running: string;
 		readonly waiting: string;
 	};
@@ -112,9 +113,10 @@ function AddTabMenu({
 	);
 }
 
-/** 独立模式的顶栏标签：第一个是会话（不能关闭），后面是活动面板的标签卡，末尾是添加与退出。 */
+/** 独立模式的顶栏标签：第一个是会话（不能关闭），后面是活动面板的标签卡，末尾是添加。 */
 export function StandaloneTabsView({
 	sessionTitle,
+	sessionCrumb,
 	sessionStatus,
 	tabs,
 	active,
@@ -122,7 +124,6 @@ export function StandaloneTabsView({
 	onSelect,
 	onClose,
 	onAdd,
-	onExit,
 	labels,
 }: StandaloneTabsViewProps): JSX.Element {
 	const statusLabel =
@@ -130,14 +131,19 @@ export function StandaloneTabsView({
 	return (
 		<div className="group/standalone-tabs no-drag flex min-w-0 items-center gap-2">
 			<ButtonGroup blur={false} data-chrome-group role="tablist" aria-label={labels.tabList} className="min-w-0">
-				<div data-active={active === null || undefined} className={cn(TAB_SHELL_CLASS, "max-w-[240px]")}>
+				<div data-active={active === null || undefined} className={cn(TAB_SHELL_CLASS, "max-w-[360px]")}>
+					{/* 按钮的点击范围铺满整格，点项目名也是切回对话；分支徽标自己开回点击，菜单照常可用。 */}
+					<div className="pointer-events-none flex min-w-0 pl-3 empty:hidden">{sessionCrumb}</div>
 					<button
 						type="button"
 						role="tab"
 						aria-selected={active === null}
 						title={sessionTitle}
 						onClick={() => onSelect(null)}
-						className={TAB_BUTTON_CLASS}
+						className={cn(
+							TAB_BUTTON_CLASS,
+							"flex-none pr-3 after:absolute after:inset-0 after:rounded-full [:not(:empty)+&]:pl-2",
+						)}
 					>
 						{statusLabel ? (
 							<span
@@ -150,7 +156,7 @@ export function StandaloneTabsView({
 								)}
 							/>
 						) : null}
-						<TabLabel>{sessionTitle}</TabLabel>
+						<span className="whitespace-nowrap">{labels.session}</span>
 					</button>
 				</div>
 				{tabs.map((tab) => (
@@ -191,19 +197,15 @@ export function StandaloneTabsView({
 				))}
 			</ButtonGroup>
 			{/* 悬浮标签栏、键盘聚焦或菜单打开时才出现；始终占位，出现时标签不挪动。 */}
-			<ButtonGroup
-				blur={false}
-				data-chrome-group
-				className="shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/standalone-tabs:opacity-100 has-[[data-state=open]]:opacity-100"
-			>
-				{addable.length > 0 ? <AddTabMenu label={labels.add} entries={addable} onAdd={onAdd} /> : null}
-				<ButtonGroupItem
-					title={labels.exit}
-					aria-label={labels.exit}
-					onClick={onExit}
-					icon={<span aria-hidden className="icon-[solar--quit-full-screen-linear] h-4 w-4" />}
-				/>
-			</ButtonGroup>
+			{addable.length > 0 ? (
+				<ButtonGroup
+					blur={false}
+					data-chrome-group
+					className="shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/standalone-tabs:opacity-100 has-[[data-state=open]]:opacity-100"
+				>
+					<AddTabMenu label={labels.add} entries={addable} onAdd={onAdd} />
+				</ButtonGroup>
+			) : null}
 		</div>
 	);
 }

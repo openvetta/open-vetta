@@ -408,7 +408,7 @@
 		"tabList": "会话标签",
 		"add": "添加标签",
 		"close": "关闭标签",
-		"exit": "退出独立模式",
+		"session": "对话",
 		"sessionRunning": "会话正在运行",
 		"sessionWaiting": "会话在等你处理"
 	},

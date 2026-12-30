@@ -2,7 +2,6 @@ import { withPluginTabVisibility } from "@domains/plugins/runtime/attached-tabs"
 import type { ActivityTabKey } from "@shared/lib/project-profile";
 import {
 	attachedPluginTabsAtom,
-	exitStandaloneModeAtom,
 	isConversationBusyAtom,
 	openActivityTabAtom,
 } from "@shared/store/atoms";
@@ -16,18 +15,24 @@ import {
 } from "@shared/store/standalone-activity-atoms";
 import { StandaloneTabsView } from "@vetta-org/theme-ui/activity";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 /** 独立模式的顶栏标签；分栏时不渲染，标题照常显示。 */
-export function StandaloneTabs({ sessionTitle }: { readonly sessionTitle: string }): JSX.Element | null {
+export function StandaloneTabs({
+	sessionTitle,
+	sessionCrumb,
+}: {
+	readonly sessionTitle: string;
+	/** 会话标签里「对话」前面的「项目 / 分支 /」。 */
+	readonly sessionCrumb?: ReactNode;
+}): JSX.Element | null {
 	const { t } = useTranslation("project");
 	const view = useAtomValue(standaloneActivityViewAtom);
 	const host = useAtomValue(standaloneActivityHostAtom);
 	const addable = useAtomValue(standaloneAddableTabsAtom);
 	const select = useSetAtom(selectStandaloneActivityTabAtom);
 	const close = useSetAtom(closeStandaloneActivityTabAtom);
-	const exit = useSetAtom(exitStandaloneModeAtom);
 	const openTab = useSetAtom(openActivityTabAtom);
 	const [attached, setAttached] = useAtom(attachedPluginTabsAtom);
 	const busy = useAtomValue(isConversationBusyAtom);
@@ -35,9 +40,9 @@ export function StandaloneTabs({ sessionTitle }: { readonly sessionTitle: string
 	const labels = useMemo(
 		() => ({
 			tabList: t("standalone.tabList"),
+			session: t("standalone.session"),
 			add: t("standalone.add"),
 			close: t("standalone.close"),
-			exit: t("standalone.exit"),
 			running: t("standalone.sessionRunning"),
 			waiting: t("standalone.sessionWaiting"),
 		}),
@@ -56,6 +61,7 @@ export function StandaloneTabs({ sessionTitle }: { readonly sessionTitle: string
 	return (
 		<StandaloneTabsView
 			sessionTitle={sessionTitle}
+			sessionCrumb={sessionCrumb}
 			sessionStatus={waitingPaths.has(host.scope) ? "waiting" : busy ? "running" : "idle"}
 			tabs={view.tabs}
 			active={view.active}
@@ -63,7 +69,6 @@ export function StandaloneTabs({ sessionTitle }: { readonly sessionTitle: string
 			onSelect={(key) => select(key as ActivityTabKey | null)}
 			onClose={(key) => close(key as ActivityTabKey)}
 			onAdd={add}
-			onExit={exit}
 			labels={labels}
 		/>
 	);

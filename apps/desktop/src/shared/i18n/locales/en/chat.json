@@ -523,7 +523,8 @@
 		},
 		"panelButton": {
 			"closed": "Open activity panel",
-			"open": "Close activity panel"
+			"open": "Close activity panel",
+			"exitStandalone": "Exit standalone mode"
 		},
 		"pinButton": {
 			"pinned": "Unpin window",

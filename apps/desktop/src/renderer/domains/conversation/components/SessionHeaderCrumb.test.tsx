@@ -114,6 +114,29 @@ describe("the project and worktree crumb before the session title", () => {
 		await vi.waitFor(() => expect(store.get(activeSessionAtom)).toBeNull());
 	});
 
+	it("inside the chat tab, shows the project as plain text and keeps the branch menu", async () => {
+		mockApi();
+		const { container } = render(<SessionHeaderCrumb cwd={WORKTREE} inTab />);
+		await userEvent.click(await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" }));
+		expect(await screen.findByText("worktreeBadge.apply")).toBeDefined();
+		expect(container.textContent).toBe("web/vetta/abc/");
+		expect(screen.queryByRole("button", { name: "web" })).toBeNull();
+	});
+
+	it("inside the chat tab, leaves out the default project so it does not read Chat / Chat", async () => {
+		const { described } = mockApi();
+		const store = createStore();
+		store.set(projectsAtom, [{ cwd: "/chat", name: "对话", sessionCount: 1, type: "normal", isDefault: true }]);
+		const { container } = render(
+			<Provider store={store}>
+				<SessionHeaderCrumb cwd="/chat" inTab />
+			</Provider>,
+		);
+		await vi.waitFor(() => expect(described).toEqual(["/chat"]));
+		await act(async () => {});
+		expect(container.textContent).toBe("");
+	});
+
 	it("leaves the project out on a narrow window, and keeps only the branch icon", async () => {
 		mockApi();
 		const width = window.innerWidth;

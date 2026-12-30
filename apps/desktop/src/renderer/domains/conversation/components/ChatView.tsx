@@ -82,11 +82,6 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 		selectStandaloneTab(null);
 		if (!sessionCovered || !bottomPanel.open) bottomPanel.toggle();
 	}, [bottomPanel, selectStandaloneTab, sessionCovered]);
-	const togglePanel = useCallback(() => {
-		// 独立模式没有右侧面板，「打开活动面板」就是回到分栏。
-		if (standaloneMode) exitStandaloneMode();
-		else actions.togglePanel();
-	}, [actions.togglePanel, exitStandaloneMode, standaloneMode]);
 	const workspace = useMemo(
 		() =>
 			createActivityWorkspace(
@@ -156,24 +151,33 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 					builtins={builtinHeaderActions}
 					cwd={model.cwd ?? null}
 					pinned={
-						<ChatHeaderActions.Panel
-							title={standaloneMode ? t("chatView.panelButton.closed") : model.header.panelTitle}
-							open={model.header.panelOpen && !standaloneMode}
-							onClick={togglePanel}
-						/>
+						// 独立模式没有右侧面板，它的开关换成退出独立模式。
+						standaloneMode ? (
+							<ChatHeaderActions.ExitStandalone
+								title={t("chatView.panelButton.exitStandalone")}
+								onClick={exitStandaloneMode}
+							/>
+						) : (
+							<ChatHeaderActions.Panel
+								title={model.header.panelTitle}
+								open={model.header.panelOpen}
+								onClick={actions.togglePanel}
+							/>
+						)
 					}
 				/>
 			</>
 		),
 		[
+			actions.togglePanel,
 			builtinHeaderActions,
+			exitStandaloneMode,
 			model.cwd,
 			model.header.panelOpen,
 			model.header.panelTitle,
 			runtimeIds,
 			standaloneMode,
 			t,
-			togglePanel,
 			workspace.id,
 		],
 	);
@@ -198,14 +202,14 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 	useEffect(() => {
 		setHeaderLeftSlot(
 			<>
-				<SessionHeaderCrumb cwd={crumbCwd} />
-				<StandaloneTabs sessionTitle={sessionTitle} />
+				{standaloneMode ? null : <SessionHeaderCrumb cwd={crumbCwd} />}
+				<StandaloneTabs sessionTitle={sessionTitle} sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />} />
 			</>,
 		);
 		return () => setHeaderLeftSlot(null);
-	}, [crumbCwd, sessionTitle, setHeaderLeftSlot]);
+	}, [crumbCwd, sessionTitle, setHeaderLeftSlot, standaloneMode]);
 
-	// 独立模式下，会话标题由顶栏里的会话标签承担。
+	// 独立模式下，顶栏第一个标签写「项目 / 分支 / 对话」，不再单独画标题。
 	useEffect(() => {
 		setHeaderTitleHidden(standaloneMode);
 		return () => setHeaderTitleHidden(false);

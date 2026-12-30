@@ -522,7 +522,8 @@
 		},
 		"panelButton": {
 			"closed": "打开活动面板",
-			"open": "关闭活动面板"
+			"open": "关闭活动面板",
+			"exitStandalone": "退出独立模式"
 		},
 		"pinButton": {
 			"pinned": "取消窗口置顶",
