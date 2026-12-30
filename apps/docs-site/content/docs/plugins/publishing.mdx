@@ -1,0 +1,76 @@
+---
+title: 发布插件
+description: 从自己的 GitHub 仓库发布插件，让所有 Vetta 用户都能找到。
+seoDescription: 把 Vetta 插件发布到社区：给公开仓库加上 vetta-plugin topic，推版本 tag 自动打包，提 issue 立即收录，一个仓库也可以放多个插件，不用提 PR。
+---
+
+<Takeaways>
+  <li>插件放在你自己的仓库里，不用给 Vetta 提 PR</li>
+  <li>加上 topic、发一个 Release，就会被收录</li>
+  <li>收录不等于审核，新插件会标「未审核」</li>
+</Takeaways>
+
+发布后，插件会出现在 **能力** 页的「社区」里，需要 Vetta 0.6.79 或更高版本。还没有插件的话，先[创建一个](/plugins/getting-started/)。
+
+## 第一次发布
+
+<Steps>
+  <Step>
+    ### 准备发布 workflow
+
+    确认仓库根目录有 `.github/workflows/vetta-plugin-release.yml`。没有就下载一份：
+
+    ```bash
+    mkdir -p .github/workflows
+    curl -fsSL https://raw.githubusercontent.com/openvetta/plugins/main/.github/workflows/vetta-plugin-release.yml \
+      -o .github/workflows/vetta-plugin-release.yml
+    ```
+  </Step>
+  <Step>
+    ### 公开仓库并加上 topic
+
+    把代码推到公开的 GitHub 仓库，再加上 `vetta-plugin` topic：
+
+    ```bash
+    gh repo edit --add-topic vetta-plugin
+    ```
+  </Step>
+  <Step>
+    ### 推送版本 tag
+
+    tag 要和 `plugin.json` 里的 `version` 一致。workflow 会构建 `.vettapkg` 并附到 Release：
+
+    ```bash
+    git tag v0.1.0
+    git push origin v0.1.0
+    ```
+  </Step>
+  <Step>
+    ### 申请立即收录
+
+    Release 出来后[提一个 issue](https://github.com/openvetta/vetta-community/issues/new?template=plugin.yml)，机器人会回复收录了什么，或者没收录的原因。不提也会被定时收录，可能要等几小时。
+  </Step>
+</Steps>
+
+## 发布更新
+
+升高 `version`，提交，再推新的 tag。用户会看到更新，由他们决定何时安装。已发布的版本不能替换，内容变了就要升版本号。
+
+## 一个仓库放多个插件
+
+每个插件一个目录，整个仓库共用一份 workflow 和一个 topic。每个插件各自收录、各自更新。
+
+| tag | 发布什么 |
+| --- | --- |
+| `my-plugin-v1.2.0` | 只发布 ID 为 `my-plugin` 的插件 |
+| `v3` | 发布所有插件，各用自己的版本号 |
+
+## 信任与下架
+
+<Callout title="收录不等于审核" type="warn">
+  插件在 Vetta 里运行，没有沙箱。新插件会标「未审核」，用户启用前也会看到提示。Vetta 团队可能给认识的作者标上「认可」，它不带来额外权限。
+</Callout>
+
+有恶意行为、冒充他人或侵权的插件会被移除，已安装的也会被停用。想下架自己的插件，去掉 topic 或删除 Release 即可，已经安装的用户不受影响。
+
+收录规则和给 agent 用的完整步骤，见[开发并发布 Vetta 插件](https://github.com/openvetta/vetta-community/blob/main/plugins/DEVELOPING.zh-CN.md)。
