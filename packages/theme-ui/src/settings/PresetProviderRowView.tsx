@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Switch, cn } from "@vetta-org/ui";
 import { InputField } from "./SettingsFormFields";
 import { settingRowDividerClass } from "./SettingChrome";
-import { ProviderLinkButton } from "./SponsoredProvidersSectionView";
+import { ProviderLinkButton, SPONSOR_INTRO_CLASS } from "./SponsoredProvidersSectionView";
 
 export interface PresetProviderRowModelView {
 	readonly displayName: string;
@@ -54,7 +54,7 @@ export interface PresetProviderRowViewLabels {
 
 export interface PresetProviderRowViewProps {
 	readonly row: PresetProviderRowModelView;
-	/** 启用前代替模型数显示的一句介绍。 */
+	/** 启用前代替模型数显示的介绍，可以很长：完整换行显示，不截断。 */
 	readonly description?: string;
 	/** 行右侧的快捷链接。 */
 	readonly link?: { readonly label: string; readonly onOpen: () => void };
@@ -107,20 +107,29 @@ export function PresetProviderRowView({
 		if (draftKey.trim() && !saving) onAdopt();
 	};
 
+	const intro = managed || row.adopted ? undefined : description;
+
 	return (
 		<div className={cn("relative", settingRowDividerClass)}>
 			{/* 编辑一律走弹窗：窄屏下行内输入框会把左侧名称挤没。 */}
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+			<div
+				className={cn(
+					"grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-3",
+					// 介绍可能有好几行，图标和操作跟着名称留在顶部。
+					intro ? "items-start" : "items-center",
+				)}
+			>
 				<button
 					type="button"
 					onClick={onToggleExpanded}
-					className="flex min-w-0 items-center gap-3 text-left"
+					className={cn("flex min-w-0 gap-3 text-left", intro ? "items-start" : "items-center")}
 					title={row.isExpanded ? labels.collapseModels : labels.viewModels}
 				>
 					<span
 						className={cn(
 							"icon-[mdi--chevron-right] h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150",
 							row.isExpanded && "rotate-90",
+							intro && "mt-1.5",
 						)}
 					/>
 					{icon}
@@ -138,11 +147,11 @@ export function PresetProviderRowView({
 								</span>
 							)}
 						</div>
-						<div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+						<div className={cn("mt-0.5 text-[11px] text-muted-foreground", intro ? SPONSOR_INTRO_CLASS : "truncate")}>
 							{managed && !row.adopted ? (
 								labels.managedNotConnected
-							) : description && !row.adopted ? (
-								<span title={description}>{description}</span>
+							) : intro ? (
+								intro
 							) : (
 								<>
 									{labels.modelsCount(row.models.length)}

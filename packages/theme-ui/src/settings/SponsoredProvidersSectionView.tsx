@@ -4,6 +4,9 @@ import { SettingSection, type SettingSectionMeta, settingRowDividerClass } from 
 
 const SECTION: SettingSectionMeta = { id: "models-sponsored-providers" };
 
+/** 赞助介绍完整换行显示，配置里的换行保留。 */
+export const SPONSOR_INTRO_CLASS = "leading-relaxed whitespace-pre-line break-words";
+
 /** 「赞助供应商」：版式与预设服务商一致，行由调用方给出。 */
 export function SponsoredProvidersSectionView({
 	title,
@@ -36,15 +39,13 @@ export function SponsoredProviderLinkRowView({
 	readonly onOpenLink: () => void;
 }): JSX.Element {
 	return (
-		<div className={`relative flex items-center gap-3 px-4 py-3 ${settingRowDividerClass}`}>
+		<div className={`relative flex items-start gap-3 px-4 py-3 ${settingRowDividerClass}`}>
 			{/* 占住可展开行的箭头位置，图标才能与它们对齐。 */}
 			<span aria-hidden className="h-4 w-4 shrink-0" />
 			{icon}
 			<div className="min-w-0 flex-1">
 				<div className="truncate text-[13px] font-medium text-foreground">{name}</div>
-				<div className="mt-0.5 truncate text-[11px] text-muted-foreground" title={description}>
-					{description}
-				</div>
+				<div className={`mt-0.5 text-[11px] text-muted-foreground ${SPONSOR_INTRO_CLASS}`}>{description}</div>
 			</div>
 			<ProviderLinkButton label={linkLabel} onClick={onOpenLink} />
 		</div>
