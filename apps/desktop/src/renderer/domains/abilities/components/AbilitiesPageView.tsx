@@ -295,7 +295,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 												<div className="flex items-baseline gap-2 px-3">
 													<h2 className="text-[13px] font-semibold text-foreground/90">{groupLabel(group)}</h2>
 													<span className="text-[11px] tabular-nums text-muted-foreground/50">
-														{group.items.length}
+														{group.items.length + (group.hiddenCount ?? 0)}
 													</span>
 													{group.category === ABILITY_GROUP_UNIVERSAL_SKILLS && (
 														<span className="truncate font-mono text-[11px] text-muted-foreground/50">
@@ -344,15 +344,15 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 													</Button>
 												</div>
 											) : null}
+											{group.hiddenCount ? (
+												<div className="flex justify-center pt-2">
+													<Button variant="secondary" size="sm" onClick={model.loadMore}>
+														{t("actions.loadMore", { remaining: group.hiddenCount })}
+													</Button>
+												</div>
+											) : null}
 										</section>
 									))}
-									{model.hasMore && (
-										<div className="flex justify-center pt-2">
-											<Button variant="secondary" size="sm" onClick={model.loadMore}>
-												{t("actions.loadMore", { remaining: model.totalItems - model.items.length })}
-											</Button>
-										</div>
-									)}
 								</div>
 							)}
 						</div>

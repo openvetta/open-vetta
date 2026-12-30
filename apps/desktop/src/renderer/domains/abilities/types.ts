@@ -210,6 +210,8 @@ export interface AbilityGroup {
 	/** 该分类的译名块，渲染分组标题时按 locale 取。 */
 	categoryI18n?: Record<string, string>;
 	items: AbilityItem[];
+	/** 这一组还有多少项没有显示；只有垫底的那一组会分批。 */
+	hiddenCount?: number;
 }
 
 /** Banner 轮播图标源（与「发现」列表同源）。 */
@@ -231,13 +233,10 @@ export interface AbilitiesModel {
 	setFilter: (filter: AbilityFilter) => void;
 	/** 经 scope + 搜索 + 来源过滤、未按类型过滤时各 type 的数量。 */
 	typeCounts: Record<AbilityType, number>;
-	/** 经 scope + 搜索 + 筛选过滤后的结果。 */
+	/** 经 scope + 搜索 + 筛选过滤后的结果；垫底的那一组只含已显示的部分。 */
 	items: AbilityItem[];
-	/** 经 scope + 搜索 + 筛选过滤后的总数；items 只包含当前已展开的本地分页。 */
-	totalItems: number;
-	hasMore: boolean;
 	loadMore: () => void;
-	/** items 按分类聚合；分类名升序，未分类置底。 */
+	/** items 按分类聚合，顺序见 `groupAbilities`。 */
 	groups: AbilityGroup[];
 	/** 未经任何过滤的全集，供详情页按 id 查找。 */
 	allItems: AbilityItem[];

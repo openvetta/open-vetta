@@ -2,8 +2,8 @@
  * 「公开」列表分组：按分类聚合，另把随 App 分发的内置能力单独成组。
  *
  * 蜂巢技能（内置、自己写的、插件提供的）只在这里单列一组。
- * 顺序固定为「蜂巢技能 → 连接 → 各分类（多的在前）→ 其他 → 社区 → Vetta 内置」：先列完市场与本地能力，
- * 用户本来就有、不需要挑选的内置能力垫底。只有一项的分类并入「其他」，
+ * 顺序固定为「蜂巢技能 → 连接 → 各分类（多的在前）→ 其他 → Vetta 内置 → 社区」：社区没有数量上限、
+ * 分批加载，必须垫底，新加载的才会接在列表末尾。只有一项的分类并入「其他」，
  * 否则列表会被一串只带一张卡片的标题切碎。
  */
 import {
@@ -29,7 +29,8 @@ function swarmSkillGroup(items: AbilityItem[]): AbilityGroup[] {
 	return swarm.length > 0 ? [{ category: ABILITY_GROUP_SWARM_SKILLS, items: swarm }] : [];
 }
 
-export function groupAbilities(allItems: AbilityItem[]): AbilityGroup[] {
+/** `hiddenCount` 是社区里还没显示的数量，见 `queryAbilityCatalog`。 */
+export function groupAbilities(allItems: AbilityItem[], hiddenCount = 0): AbilityGroup[] {
 	const items = allItems.filter((item) => !isSwarmSkill(item));
 	const categorySizes = new Map<string, number>();
 	// 不同来源可能只提供部分语言：逐语言补齐，冲突时保留先到的非空译名。
@@ -57,13 +58,11 @@ export function groupAbilities(allItems: AbilityItem[]): AbilityGroup[] {
 		else buckets.set(key, [item]);
 	}
 
-	// 认可的排在前面，同级保持传入的顺序。
-	buckets.get(ABILITY_GROUP_COMMUNITY)?.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)));
-
 	const categories = Array.from(buckets, ([category, list]) => ({
 		category,
 		categoryI18n: i18nByCategory.get(category),
 		items: list,
+		...(category === ABILITY_GROUP_COMMUNITY ? { hiddenCount } : {}),
 	})).sort(
 		// 数量相同时按规范名排序：分组顺序不随界面语言跳动。
 		(a, b) =>
@@ -74,28 +73,24 @@ export function groupAbilities(allItems: AbilityItem[]): AbilityGroup[] {
 	return [...swarmSkillGroup(allItems), ...categories];
 }
 
-function isVerified(item: AbilityItem): boolean {
-	return item.type === "plugin" && item.communityTrust === "verified";
-}
-
 function groupRank(category: string): number {
 	if (category === ABILITY_CATEGORY_CONNECTORS) return 0;
 	if (category === ABILITY_CATEGORY_OTHER) return 2;
-	if (category === ABILITY_GROUP_COMMUNITY) return 3;
-	if (category === ABILITY_CATEGORY_VETTA_BUILTIN) return 4;
+	if (category === ABILITY_CATEGORY_VETTA_BUILTIN) return 3;
+	if (category === ABILITY_GROUP_COMMUNITY) return 4;
 	return 1;
 }
 
 /**
  * 「个人」列表分组：个人能力没有市场分类，按来路划分——自己导入的技能、自己添加的 MCP 与插件，
- * 以及各 Agent 共用目录里的通用技能。
+ * 以及各 Agent 共用目录里的通用技能。`hiddenCount` 是通用技能里还没显示的数量。
  */
-export function groupPersonalAbilities(items: AbilityItem[]): AbilityGroup[] {
+export function groupPersonalAbilities(items: AbilityItem[], hiddenCount = 0): AbilityGroup[] {
 	const universal = items.filter(isUniversalSkill);
 	const own = items.filter((item) => !isUniversalSkill(item));
 	return [
 		{ category: ABILITY_GROUP_PERSONAL_SKILLS, items: own.filter((item) => item.type === "skill") },
 		{ category: ABILITY_GROUP_PERSONAL_TOOLS, items: own.filter((item) => item.type !== "skill") },
-		{ category: ABILITY_GROUP_UNIVERSAL_SKILLS, items: universal },
+		{ category: ABILITY_GROUP_UNIVERSAL_SKILLS, items: universal, hiddenCount },
 	].filter((group) => group.items.length > 0);
 }

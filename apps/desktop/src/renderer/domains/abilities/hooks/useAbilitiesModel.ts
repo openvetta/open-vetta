@@ -31,7 +31,9 @@ import { useAbilityActions } from "./useAbilityActions";
 import { useAbilityBatchUpdate } from "./useAbilityBatchUpdate";
 import { useAbilityData } from "./useAbilityData";
 
-const ABILITY_PAGE_SIZE = 60;
+/** 垫底的那一组先露出的数量，以及每次「加载更多」追加的数量。 */
+const INITIAL_LIMIT = 24;
+const LIMIT_STEP = 60;
 
 export interface UseAbilitiesModelOptions {
 	/** 深链带进来的搜索词初值；只播种一次，之后由页面状态接管。 */
@@ -45,7 +47,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 	const [scope, setScope] = useState<AbilityScope>(options.initialScope ?? "discover");
 	const [searchQuery, setSearchQuery] = useState(options.initialSearchQuery ?? "");
 	const [filter, setFilter] = useState<AbilityFilter>(EMPTY_ABILITY_FILTER);
-	const [visiblePages, setVisiblePages] = useState(1);
+	const [limit, setLimit] = useState(INITIAL_LIMIT);
 
 	const data = useAbilityData();
 	const trPlugin = usePluginTextResolver();
@@ -136,15 +138,15 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		setScope(nextScope);
 		// 「个人」没有来源维度：切换分区时清掉来源，类型筛选跨分区保留。
 		setFilter((current) => (current.provenance === "all" ? current : { ...current, provenance: "all" }));
-		setVisiblePages(1);
+		setLimit(INITIAL_LIMIT);
 	}, []);
 	const changeSearchQuery = useCallback((value: string) => {
 		setSearchQuery(value);
-		setVisiblePages(1);
+		setLimit(INITIAL_LIMIT);
 	}, []);
 	const changeFilter = useCallback((next: AbilityFilter) => {
 		setFilter(next);
-		setVisiblePages(1);
+		setLimit(INITIAL_LIMIT);
 	}, []);
 
 	// 类型计数不受类型筛选本身影响，否则勾掉一个类型后它的数量就归零、无从判断要不要再勾回来。
@@ -163,16 +165,18 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 				keyword: searchQuery,
 				types: filter.types,
 				provenance: filter.provenance,
-				page: 1,
-				pageSize: visiblePages * ABILITY_PAGE_SIZE,
+				limit,
 			}),
-		[allItems, scope, searchQuery, filter, visiblePages],
+		[allItems, scope, searchQuery, filter, limit],
 	);
-	const items = catalogPage.items;
+	const { items, hiddenCount } = catalogPage;
 
 	const groups = useMemo<AbilityGroup[]>(
-		() => (scope === "mine" || scope === "personal" ? groupPersonalAbilities(items) : groupAbilities(items)),
-		[items, scope],
+		() =>
+			scope === "mine" || scope === "personal"
+				? groupPersonalAbilities(items, hiddenCount)
+				: groupAbilities(items, hiddenCount),
+		[items, hiddenCount, scope],
 	);
 
 	const bannerIcons = useMemo<AbilityBannerIcon[]>(
@@ -223,9 +227,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		setFilter: changeFilter,
 		typeCounts,
 		items,
-		totalItems: catalogPage.total,
-		hasMore: items.length < catalogPage.total,
-		loadMore: () => setVisiblePages((current) => current + 1),
+		loadMore: () => setLimit((current) => current + LIMIT_STEP),
 		groups,
 		allItems,
 		bannerIcons,
