@@ -37,6 +37,7 @@ function installed(grantedPermissions: string[] = ["fs.read", "agent.command.run
 		activeVersion: "1.0.0",
 		source: "archive",
 		trustLevel: "community",
+		permissions: grantedPermissions,
 		grantedPermissions,
 		defaultLocale: "zh",
 		locales: {},

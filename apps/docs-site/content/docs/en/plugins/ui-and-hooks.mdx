@@ -54,6 +54,31 @@ Import these from `@vetta-org/plugin-sdk` and call them only inside plugin compo
 
 Where hooks are unavailable (`activate()`, tool handlers, imperatively drawn canvases), use the imperative counterparts: `ctx.conversation.on`, `ctx.conversation.getGenerationMetrics` / `onGenerationMetrics`, and `ctx.ui.getSidebarState` / `onSidebarStateChanged`.
 
+## Show a conversation in your UI: Conversation
+
+`^2.26.0`, requires `conversation.embed`. Places the host's message feed and input box inside your own workspace view, activity tab, or overlay. Tool cards, streaming animation, attachments, model selection, questions, and approvals are the same as on the chat page. Your plugin decides which session it shows, where it sits, and what the frame looks like.
+
+```tsx
+import { Conversation, ConversationComposer, ConversationMessages } from "@vetta-org/plugin-sdk";
+
+function ChatColumn({ session }: { session: { cwd: string; sessionPath: string } | null }) {
+	return (
+		<aside className="flex h-full w-[420px] flex-col">
+			<Conversation session={session}>
+				<ConversationMessages />
+				<ConversationComposer />
+			</Conversation>
+		</aside>
+	);
+}
+```
+
+- Omit `session` to follow the conversation the user has open; pass `null` to show nothing. `ctx.conversation.createSession(cwd, { activate: false })` creates a session without switching away from the one the user is viewing.
+- The message feed fills its parent, which needs a definite height.
+- `useConversationStatus()` returns `phase` (`none`, `opening`, `ready`, `failed`), `error`, `activity`, and a `label` you can display as is. A session the user deleted reports `failed`, so offer a way to start over.
+- `ctx.conversation.sendPrompt` always goes to the conversation the user has open, never to an embedded one.
+- Rebuild with the latest `@vetta-org/plugin-vite` so your styles do not affect the embedded conversation.
+
 ## Let the user pick a model: ModelPicker
 
 `ModelPicker` is the same model picker as the conversation composer, rendered by the host: the model list, provider columns, favourites, search, reasoning levels, and theme customisation all stay in sync with the host. The plugin only supplies a controlled `value` / `onChange` and decides where to store the chosen `modelKey`.

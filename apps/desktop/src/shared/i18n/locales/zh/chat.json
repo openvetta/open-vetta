@@ -501,6 +501,9 @@
 	"chatExport": {
 		"defaultSessionName": "Vetta 会话"
 	},
+	"embeddedConversation": {
+		"failed": "这个对话打不开"
+	},
 	"chatDock": {
 		"title": "对话",
 		"replying": "正在回复",

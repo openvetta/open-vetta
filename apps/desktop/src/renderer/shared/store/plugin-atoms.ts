@@ -42,6 +42,9 @@ export interface PluginI18nEntry {
  */
 export const pluginI18nByIdAtom = atom<Record<string, PluginI18nEntry>>({});
 
+/** 每个已加载插件实际获得的权限（清单声明且用户已授予），供宿主渲染的插件组件校验。 */
+export const pluginGrantedPermissionsAtom = atom<Record<string, readonly string[]>>({});
+
 export interface RegisteredAbilityDetailSlot extends PluginAbilityDetailSlotContribution {
 	pluginId: string;
 }

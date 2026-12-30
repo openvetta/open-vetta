@@ -41,6 +41,7 @@ The `ctx` passed to `activate(ctx)` is the single outlet for every capability. O
 | Route a user-configured provider through your service | `ctx.models.listGatewayProviders`, `setProviderGateway` | `models.gateway` | Requests pass through the plugin's own local service while the host still injects the key; the user confirms the first time, and calls go direct while the service is not ready |
 | Generate and provide media | `ctx.media.submit`, `registerProvider` | `media.generate` / `media.provider.register` | Track progress and cancellation of long work through `ctx.jobs` |
 | Keep or release generated artifacts | `ctx.artifacts.persist`, `release` | `media.generate` | Artifacts are temporary by default; persist them to plugin storage or a workspace file to keep them |
+| Show a conversation in your UI | `Conversation`, `ConversationMessages`, `ConversationComposer` | `conversation.embed` | `^2.26.0`; see [UI helpers](/en/plugins/ui-and-hooks/) |
 | Let the user pick a model | `ModelPicker` | none | Picking needs no permission; calling the model with the key still needs `ai.complete` |
 | Recognise and provide OCR | `ctx.ocr.recognize`, `registerProvider` | `ai.ocr.recognize` / `ai.ocr.provider.register` | Consuming and providing are separate permissions |
 | Manage CLIs and local services | `ctx.cliProviders.*`, `ctx.services.*` | declared through manifest `providers` | The host owns probing, installation, start and stop, and health checks |

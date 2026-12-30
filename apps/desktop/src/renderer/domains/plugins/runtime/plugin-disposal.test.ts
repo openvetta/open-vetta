@@ -13,6 +13,7 @@ function loadedPlugin(id: string, dispose: () => Promise<void>): LoadedPlugin {
 		version: "1.0.0",
 		defaultLocale: "en",
 		locales: {},
+		permissions: [],
 		slots: [],
 		abilityDetailSlots: [],
 		filePreviews: [],

@@ -520,6 +520,22 @@ export {
 	useSidebarState,
 } from "./hooks.js";
 
+// Host-rendered conversation, placed anywhere in plugin UI
+export type {
+	ConversationComposerProps,
+	ConversationMessagesProps,
+	ConversationProps,
+	ConversationStatus,
+	ConversationTarget,
+} from "./conversation-view.js";
+export {
+	__ConversationStatusContext,
+	Conversation,
+	ConversationComposer,
+	ConversationMessages,
+	useConversationStatus,
+} from "./conversation-view.js";
+
 // Host-rendered model picker (same component as the chat input bar)
 export type { PluginModelPickerProps, PluginModelPickerReasoning } from "./model-picker.js";
 export { ModelPicker } from "./model-picker.js";

@@ -502,6 +502,9 @@
 	"chatExport": {
 		"defaultSessionName": "Vetta Session"
 	},
+	"embeddedConversation": {
+		"failed": "This conversation could not be opened"
+	},
 	"chatDock": {
 		"title": "Chat",
 		"replying": "Replying",

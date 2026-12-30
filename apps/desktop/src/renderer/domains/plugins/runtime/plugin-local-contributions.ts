@@ -20,6 +20,7 @@ import type {
 	PluginTurnCardContribution,
 	PluginWorkspaceViewContribution,
 } from "@vetta-org/plugin-sdk";
+import { hasPluginPermission } from "./plugin-permissions";
 import type { PluginSessionAuthority } from "./superseded-capability-sessions";
 
 /**
@@ -50,6 +51,8 @@ export type ResolvedPluginWorkspaceViewContribution = PluginWorkspaceViewContrib
 
 export interface LoadedPlugin {
 	id: string;
+	/** 清单声明且用户已授予的权限。 */
+	permissions: readonly string[];
 	name: string;
 	version: string;
 	defaultLocale: string;
@@ -131,6 +134,7 @@ export class PluginLocalContributions {
 			id: plugin.id,
 			name: plugin.name,
 			version: plugin.activeVersion,
+			permissions: (plugin.grantedPermissions ?? []).filter((permission) => hasPluginPermission(plugin, permission)),
 			defaultLocale: plugin.defaultLocale,
 			locales: plugin.locales,
 			slots: this.slots,

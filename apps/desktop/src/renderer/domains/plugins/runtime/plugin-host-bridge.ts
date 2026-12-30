@@ -48,6 +48,7 @@ import type {
 import { __setPluginHostBridge, PluginAppActionError } from "@vetta-org/plugin-sdk";
 import { getDefaultStore, useAtomValue } from "jotai";
 import { useMemo, useSyncExternalStore } from "react";
+import { PluginConversation, PluginConversationComposer, PluginConversationMessages } from "./PluginConversationLazy";
 import { PluginModelPicker } from "./PluginModelPicker";
 import { GenerationMetricsHub } from "./plugin-generation-metrics.js";
 import { pluginHandlerGenerationKey as handlerKey } from "./plugin-handler-generation-key.js";
@@ -790,10 +791,23 @@ const conversation: PluginConversationApi = {
 		return result ?? { status: "sent" };
 	},
 	createSession: async (cwd: string, options?: CreateSessionOptions): Promise<ConversationState> => {
-		const open = openSessionFnRef.current;
-		if (!open) throw new Error("createSession: host session manager is not ready yet");
 		const target = cwd.trim();
 		if (!target) throw new Error("createSession: cwd is required");
+		if (options?.activate === false) {
+			const created = await window.vetta.session.create(
+				{ cwd: target, executionMode: store.get(sessionExecutionModeAtom) },
+				"conversation",
+			);
+			return {
+				id: created.sessionId,
+				cwd: created.cwd ?? target,
+				sessionPath: created.sessionPath,
+				model: null,
+				isStreaming: false,
+			};
+		}
+		const open = openSessionFnRef.current;
+		if (!open) throw new Error("createSession: host session manager is not ready yet");
 		// 执行模式取宿主当前选择，与用户在新会话页手动发送时的 openSession 入参一致。
 		await open(target, undefined, store.get(sessionExecutionModeAtom), { navigate: options?.navigate ?? true });
 		// openSession resolve 时 activeSession 已写好，所以这份快照可直接接 sendPrompt。
@@ -935,6 +949,9 @@ export const pluginHostBridge: PluginHostBridge = {
 	useLocale,
 	useSidebarState,
 	ModelPicker: PluginModelPicker,
+	Conversation: PluginConversation,
+	ConversationMessages: PluginConversationMessages,
+	ConversationComposer: PluginConversationComposer,
 	conversation,
 };
 

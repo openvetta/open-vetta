@@ -615,7 +615,8 @@
 			"uiSlotHeaderAction": "Lets the plugin place custom buttons on the conversation page header, to the left of the built-in button group (for example “Open in external app”).",
 			"uiSlotComposerAction": "Lets the plugin place icon buttons to the left of the model picker in the input box. Buttons that don't fit go into the tray at the right end.",
 			"conversationDraftRead": "Lets the plugin read what you have typed but not yet sent. Provided only while that plugin's context block is on screen, or when you click its button in the input box.",
-			"conversationDraftWrite": "Lets the plugin rewrite what you have typed but not yet sent, for example replacing it with an improved version. Sending is still up to you."
+			"conversationDraftWrite": "Lets the plugin rewrite what you have typed but not yet sent, for example replacing it with an improved version. Sending is still up to you.",
+			"conversationEmbed": "Lets the plugin show your conversation and input box inside its own interface. The plugin can see what is shown there; sending is still up to you."
 		},
 		"uiSlotGlobal": "Global UI slot",
 		"uiSlotAbilityDetail": "Show detail configuration panel",
@@ -688,7 +689,8 @@
 		"uiSlotHeaderAction": "Conversation header action",
 		"uiSlotComposerAction": "Input box button",
 		"conversationDraftRead": "Read input draft",
-		"conversationDraftWrite": "Rewrite input draft"
+		"conversationDraftWrite": "Rewrite input draft",
+		"conversationEmbed": "Show conversations in the plugin"
 	},
 	"meta": {
 		"title": "Other",

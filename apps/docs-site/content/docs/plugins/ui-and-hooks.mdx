@@ -55,6 +55,31 @@ export default definePlugin({
 
 拿不到 hook 的地方（`activate()`、工具 handler、命令式绘制的画布）改用对应的命令式接口：`ctx.conversation.on`、`ctx.conversation.getGenerationMetrics` / `onGenerationMetrics`、`ctx.ui.getSidebarState` / `onSidebarStateChanged`。
 
+## 在界面里放一个对话：Conversation
+
+`^2.26.0`，需要 `conversation.embed`。把宿主的消息流和输入框放进插件自己的整页视图、标签卡或弹层，工具卡片、流式动画、附件、模型选择、提问与审批都和会话页一致。插件决定对着哪个会话、摆在哪、外框长什么样。
+
+```tsx
+import { Conversation, ConversationComposer, ConversationMessages } from "@vetta-org/plugin-sdk";
+
+function ChatColumn({ session }: { session: { cwd: string; sessionPath: string } | null }) {
+	return (
+		<aside className="flex h-full w-[420px] flex-col">
+			<Conversation session={session}>
+				<ConversationMessages />
+				<ConversationComposer />
+			</Conversation>
+		</aside>
+	);
+}
+```
+
+- `session` 省略时跟随用户当前打开的会话，传 `null` 时不显示。用 `ctx.conversation.createSession(cwd, { activate: false })` 新建一个会话，不会切走用户正在看的那个。
+- 消息流填满父容器，父容器要有确定的高度。
+- `useConversationStatus()` 返回 `phase`（`none`、`opening`、`ready`、`failed`）、`error`、`activity` 与可直接显示的 `label`。会话被用户删掉时是 `failed`，要给出重新开始的入口。
+- `ctx.conversation.sendPrompt` 始终发给用户当前打开的会话，不会发给嵌入的会话。
+- 用新版 `@vetta-org/plugin-vite` 重新构建，插件样式才不会影响嵌入的对话。
+
 ## 让用户选模型：ModelPicker
 
 `ModelPicker` 就是会话输入栏里那个模型选择器，由宿主渲染：模型清单、服务商分栏、收藏、搜索、推理档位与主题定制都和宿主保持一致。插件只提供受控的 `value` / `onChange`，决定选中的 `modelKey` 存到哪里。

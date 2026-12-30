@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { ConversationMessage, ConversationState, PluginConversationApi } from "./conversation.js";
+import type { ConversationComposerProps, ConversationMessagesProps, ConversationProps } from "./conversation-view.js";
 import type { GenerationMetricsSnapshot } from "./generation-metrics.js";
 import type { PluginModelPickerProps } from "./model-picker.js";
 import type { PluginPromptAttachment } from "./prompt-attachment.js";
@@ -25,6 +26,10 @@ export interface PluginHostBridge {
 	useSidebarState(): PluginSidebarState;
 	/** 宿主的模型选择器（与会话输入栏同一个），由 {@link ModelPicker} 渲染。 */
 	ModelPicker: ComponentType<PluginModelPickerProps>;
+	/** 嵌在插件界面里的对话，由 `conversation-view.ts` 的同名组件渲染。 */
+	Conversation: ComponentType<ConversationProps>;
+	ConversationMessages: ComponentType<ConversationMessagesProps>;
+	ConversationComposer: ComponentType<ConversationComposerProps>;
 	conversation: PluginConversationApi;
 }
 

@@ -1,22 +1,25 @@
 import {
+	__ConversationStatusContext,
 	__setPluginHostBridge,
 	type ConversationMessage,
+	type ConversationStatus,
 	type PluginHostBridge,
 	type PluginSidebarState,
 } from "@vetta-org/plugin-sdk";
-import { useSyncExternalStore } from "react";
+import { createElement, useSyncExternalStore } from "react";
 import type { LocaleStore } from "./locale-store";
 import type { NativeBridge } from "./native-bridge";
 import { createConversationApi, IDLE_CONVERSATION } from "./render-ctx";
 
 // 钩子每次渲染都读它们，返回值必须引用稳定，否则会被当成「每次都变了」。
 const NO_MESSAGES: ConversationMessage[] = [];
+const NO_CONVERSATION: ConversationStatus = { phase: "none", activity: "idle", label: "" };
 /** 手机没有侧边栏：不收起、很窄、不占位，三者互相一致。 */
 const NO_SIDEBAR: PluginSidebarState = Object.freeze({ collapsed: false, narrow: true, visible: false });
 
 /**
  * 给 SDK 的 React 钩子装宿主桥。插件和宿主共享同一份 SDK 实例，所以这里装的桥就是插件钩子读到的。
- * 手机页面里没有会话：当前会话没有 id、消息列表为空、模型选择器渲染为空。
+ * 手机页面里没有会话：当前会话没有 id、消息列表为空、模型选择器与嵌入的对话渲染为空。
  */
 export function installSdkHostBridge(options: { locale: LocaleStore; bridge: NativeBridge }): void {
 	const { locale, bridge } = options;
@@ -27,6 +30,10 @@ export function installSdkHostBridge(options: { locale: LocaleStore; bridge: Nat
 		useLocale: () => useSyncExternalStore(locale.subscribe, locale.get),
 		useSidebarState: () => NO_SIDEBAR,
 		ModelPicker: () => null,
+		Conversation: ({ children }) =>
+			createElement(__ConversationStatusContext.Provider, { value: NO_CONVERSATION }, children),
+		ConversationMessages: () => null,
+		ConversationComposer: () => null,
 		conversation: createConversationApi(bridge),
 	};
 	__setPluginHostBridge(hostBridge);

@@ -42,6 +42,7 @@ seoDescription: Vetta 插件 API 能力参考：按目标查找 ctx 上的界面
 | 转接用户已配置的服务商 | `ctx.models.listGatewayProviders`、`setProviderGateway` | `models.gateway` | 请求先经过插件自己的本地服务，密钥仍由宿主注入；首次开启要用户确认，服务没就绪时直连 |
 | 生成与注册媒体能力 | `ctx.media.submit`、`registerProvider` | `media.generate` / `media.provider.register` | 长任务通过 `ctx.jobs` 观察进度与取消 |
 | 保留或释放生成产物 | `ctx.artifacts.persist`、`release` | `media.generate` | 产物默认是临时的，要留下就持久化到插件存储或工作区文件 |
+| 在界面里放一个对话 | `Conversation`、`ConversationMessages`、`ConversationComposer` | `conversation.embed` | `^2.26.0`；见[界面辅助](/plugins/ui-and-hooks/) |
 | 让用户选模型 | `ModelPicker` | 无 | 选择本身无权限，拿 key 调模型仍需 `ai.complete` |
 | 识别与注册 OCR 能力 | `ctx.ocr.recognize`、`registerProvider` | `ai.ocr.recognize` / `ai.ocr.provider.register` | 消费与提供是两个独立权限 |
 | 管理 CLI 与本地服务 | `ctx.cliProviders.*`、`ctx.services.*` | 由清单 `providers` 声明 | 宿主负责探测、安装、启停与健康检查 |

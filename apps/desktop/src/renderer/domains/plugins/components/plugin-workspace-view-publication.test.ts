@@ -9,6 +9,7 @@ function loadedPlugin(): LoadedPlugin {
 		version: "1.0.9",
 		defaultLocale: "zh",
 		locales: {},
+		permissions: [],
 		slots: [],
 		abilityDetailSlots: [],
 		filePreviews: [],

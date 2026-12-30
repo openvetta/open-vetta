@@ -11,6 +11,7 @@ import {
 	pluginFileExplorerToolbarActionsAtom,
 	pluginFileIconThemesAtom,
 	type PluginI18nEntry,
+	pluginGrantedPermissionsAtom,
 	pluginI18nByIdAtom,
 	pluginInputActionsAtom,
 	pluginComposerActionsAtom,
@@ -94,6 +95,7 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 	const setTurnCards = useSetAtom(pluginTurnCardsAtom);
 	const setWorkspaceViews = useSetAtom(pluginWorkspaceViewsAtom);
 	const setPluginI18n = useSetAtom(pluginI18nByIdAtom);
+	const setGrantedPermissions = useSetAtom(pluginGrantedPermissionsAtom);
 	const publishRemoteViewSlots = useMemo(createRemoteViewSlotPublisher, []);
 	const loadedPluginsRef = useRef<LoadedPlugin[]>([]);
 	const scheduledRevisionRef = useRef<string | undefined>(undefined);
@@ -464,8 +466,11 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 		for (const plugin of plugins) {
 			registry[plugin.id] = { locales: plugin.locales, defaultLocale: plugin.defaultLocale };
 		}
-		if (Object.keys(registry).length > 0 || !hostLoading) setPluginI18n(registry);
-	}, [plugins, hostLoading, setPluginI18n]);
+		if (Object.keys(registry).length > 0 || !hostLoading) {
+			setPluginI18n(registry);
+			setGrantedPermissions(Object.fromEntries(plugins.map((plugin) => [plugin.id, plugin.permissions])));
+		}
+	}, [plugins, hostLoading, setGrantedPermissions, setPluginI18n]);
 
 	// Publish tool-call renderers so transcript tool blocks can be replaced by plugins.
 	useEffect(() => {
@@ -525,6 +530,7 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 			setTurnCards([]);
 			setWorkspaceViews([]);
 			setPluginI18n({});
+			setGrantedPermissions({});
 		};
 	}, [
 		setFilePreviews,
