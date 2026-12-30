@@ -60,7 +60,7 @@ function TabIcon({ icon }: { readonly icon: ReactNode }): JSX.Element {
  */
 const TAB_SHELL_CLASS = "group/tab relative flex shrink-0 rounded-full transition-colors";
 
-/** 标签底：当前标签用 GlassButton 的材质（顶栏底是纯色，不需要模糊），其余平时没有底。 */
+/** 标签底：当前标签用 GlassButton 的材质（顶栏底是纯色，不需要模糊；标签条会裁剪，不要外投影），其余平时没有底。 */
 function tabSurface(active: boolean): {
 	readonly className: string;
 	readonly "data-active"?: true;
@@ -69,7 +69,7 @@ function tabSurface(active: boolean): {
 } {
 	if (!active) return { className: "hover:bg-foreground/[0.07]" };
 	return {
-		className: glassButtonSurfaceClass("glass", false),
+		className: glassButtonSurfaceClass({ blur: false, elevated: false }),
 		"data-active": true,
 		"data-slot": "glass-button",
 		"data-variant": "glass",
@@ -78,9 +78,9 @@ function tabSurface(active: boolean): {
 
 const TAB_DIVIDER_CLASS =
 	"after:pointer-events-none after:absolute after:top-1/2 after:-left-[4.5px] after:h-3.5 after:w-px after:-translate-y-1/2 after:bg-foreground/15";
-/** 拖起来的标签浮在别的标签上面，底色必须不透明。 */
+/** 拖起来的标签浮在别的标签上面，底色必须不透明。投影要小：标签条上下只留 8px，大投影会被裁出直角。 */
 const TAB_DRAGGING_CLASS =
-	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-lg transition-none";
+	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-sm transition-none";
 
 /** 32px：与旁边玻璃按钮组的外框等高（28px 按钮加上下各 2px 内边距）；幽灵组的内边距看不见，一律去掉。 */
 const TAB_BUTTON_CLASS =

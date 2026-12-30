@@ -26,10 +26,19 @@ export interface GlassButtonProps extends React.ComponentProps<"button"> {
 /**
  * `GlassButton` 平时的底，不含悬停与选中。给没法直接用 `GlassButton` 的控件（如一格里有两个按钮的标签）画成同一块材质；
  * 用的地方同时要写 `data-slot="glass-button"` 与 `data-variant`，应用按它们在 Windows / Linux 上改画扁平。
+ * 放在会裁剪内容的容器里时传 `elevated: false` 去掉外投影。
  */
-export function glassButtonSurfaceClass(variant: GlassButtonVariant = "glass", blur = true): string {
+export function glassButtonSurfaceClass({
+	variant = "glass",
+	blur = true,
+	elevated = true,
+}: {
+	readonly variant?: GlassButtonVariant;
+	readonly blur?: boolean;
+	readonly elevated?: boolean;
+} = {}): string {
 	return cn(
-		glassSurfaceClass(variant, blur),
+		glassSurfaceClass(variant, blur, elevated),
 		// 浅色比按钮组深一档：它常贴在灰色侧边栏上，用按钮组的 6% 几乎看不出形状。
 		variant !== "ghost" && "bg-foreground/[0.11]",
 	);
@@ -59,7 +68,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
 				"relative inline-flex h-7 min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium whitespace-nowrap",
 				"text-foreground transition-colors outline-none select-none active:translate-y-px",
 				"focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-40",
-				glassButtonSurfaceClass(variant, blur),
+				glassButtonSurfaceClass({ variant, blur }),
 				"hover:bg-foreground/[0.15] dark:hover:bg-white/[0.13]",
 				"data-[active]:bg-foreground/[0.18] dark:data-[active]:bg-white/[0.16]",
 				"data-[state=open]:bg-foreground/[0.18] dark:data-[state=open]:bg-white/[0.16]",
