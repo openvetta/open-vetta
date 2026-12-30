@@ -49,15 +49,11 @@ function TabIcon({ icon }: { readonly icon: ReactNode }): JSX.Element {
 }
 
 /**
- * 标签排在一条 ButtonGroup 胶囊里，材质、分隔线与选中底色都和右上角的按钮组相同，不另画边框。
+ * 标签是幽灵态的 ButtonGroup：没有容器底和分隔线，只有选中 / 悬停的标签自己有底色。
  * 一格里有「切换」和「关闭」两个按钮，ButtonGroupItem 只能是单个按钮，所以格子自己画同一套状态。
  */
-const TAB_SHELL_CLASS = cn(
-	"group/tab relative flex min-w-0 shrink rounded-full transition-colors hover:bg-foreground/[0.07] data-[active]:bg-foreground/[0.1]",
-	"before:pointer-events-none before:absolute before:top-1/2 before:-left-px before:h-3.5 before:w-px before:-translate-y-1/2 before:bg-foreground/15 first:before:hidden",
-	// 选中、悬停的底色会贴着分隔线，两侧的线一起隐藏。
-	"data-[active]:before:opacity-0 [[data-active]+&]:before:opacity-0 hover:before:opacity-0 [:hover+&]:before:opacity-0",
-);
+const TAB_SHELL_CLASS =
+	"group/tab relative flex min-w-0 shrink rounded-full transition-colors hover:bg-foreground/[0.07] data-[active]:bg-foreground/[0.1]";
 
 const TAB_BUTTON_CLASS =
 	"flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-selected:text-foreground";
@@ -129,8 +125,8 @@ export function StandaloneTabsView({
 	const statusLabel =
 		sessionStatus === "waiting" ? labels.waiting : sessionStatus === "running" ? labels.running : undefined;
 	return (
-		<div className="group/standalone-tabs no-drag flex min-w-0 items-center gap-2">
-			<ButtonGroup blur={false} data-chrome-group role="tablist" aria-label={labels.tabList} className="min-w-0">
+		<div className="group/standalone-tabs no-drag flex min-w-0 items-center gap-1">
+			<ButtonGroup variant="ghost" role="tablist" aria-label={labels.tabList} className="min-w-0 gap-1">
 				<div data-active={active === null || undefined} className={cn(TAB_SHELL_CLASS, "max-w-[360px]")}>
 					{/* 按钮的点击范围铺满整格，点项目名也是切回对话；分支徽标自己开回点击，菜单照常可用。 */}
 					<div className="pointer-events-none flex min-w-0 pl-3 empty:hidden">{sessionCrumb}</div>
@@ -199,8 +195,7 @@ export function StandaloneTabsView({
 			{/* 悬浮标签栏、键盘聚焦或菜单打开时才出现；始终占位，出现时标签不挪动。 */}
 			{addable.length > 0 ? (
 				<ButtonGroup
-					blur={false}
-					data-chrome-group
+					variant="ghost"
 					className="shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/standalone-tabs:opacity-100 has-[[data-state=open]]:opacity-100"
 				>
 					<AddTabMenu label={labels.add} entries={addable} onAdd={onAdd} />
