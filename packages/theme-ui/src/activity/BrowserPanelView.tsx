@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, ButtonGroupItem } from "@vetta-org/ui";
+import { Button, ButtonGroup, ButtonGroupItem, cn } from "@vetta-org/ui";
 import type { FormEvent, JSX, Ref, ReactNode } from "react";
 
 export interface BrowserPanelLabels {
@@ -152,11 +152,13 @@ export function BrowserPanelView({
 					src="about:blank"
 					partition={partition}
 					allowpopups={true}
-					className="h-full w-full"
+					// 空状态是透明的，空白页自己的底色不能透出来。用透明度而不是 display：
+					// 隐藏掉的 webview 不会触发 dom-ready，之后就打不开网址。
+					className={cn("h-full w-full", !hasPage && "opacity-0")}
 				/>
 				{children}
 				{!hasPage && (
-					<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted p-6 text-center">
+					<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
 						<span className="icon-[mdi--web] h-8 w-8 text-muted-foreground/30" />
 						<span className="text-[12px] text-muted-foreground/60">{labels.empty}</span>
 					</div>
