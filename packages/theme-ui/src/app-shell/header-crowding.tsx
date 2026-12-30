@@ -73,11 +73,19 @@ export function nextHeaderCrowded(input: HeaderCrowdingMeasurement): {
 	};
 }
 
-/** 左侧标题会伸缩，只有 `flex-shrink: 0` 的按钮才算会和右侧打架的宽度。 */
+/**
+ * 左侧标题会伸缩，只有 `flex-shrink: 0` 的按钮才算会和右侧打架的宽度。
+ * 能滚动、能收起的内容（独立模式的标签）自己报出完整显示要多宽（`data-header-demand`），放不下就让右侧先收。
+ */
 export function leftHeaderChromeWidth(left: HTMLElement): number {
 	let width = 0;
 	for (const node of left.children) {
 		if (!(node instanceof HTMLElement)) continue;
+		const demand = Number(node.dataset.headerDemand);
+		if (demand > 0) {
+			width += demand;
+			continue;
+		}
 		const style = getComputedStyle(node);
 		if (style.flexShrink !== "0") continue;
 		width += node.offsetWidth + (Number.parseFloat(style.marginLeft) || 0) + (Number.parseFloat(style.marginRight) || 0);

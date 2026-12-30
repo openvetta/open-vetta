@@ -18,7 +18,7 @@ import { useSessionWorktree, WorktreeBadge } from "./WorktreeBadge";
  * 标题由顶栏自己画，这里画到最后一道斜杠为止。窄屏时项目名收起，分支只留图标。
  *
  * `inTab`：放在独立模式的会话标签里。项目名是标签的一部分，点击切回对话而不是离开会话页；
- * 「对话」项目不写项目名，免得读成「对话 / 对话」。分支菜单照常可用。
+ * 「对话」项目不写项目名，免得读成「对话 / 对话」。窄屏时整段不显示。分支菜单照常可用。
  */
 export function SessionHeaderCrumb({
 	cwd,
@@ -44,7 +44,7 @@ export function SessionHeaderCrumb({
 	// 「对话」项目没有详情页。
 	const linked = !inTab && project !== undefined && !project.isDefault;
 	const showProject = !narrow && !(inTab && project?.isDefault);
-	if (!showProject && !worktree) return null;
+	if (!showProject && (!worktree || (inTab && narrow))) return null;
 
 	const openProject = (): void => {
 		void (async () => {

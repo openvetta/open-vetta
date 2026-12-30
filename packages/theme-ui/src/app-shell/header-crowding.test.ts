@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it } from "vitest";
-import { nextHeaderCrowded } from "./header-crowding";
+import { leftHeaderChromeWidth, nextHeaderCrowded } from "./header-crowding";
 
 describe("nextHeaderCrowded", () => {
 	it("keeps the full button row on a wide header even when a long title fills the middle", () => {
@@ -58,5 +60,15 @@ describe("nextHeaderCrowded", () => {
 				expandedRightWidth: 0,
 			}),
 		).toEqual({ crowded: false, expandedRightWidth: 0 });
+	});
+});
+
+describe("leftHeaderChromeWidth", () => {
+	it("counts the full width that scrolling tabs ask for, but not a title that can be truncated", () => {
+		const left = document.createElement("div");
+		left.innerHTML = '<div data-header-demand="420"></div><span style="flex-shrink: 1">title</span>';
+		document.body.append(left);
+		expect(leftHeaderChromeWidth(left)).toBe(420);
+		left.remove();
 	});
 });

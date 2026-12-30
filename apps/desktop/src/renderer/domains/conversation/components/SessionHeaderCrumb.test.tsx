@@ -137,6 +137,16 @@ describe("the project and worktree crumb before the session title", () => {
 		expect(container.textContent).toBe("");
 	});
 
+	it("inside the chat tab, shows neither project nor branch on a narrow window", async () => {
+		const { described } = mockApi();
+		vi.stubGlobal("innerWidth", 500);
+		const { container } = render(<SessionHeaderCrumb cwd={WORKTREE} inTab />);
+		await vi.waitFor(() => expect(described).toEqual([WORKTREE]));
+		await act(async () => {});
+		expect(container.textContent).toBe("");
+		vi.unstubAllGlobals();
+	});
+
 	it("leaves the project out on a narrow window, and keeps only the branch icon", async () => {
 		mockApi();
 		const width = window.innerWidth;
