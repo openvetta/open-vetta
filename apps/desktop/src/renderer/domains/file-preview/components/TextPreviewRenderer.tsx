@@ -22,11 +22,9 @@ export function isRenderedPreviewExtension(extension: string): boolean {
 /** Same scrollbar as the file tree: shown while the pointer is inside, thicker when it is near. */
 function PreviewScrollArea({ children }: { children: ReactNode }): JSX.Element {
 	return (
-		<div className="presence-scrollbar-host flex min-h-0 flex-1 flex-col">
-			<ScrollArea edges="none" className="text-preview-content min-h-0 flex-1">
-				{children}
-			</ScrollArea>
-		</div>
+		<ScrollArea edges="none" revealOnHover className="text-preview-content min-h-0 flex-1">
+			{children}
+		</ScrollArea>
 	);
 }
 

@@ -63,7 +63,7 @@ describe("TextPreviewRenderer", () => {
 		const { container, unmount } = renderPreview({ content, extension });
 		const scroller = container.querySelector<HTMLElement>(selector);
 		if (!scroller) throw new Error("no scroll container");
-		expect(scroller.matches(".presence-scrollbar-host .presence-scrollbar")).toBe(true);
+		expect(scroller.matches(".presence-scrollbar-reveal, .presence-scrollbar-host .presence-scrollbar")).toBe(true);
 		vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 400));
 		const moveTo = (clientX: number) =>
 			scroller.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX, clientY: 50 }));
