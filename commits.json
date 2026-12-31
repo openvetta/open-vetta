@@ -3,6 +3,121 @@
   "byNo": {
     "1": [
       {
+        "hash": "43470de3e02350b157793b907275f07897f0223d",
+        "date": "2026-12-31",
+        "subject": "chore(release): 合并 dev 发布 v0.6.83"
+      },
+      {
+        "hash": "f858ece24239a025ea127c2b249373f1914dd7e9",
+        "date": "2026-12-31",
+        "subject": "docs(release): 定稿 v0.6.83 的双语发布说明"
+      },
+      {
+        "hash": "aad062989b2220b11b56a36c47f3973ca9102f01",
+        "date": "2026-12-31",
+        "subject": "test(file-preview): 外链测试改为核对实际打开的网址"
+      },
+      {
+        "hash": "a064e684e610a9e7dbfb2e704be4ade8d308d9c2",
+        "date": "2026-12-31",
+        "subject": "fix(plugin-git): 面板较窄时顶栏的分支与同步按钮不再被挤出去"
+      },
+      {
+        "hash": "68e066c5d115b15129085344f6d5b1fc8ee24899",
+        "date": "2026-12-31",
+        "subject": "style(swarm): 蜂群面板的滚动条与文件面板一致"
+      },
+      {
+        "hash": "50159d2434f43a8cd319e8cc0e75964e3422ffe9",
+        "date": "2026-12-31",
+        "subject": "docs(docs-site): 本地模型教程与首页说明对齐实际界面和数据边界"
+      },
+      {
+        "hash": "fa0fe1a8b1ca71bdde0d0270711e82a363e7a222",
+        "date": "2026-12-31",
+        "subject": "fix(docs-site): 装饰图标的 alt 恢复为空"
+      },
+      {
+        "hash": "aeadf3725ffa16a0020ec9fa5109478c7f1902e2",
+        "date": "2026-12-31",
+        "subject": "fix(docs-site): 手机上首页事实表改为横向滚动"
+      },
+      {
+        "hash": "5ee657c61039d61311cc41bbae2992299ca13f5e",
+        "date": "2026-12-31",
+        "subject": "fix(docs-site): llms-full.txt 与各页 Markdown 正文的站内链接改为绝对地址"
+      },
+      {
+        "hash": "50c9b898b7c6c1f0311ee6d533916f9cd0199521",
+        "date": "2026-12-31",
+        "subject": "fix(docs-site): 生成内容日期时把未提交的修改算作当前时间"
+      },
+      {
+        "hash": "bc1ec515786b6b2af76eca593b55addb78ee0c20",
+        "date": "2026-12-31",
+        "subject": "Merge branch 'seo/docs-traffic-growth' into dev"
+      },
+      {
+        "hash": "651a4118757742aafdddcd0055da701d37e0d9a5",
+        "date": "2026-12-31",
+        "subject": "chore(plugin-git): 版本升到 0.12.8"
+      },
+      {
+        "hash": "f345e098cb4304f4cbb7fd0b1c2bd78a3dd929d6",
+        "date": "2026-12-31",
+        "subject": "style(plugin-git): Git 面板的滚动条与文件面板一致"
+      },
+      {
+        "hash": "b7b4638145975a67aec88df0b76e771ad6e8f09a",
+        "date": "2026-12-31",
+        "subject": "feat(plugins): 滚动区 ScrollArea 开放给插件"
+      },
+      {
+        "hash": "68c082aa3debdb3bbbbd220888cd5075c1b39bad",
+        "date": "2026-12-31",
+        "subject": "style(file-preview): 文件预览的滚动条与文件树一致"
+      },
+      {
+        "hash": "ddfefff99595d7e201781fa43a34886ad8db8baf",
+        "date": "2026-12-31",
+        "subject": "feat(file-preview): Markdown 文件预览支持 README 里的 HTML 排版"
+      },
+      {
+        "hash": "2c2283be4d113a17a0e9c7a01e79180edbd3fed4",
+        "date": "2026-12-31",
+        "subject": "fix(ai): 联合类型分支带 nullable 或 $id 时工具参数校验不再报错"
+      },
+      {
+        "hash": "7d96f6f558273e64e59466135c548077e19e571a",
+        "date": "2026-12-31",
+        "subject": "Merge branch 'dev' of https://github.com/openvetta/open-vetta into dev"
+      },
+      {
+        "hash": "45985a72492e1bccd0b3453668cde62436521fb0",
+        "date": "2026-12-31",
+        "subject": "Merge pull request #243 from alialrikabi313/fix/mcp-falsy-args"
+      },
+      {
+        "hash": "3186639b0afca01bdf4f4494b0760713bdaabfdc",
+        "date": "2026-12-31",
+        "subject": "style(sidebar): 侧边栏各列表的行距统一收紧"
+      },
+      {
+        "hash": "8fdbde23db137d51e8979ee47e117f1a36a9f85c",
+        "date": "2026-12-30",
+        "subject": "chore(release): 桌面端版本推进到 0.6.83"
+      },
+      {
+        "hash": "d7026d477e50c38eb245cc9ba5e6cf07963613e6",
+        "date": "2026-12-30",
+        "subject": "docs(release): v0.6.82 标记为已发布"
+      },
+      {
+        "hash": "e24bc0a931653cd30ca852bbb4519156bc3ec962",
+        "date": "2026-12-30",
+        "subject": "chore(release): 定版 theme-ui 0.11.0 与 plugin-sdk 0.3.33"
+      },
+      {
         "hash": "78325f97192397103bb9de944183675b35fa27f5",
         "date": "2026-12-30",
         "subject": "chore(release): 合并 dev 发布 v0.6.82"
@@ -386,121 +501,6 @@
         "hash": "ff0133963aced3099f7dcd3eefd2f5df21b39c1b",
         "date": "2026-12-30",
         "subject": "docs(readme): ModelGo 的展示改为海报"
-      },
-      {
-        "hash": "c3ff8047957e5ff646bda041ff3be645e6cdcfc7",
-        "date": "2026-12-30",
-        "subject": "docs(readme): 引导用 Agent 做插件，并链接社区仓库"
-      },
-      {
-        "hash": "b461bfc5971598e0d15bae23e5e38665286b9878",
-        "date": "2026-12-30",
-        "subject": "chore(release): 合并 dev 发布 v0.6.80"
-      },
-      {
-        "hash": "42893d72946605d98487fa63e1c055bebabcecb0",
-        "date": "2026-12-30",
-        "subject": "docs(release): 定稿 v0.6.80 的双语发布说明"
-      },
-      {
-        "hash": "a3cc64ea0d7e1d1cbfcde99cd36105531cbe1176",
-        "date": "2026-12-30",
-        "subject": "docs(readme): 展示赞助商 ModelGo 和赞助入口"
-      },
-      {
-        "hash": "8cbe3c88f01632590f18390b94ff24d82e7d03ea",
-        "date": "2026-12-30",
-        "subject": "fix(sponsors): 官方构建也能读到线上赞助配置"
-      },
-      {
-        "hash": "daa7e43da0b887e55e492a1f828badccbf617470",
-        "date": "2026-12-30",
-        "subject": "fix(models): 移除已结束合作的赞助服务商后立刻从列表消失"
-      },
-      {
-        "hash": "029f4b1be055aa78c7d7e7dc0f2367bb20ce1bfd",
-        "date": "2026-12-30",
-        "subject": "refactor(sponsors): 赞助供应商的简介独立成块，官网链接移到名称旁"
-      },
-      {
-        "hash": "6ec35eb76faeca64fbc646fe59edff4135425059",
-        "date": "2026-12-30",
-        "subject": "feat(sponsors): 赞助供应商可以显示完整的长简介"
-      },
-      {
-        "hash": "611b676143c4b3c4d6ab1c80ffd3a1cef595cda2",
-        "date": "2026-12-30",
-        "subject": "feat(sponsors): 多家赞助商并列展示，介绍文案按位置配置"
-      },
-      {
-        "hash": "4c3bfadaa8a41f60ca129227359f53f5ddaf7522",
-        "date": "2026-12-30",
-        "subject": "refactor(sponsors): 新会话页的赞助介绍改用全局提示"
-      },
-      {
-        "hash": "75d472b26ead2f3d10e81163ed03e6d3f3fe4568",
-        "date": "2026-12-30",
-        "subject": "refactor(sponsors): 赞助展示改轻，设置页改为「赞助供应商」分组"
-      },
-      {
-        "hash": "50a1160ad9495f0187e648fc523b4ade4b3d92b1",
-        "date": "2026-12-30",
-        "subject": "feat(models): 预设服务商可以由赞助配置追加"
-      },
-      {
-        "hash": "72ba234f27bc190b32faab7fe37d306755b31e56",
-        "date": "2026-12-30",
-        "subject": "feat(sponsors): 赞助内容由社区仓库远程配置"
-      },
-      {
-        "hash": "e4c9e9763bfac3bb9da9ecd26dde6971942c7b96",
-        "date": "2026-12-30",
-        "subject": "chore(release): 桌面端版本推进到 0.6.80"
-      },
-      {
-        "hash": "3427fd2b8bd219a48e5e67f448be9591ab136654",
-        "date": "2026-12-30",
-        "subject": "docs(release): v0.6.79 标记为已发布"
-      },
-      {
-        "hash": "70bddbb7ce54c5f6311f77d153a4360a7313d82d",
-        "date": "2026-12-30",
-        "subject": "chore(release): 定版 ui 0.1.8、theme-ui 0.9.1、plugin-sdk 0.3.31、plugin-vite 0.2.7 与 plugin-cli 0.1.14"
-      },
-      {
-        "hash": "f8d9b26152a2ffe8c6f90e7cd6122a15f275be35",
-        "date": "2026-12-30",
-        "subject": "fix(plugin-cli): 预发布版本号里带字母 v 时也能推 tag 发布"
-      },
-      {
-        "hash": "2430d432e06852128574222b058f84ff958bcfc4",
-        "date": "2026-12-30",
-        "subject": "chore(release): 合并 dev 发布 v0.6.79"
-      },
-      {
-        "hash": "4aa4dbc9664ee9c6fab8aa2c5fbfae8fa3544527",
-        "date": "2026-12-30",
-        "subject": "docs(release): 定稿 v0.6.79 的双语发布说明"
-      },
-      {
-        "hash": "5d7ef56d9293f24c44669e8eedd95f517bd91e6c",
-        "date": "2026-12-30",
-        "subject": "docs(docs-site): 说明从 GitHub 地址安装"
-      },
-      {
-        "hash": "f09b880b3ce0d0e971742906acc70b8ad13ce9ad",
-        "date": "2026-12-30",
-        "subject": "feat(abilities): 粘贴 GitHub 地址就能安装插件和技能"
-      },
-      {
-        "hash": "ab9e2b797f05b311d0f7e66f87c2fe148cacca28",
-        "date": "2026-12-30",
-        "subject": "refactor(skills): 技能压缩包导入抽成独立函数"
-      },
-      {
-        "hash": "e4f17946827667f8d93c4b08c954e652737212f7",
-        "date": "2026-12-30",
-        "subject": "fix(abilities): 社区插件排到最后，加载更多只在末尾追加"
       }
     ],
     "2": [
@@ -1521,6 +1521,11 @@
     ],
     "15": [
       {
+        "hash": "f43ca6cf674b4b1f91d3dc50fdbd1416b877e995",
+        "date": "2026-12-31",
+        "subject": "feat(docs-site): 优化文档站 SEO/GEO、补齐本地模型指南并支持 IndexNow"
+      },
+      {
         "hash": "835559aa619354171f7bc729d0346cf8eebce275",
         "date": "2026-12-28",
         "subject": "fix(docs-site): noindex raw .md endpoints and enrich short titles/descriptions for Bing SEO"
@@ -1558,6 +1563,13 @@
         "hash": "7d3bf4341109537991da724660ab4dd454db0758",
         "date": "2026-12-27",
         "subject": "fix(desktop): 插件命令子进程透传代理环境变量"
+      }
+    ],
+    "18": [
+      {
+        "hash": "e020ab2eea79f2f97555dd843a052532b194732e",
+        "date": "2026-12-30",
+        "subject": "fix(ai): 已符合联合类型某一分支的工具参数不再被强转"
       }
     ]
   }

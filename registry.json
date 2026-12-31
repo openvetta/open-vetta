@@ -119,6 +119,13 @@
       "firstHash": "7d3bf4341109537991da724660ab4dd454db0758",
       "firstSubject": "fix(desktop): 插件命令子进程透传代理环境变量",
       "joined": "2026-12-27"
+    },
+    {
+      "no": 18,
+      "userId": 180556501,
+      "firstHash": "e020ab2eea79f2f97555dd843a052532b194732e",
+      "firstSubject": "fix(ai): 已符合联合类型某一分支的工具参数不再被强转",
+      "joined": "2026-12-30"
     }
   ]
 }

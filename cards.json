@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-30T11:48:11Z",
-  "head": "78325f97192397103bb9de944183675b35fa27f5",
+  "generatedAt": "2026-12-31T02:25:13Z",
+  "head": "43470de3e02350b157793b907275f07897f0223d",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 5742,
+      "commits": 5765,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -178,7 +178,7 @@
       "tier": "contributor",
       "joined": "2026-12-21",
       "since": "v0.6.63",
-      "commits": 5,
+      "commits": 6,
       "firstCommit": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO",
       "firstHash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
       "seal": "fc1b4a06b062b33ace48d354971ffa6dde5425b98ed7fdff350171a993a991c6b3a4f2c1d8198d0a30f920d248d415627ac789c4fe9c8ceef510976d22b78601"
@@ -206,6 +206,18 @@
       "firstCommit": "fix(desktop): 插件命令子进程透传代理环境变量",
       "firstHash": "7d3bf4341109537991da724660ab4dd454db0758",
       "seal": "a948cadc5de16d6cdcff3e59ed278f0650a54ba5ecaaa7922bcf1f2feafad2cda44b310e089bb783dcdc7587a0e32a309dc266dd3eb085c746e4983425d81d01"
+    },
+    {
+      "no": 18,
+      "handle": "alialrikabi313",
+      "userId": 180556501,
+      "tier": "contributor",
+      "joined": "2026-12-30",
+      "since": "v0.6.83",
+      "commits": 1,
+      "firstCommit": "fix(ai): 已符合联合类型某一分支的工具参数不再被强转",
+      "firstHash": "e020ab2eea79f2f97555dd843a052532b194732e",
+      "seal": "9c860950b35d608b744ad3b991e48a9626add2e8b5dcd4d03d17dd3a8eba682f789c4805137ce23418f134f122fd971fa78817259666cf3882f0a7959a8c510b"
     }
   ]
 }
