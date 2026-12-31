@@ -35,6 +35,9 @@ export const ACTIVITY_PANEL_MIN_CHAT_AREA = 352;
  */
 export const ACTIVITY_PANEL_PREVIEW_MIN_WIDTH = 520;
 
+/** 点开文件预览时面板的理想宽度；放不下时让位给侧边栏与聊天区。 */
+export const ACTIVITY_PANEL_PREVIEW_WIDTH = 720;
+
 /** 改版前的单一宽度记录。只在首次读取时迁移一次，之后不再写。 */
 export const ACTIVITY_PANEL_WIDTH_STORAGE_KEY = "vetta-activity-panel-width";
 /** 按标签卡区分的「用户拖出的宽度」。 */
@@ -275,6 +278,20 @@ export const setActivityTabTransientWidthAtom = atom(
 		reapplyWidth(get, set);
 	},
 );
+
+/**
+ * 为内嵌预览撑开指定标签卡：用户拖出的宽度已够显示预览就沿用，否则给一个适中的临时宽度。
+ * 优先不挤掉侧边栏；窗口太窄时至少保证预览能显示（{@link ACTIVITY_PANEL_PREVIEW_MIN_WIDTH}）。
+ */
+export const widenActivityTabForPreviewAtom = atom(null, (get, set, input: { tab: string; sidebarWidth: number }) => {
+	const preferred = get(widthPrefsAtom).get(widthKeyOf(get, input.tab));
+	const wideEnough =
+		preferred !== undefined &&
+		resolveActivityPanelWidth(preferred, window.innerWidth) >= ACTIVITY_PANEL_PREVIEW_MIN_WIDTH;
+	const besideSidebar = activityPanelMaxWidth(window.innerWidth - input.sidebarWidth);
+	const width = Math.max(ACTIVITY_PANEL_PREVIEW_MIN_WIDTH, Math.min(ACTIVITY_PANEL_PREVIEW_WIDTH, besideSidebar));
+	set(setActivityTabTransientWidthAtom, { tab: input.tab, width: wideEnough ? null : width });
+});
 
 /**
  * 登记标签卡的默认宽度（`null` 撤销）。登记过默认宽度的卡算「宽内容」卡，用户在它上面拖出的

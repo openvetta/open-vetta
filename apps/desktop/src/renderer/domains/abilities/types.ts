@@ -8,6 +8,7 @@ import type {
 	GitHubMarketplaceOrigin,
 	GitHubRepositoryOrigin,
 	InstalledPlugin,
+	MarketplaceCategory,
 	MarketplaceSource,
 	MarketplaceTrust,
 	OpenMarketplaceCatalog,
@@ -104,6 +105,8 @@ export interface AbilityBase {
 	category: string;
 	/** 分类译名，展示时取 `categoryI18n[locale] ?? category`；仅市场条目带。 */
 	categoryI18n?: Record<string, string>;
+	/** 条目属于多个分类时的完整列表；读取一律走 `getAbilityCategories`。 */
+	categories?: MarketplaceCategory[];
 	tags: string[];
 	author: string;
 	license: string;
@@ -236,6 +239,11 @@ export interface AbilitiesModel {
 	setFilter: (filter: AbilityFilter) => void;
 	/** 经 scope + 搜索 + 来源过滤、未按类型过滤时各 type 的数量。 */
 	typeCounts: Record<AbilityType, number>;
+	/** 分类标签：「公开」里出现过的分类，多的在前；「个人」没有分类，恒为空。 */
+	categories: MarketplaceCategory[];
+	/** 选中的分类，null 为全部。 */
+	category: string | null;
+	setCategory: (category: string | null) => void;
 	/** 经 scope + 搜索 + 筛选过滤后的结果；垫底的那一组只含已显示的部分。 */
 	items: AbilityItem[];
 	loadMore: () => void;

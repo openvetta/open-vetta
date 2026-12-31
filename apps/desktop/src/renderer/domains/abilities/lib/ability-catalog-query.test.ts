@@ -1,7 +1,12 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import type { AbilityItem, PluginAbility, SkillAbility } from "../types";
-import { countAbilitiesByType, filterAbilityCatalog, queryAbilityCatalog } from "./ability-catalog-query";
+import {
+	countAbilitiesByType,
+	filterAbilityCatalog,
+	listAbilityCategories,
+	queryAbilityCatalog,
+} from "./ability-catalog-query";
 import { buildMcpAbilities } from "./build-ability-items";
 
 function ability(index: number, overrides: Partial<SkillAbility> = {}): SkillAbility {
@@ -350,6 +355,25 @@ describe("queryAbilityCatalog", () => {
 		expect(onlyMarket.items.some((item) => item.isBuiltin)).toBe(false);
 		expect(onlyBuiltin.items.map((item) => item.id)).toEqual(builtin.map((item) => item.id));
 		expect(unfiltered.items).toHaveLength(73);
+	});
+
+	it("finds a plugin under each of its categories and lists every category once", () => {
+		const design = { id: "Design", i18n: { zh: "设计" } };
+		const development = { id: "Development", i18n: { zh: "开发" } };
+		const both = pluginAbility(1, { category: "Design", categories: [design, development] });
+		const single = ability(2, { category: "Development", categoryI18n: { en: "Development" } });
+		const connector = ability(3, { category: "__connectors__" });
+		const all = [both, single, connector, ability(4, { category: "" })];
+		const find = (category: string | null) =>
+			filterAbilityCatalog(all, { scope: "discover", category }).map((item) => item.id);
+
+		expect(find("Design")).toEqual([both.id]);
+		expect(find("Development").sort()).toEqual([both.id, single.id].sort());
+		expect(find(null)).toHaveLength(4);
+		expect(listAbilityCategories(all)).toEqual([
+			{ id: "Development", i18n: { zh: "开发", en: "Development" } },
+			{ id: "Design", i18n: { zh: "设计" } },
+		]);
 	});
 
 	it("counts filtered abilities per type", () => {

@@ -38,6 +38,7 @@ function archive(options?: {
 	detail?: OpenMarketplaceDetail;
 	presentationDetail?: Record<string, unknown>;
 	categoryI18n?: Record<string, string>;
+	categories?: unknown;
 }): Buffer {
 	const marketplaceVersion = options?.marketplaceVersion ?? "2026.07.1";
 	const packageVersion = options?.packageVersion ?? "1.0.0";
@@ -59,6 +60,7 @@ function archive(options?: {
 				license: "MIT",
 				category: "Documents",
 				categoryI18n: options?.categoryI18n,
+				categories: options?.categories,
 				detail: options?.detail,
 				source: { path: "abilities/skills/demo-skill" },
 			},
@@ -442,6 +444,24 @@ describe("OpenMarketplaceService", () => {
 				categoryI18n: { zh: "文档", en: "Documents" },
 			});
 		}
+	});
+
+	it("returns every category, and ignores a list it cannot read instead of rejecting the catalog", async () => {
+		const read = async (categories: unknown) => {
+			const service = new OpenMarketplaceService({
+				appVersion: APP_VERSION,
+				rootDir: await temporaryRoot(),
+				fetchArchive: async () => response(archive({ categories })),
+			});
+			return service.refresh();
+		};
+		const categories = [{ id: "Design", i18n: { zh: "设计", en: "Design" } }, { id: "Documents" }];
+		expect((await read(categories)).abilities[0]?.categories).toEqual(categories);
+
+		const unreadable = await read(["Design"]);
+		expect(unreadable.error).toBeUndefined();
+		expect(unreadable.abilities).toHaveLength(1);
+		expect(unreadable.abilities[0]?.categories).toBeUndefined();
 	});
 
 	it.each(["inline", "referenced"])(

@@ -58,6 +58,16 @@ describe("AbilityShowcaseList", () => {
 		}
 	});
 
+	it("never clamps on a padded bubble, where the cut-off line would show through the bottom padding", () => {
+		for (const template of ["chat-over-canvas", "chat-thread", "workbench"] as const) {
+			const { container, unmount } = render(<AbilityShowcaseList showcases={[showcase(template)]} />);
+			const clamped = [...container.querySelectorAll("[class*='line-clamp-']")];
+			expect(clamped.map((node) => node.textContent), template).toEqual([prompt, reply]);
+			for (const node of clamped) expect(node.className, template).not.toMatch(/(^|\s)p[ybt]?-/);
+			unmount();
+		}
+	});
+
 	it("skips unknown templates so newer marketplace payloads do not crash older clients", () => {
 		const { container } = render(
 			<AbilityShowcaseList

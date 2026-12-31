@@ -1,12 +1,11 @@
-import { SegmentedControl } from "@vetta-org/theme-ui/shared";
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { defaultConversationCwdAtom } from "@shared/store/project-atoms";
 import { CapabilitiesTour } from "@shared/tour";
 import { prefillGitHubBuildChat } from "../lib/github-build-request";
+import { preparePluginChat, prepareSkillChat } from "../lib/plugin-creation-request";
 import { useAtomValue } from "jotai";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
 import {
@@ -22,20 +21,19 @@ import {
 	type AbilitiesModel,
 	type AbilityGroup,
 	type AbilityItem,
-	type AbilityScope,
 } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
+import { AbilitiesHeader } from "./AbilitiesHeader";
 import { AbilityCard } from "./AbilityCard";
 import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMenu";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AbilityUpdatesStage } from "./AbilityUpdatesStage";
 import { AddAbilityMenu } from "./AddAbilityMenu";
+import { CreatePluginStage } from "./CreatePluginStage";
 import { GitHubInstallStage } from "./GitHubInstallStage";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 import { SwarmSkillCard } from "./swarm/SwarmSkillCard";
 import { SwarmSkillStage, type SwarmSkillStageTarget } from "./swarm/SwarmSkillStage";
-
-const easeOut = [0.22, 1, 0.36, 1] as const;
 
 /** 能力页不带项目目录列举技能，通用技能只会来自这一处。 */
 const UNIVERSAL_SKILLS_DIRECTORY = "~/.agents/skills";
@@ -71,16 +69,25 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 		() => new Proxy({} as AbilitiesModel, { get: (_target, key) => modelRef.current[key as keyof AbilitiesModel] }),
 		[],
 	);
+	const scrollRef = useRef<HTMLDivElement>(null);
+	// 标签在顶栏里，滚到哪都能点：换了分类从头看起，不停在新列表的半中间。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 只在切换分类时回到顶部
+	useLayoutEffect(() => {
+		if (scrollRef.current) scrollRef.current.scrollTop = 0;
+	}, [model.category]);
 	const skillFileInputRef = useRef<HTMLInputElement>(null);
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
 	const [gitHubStageOpen, setGitHubStageOpen] = useState(false);
+	const [createPluginStageOpen, setCreatePluginStageOpen] = useState(false);
 	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const [swarmStage, setSwarmStage] = useState<SwarmSkillStageTarget | null>(null);
 	const [swarmExpanded, setSwarmExpanded] = useState(false);
 	// 蜂巢技能组只露两行，其余折叠；列数跟着卡片网格的断点走。
 	const swarmVisibleCount = SWARM_GROUP_ROWS * useAbilityGridColumns();
 	const navigate = useNavigate();
+	const openConversation = (): void =>
+		void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
 	const createSwarmSkill = (): void =>
 		setSwarmStage({
 			kind: "create",
@@ -119,6 +126,11 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 
 	return (
 		<div className="relative flex h-full w-full flex-1 flex-col overflow-hidden">
+			<AbilitiesHeader
+				model={model}
+				onCreatePlugin={() => setCreatePluginStageOpen(true)}
+				onOpenSources={() => setSourcesDialogOpen(true)}
+			/>
 			<input
 				ref={skillFileInputRef}
 				type="file"
@@ -142,74 +154,14 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 				}}
 			/>
 
-			<div className="flex-1 overflow-y-auto pb-8 [scrollbar-gutter:stable]">
-				<div className="sticky top-0 z-20 isolate px-8 pb-4">
-					<div
-						aria-hidden
-						className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/95 to-transparent"
-					/>
-					<motion.div
-						className="mx-auto flex w-full max-w-4xl items-end justify-between gap-4"
-						initial={{ opacity: 0, y: -8 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.5, ease: easeOut }}
-					>
-						<div className="min-w-0">
-							<h1 className="bg-gradient-to-br from-foreground via-foreground to-foreground/70 bg-clip-text text-[26px] font-bold leading-tight tracking-tight text-transparent">
-								{t("page.title")}
-							</h1>
-						</div>
-						<div className="flex min-h-8 shrink-0 items-center gap-2">
-							{model.batchUpdate.availableCount > 0 || model.batchUpdate.phase === "running" ? (
-								<Button variant="secondary" size="sm" onClick={model.batchUpdate.show}>
-									{model.batchUpdate.phase === "running" ? (
-										<>
-											<span aria-hidden className="vetta-live-spin h-3.5 w-3.5" />
-											{t("updateAll.progress", {
-												done: model.batchUpdate.finishedCount,
-												total: model.batchUpdate.rows.length,
-											})}
-										</>
-									) : (
-										<>
-											{t("updateAll.trigger")}
-											<span className="tabular-nums text-amber-600 dark:text-amber-400">
-												{model.batchUpdate.availableCount}
-											</span>
-										</>
-									)}
-								</Button>
-							) : null}
-							<Button variant="ghost" size="sm" onClick={() => setSourcesDialogOpen(true)}>
-								<span className="icon-[mdi--github] h-3.5 w-3.5" />
-								{t("sources.trigger")}
-							</Button>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								disabled={model.refreshing}
-								onClick={model.refresh}
-								aria-label={t("actions.refresh")}
-								title={t("actions.refresh")}
-							>
-								<span
-									className={`icon-[solar--refresh-linear] h-3.5 w-3.5 ${model.refreshing ? "animate-spin" : ""}`}
-								/>
-							</Button>
-							<div data-tour="capabilities-scope">
-								<SegmentedControl
-									items={[
-										{ key: "discover" as AbilityScope, label: t("scope.discover") },
-										{ key: "mine" as AbilityScope, label: t("scope.mine") },
-									]}
-									value={model.scope}
-									onChange={model.setScope}
-								/>
-							</div>
-						</div>
-					</motion.div>
-				</div>
-				<div className="px-8 pt-5">
+			<div ref={scrollRef} className="flex-1 overflow-y-auto pb-8 [scrollbar-gutter:stable]">
+				<h1 className="sr-only">{t("page.title")}</h1>
+				{/* 窗口顶栏浮在列表上面：这一条给它让出高度，滚上来的内容在标签那一行下面渐隐。 */}
+				<div
+					aria-hidden
+					className="pointer-events-none sticky top-0 z-20 h-[72px] bg-gradient-to-b from-background from-60% to-transparent"
+				/>
+				<div className="px-8">
 					<div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
 						{isPublic && <AbilitiesBanner icons={model.bannerIcons} />}
 
@@ -251,6 +203,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 									onCreateSwarmSkill={() => {
 										// 蜂巢技能只列在「公开」的蜂巢技能栏里。
 										model.setScope("discover");
+										model.setCategory(null);
 										createSwarmSkill();
 									}}
 								/>
@@ -369,6 +322,28 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 
 			{model.batchUpdate.open ? <AbilityUpdatesStage model={model.batchUpdate} /> : null}
 			<AbilityMcpDialogs mcp={model.mcp} />
+			{createPluginStageOpen ? (
+				<CreatePluginStage
+					onClose={() => setCreatePluginStageOpen(false)}
+					onStart={(request) => {
+						const start = (projects: Parameters<typeof preparePluginChat>[2]): void => {
+							setCreatePluginStageOpen(false);
+							preparePluginChat(conversationCwd, request, projects);
+							openConversation();
+						};
+						window.vetta.config.get().then(
+							(config) => start([...config.projects, ...config.archivedProjects]),
+							// 读不到项目列表只影响避开重名，不拦着用户开始。
+							() => start([]),
+						);
+					}}
+					onCreateSkill={(idea) => {
+						setCreatePluginStageOpen(false);
+						prepareSkillChat(conversationCwd, idea);
+						openConversation();
+					}}
+				/>
+			) : null}
 			{gitHubStageOpen ? (
 				<GitHubInstallStage
 					onClose={() => setGitHubStageOpen(false)}
@@ -382,7 +357,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 					onBuild={(request) => {
 						setGitHubStageOpen(false);
 						prefillGitHubBuildChat(conversationCwd, request);
-						void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
+						openConversation();
 					}}
 				/>
 			) : null}

@@ -225,6 +225,12 @@ export interface OpenMarketplaceAbilityConfig {
 	members?: OpenMarketplaceBundleMember[];
 }
 
+/** `id` is the identity; `i18n` holds display labels only. */
+export interface MarketplaceCategory {
+	id: string;
+	i18n?: Record<string, string>;
+}
+
 export interface OpenMarketplaceAbility {
 	/** Derived from top-level marketplace registration; absent on older snapshots means listed. */
 	listed?: boolean;
@@ -240,6 +246,8 @@ export interface OpenMarketplaceAbility {
 	category: string;
 	/** Display labels only; category remains the stable grouping identity. */
 	categoryI18n?: Record<string, string>;
+	/** Every category of the entry, `category` first; only catalogs that allow several provide it. */
+	categories?: MarketplaceCategory[];
 	tags: string[];
 	config: OpenMarketplaceAbilityConfig;
 	detail: OpenMarketplaceDetail;

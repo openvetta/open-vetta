@@ -467,6 +467,8 @@ export const PluginManifestSchema = Type.Object(
 		commands: Type.Optional(PluginCommandNamesSchema),
 		description: Type.Optional(Type.String()),
 		author: Type.Optional(Type.String()),
+		/** Names come from the community index (`plugins/categories.json` there), which ignores the ones it does not have. */
+		categories: Type.Optional(Type.Array(NonWhitespaceStringSchema)),
 		icon: Type.Optional(NonWhitespaceStringSchema),
 		guidingWords: Type.Optional(Type.Array(NonWhitespaceStringSchema)),
 		defaultLocale: Type.Optional(

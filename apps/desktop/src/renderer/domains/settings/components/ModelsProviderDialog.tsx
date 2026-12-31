@@ -10,7 +10,7 @@ import { ModelsProviderForm } from "./ModelsProviderForm";
 import type { ModelsSettingsModel } from "./useModelsSettingsModel";
 
 /**
- * 「添加 / 编辑服务商」对话框：两种模式共用同一枚表单。
+ * 「添加 / 复制 / 编辑服务商」对话框：几种模式共用同一枚表单。
  * 编辑模式下未重填的 API Key 沿用服务商已存的密钥（占位符提示已加密保存）。
  */
 export function ModelsProviderDialog({ model }: { model: ModelsSettingsModel }): JSX.Element {
@@ -19,6 +19,10 @@ export function ModelsProviderDialog({ model }: { model: ModelsSettingsModel }):
 	const editingName = model.editingProvider;
 	const open = model.addingProvider || editingName !== null;
 	const editingProvider = editingName ? model.config?.providers[editingName] : undefined;
+
+	const duplicatingName = model.duplicatingProvider;
+	const duplicatingSource = duplicatingName ? model.config?.providers[duplicatingName] : undefined;
+	const title = duplicatingName ? "duplicateProvider" : model.addingProvider ? "addProvider" : "editProvider";
 
 	const close = (): void => {
 		if (model.addingProvider) model.onCancelAddProvider();
@@ -41,10 +45,12 @@ export function ModelsProviderDialog({ model }: { model: ModelsSettingsModel }):
 				<DialogHeader className="gap-1 pr-6 text-left">
 					<DialogTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
 						<span className="icon-[mdi--server-plus-outline] h-4.5 w-4.5 text-primary shrink-0" aria-hidden="true" />
-						<span>{model.addingProvider ? t("addProvider") : t("editProvider")}</span>
+						<span>{t(title)}</span>
 					</DialogTitle>
 					<DialogDescription className="text-xs text-muted-foreground leading-normal">
-						{t("addProviderHint")}
+						{duplicatingName
+							? t("duplicateProviderHint", { name: duplicatingName, n: duplicatingSource?.models?.length ?? 0 })
+							: t("addProviderHint")}
 					</DialogDescription>
 				</DialogHeader>
 				<ModelsProviderForm
@@ -55,6 +61,7 @@ export function ModelsProviderDialog({ model }: { model: ModelsSettingsModel }):
 					saving={model.saving}
 					saveLabel={model.addingProvider ? t("add") : t("save")}
 					replacingApiKey={Boolean(editingProvider?.apiKey)}
+					inheritingApiKey={Boolean(duplicatingSource?.apiKey)}
 					onCopyApiKey={
 						editingName && editingProvider?.apiKey ? () => void model.onCopyProviderApiKey(editingName) : undefined
 					}

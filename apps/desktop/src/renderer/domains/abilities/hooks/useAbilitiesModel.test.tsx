@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { resolveAbilityDetailContent } from "../lib/ability-presentation";
 import { AbilitiesPageView } from "../components/AbilitiesPageView";
+import { PageHeaderSlots } from "../components/page-header-slots.test-support";
 import { BundleMembersSection } from "../components/detail/BundleMembersSection";
 import { BundleInstallDialog } from "../components/detail/BundleInstallDialog";
 import { useAbilitiesModel } from "./useAbilitiesModel";
@@ -340,7 +341,15 @@ it("groups the catalog under category headings and drops them once a search leav
 	initI18n();
 	await i18n.changeLanguage("en");
 	const user = userEvent.setup();
-	const Page = (): JSX.Element => <AbilitiesPageView model={useAbilitiesModel()} />;
+	const Page = (): JSX.Element => {
+		const model = useAbilitiesModel();
+		return (
+			<>
+				<PageHeaderSlots />
+				<AbilitiesPageView model={model} />
+			</>
+		);
+	};
 	const view = render(<Page />);
 	const headings = () => screen.queryAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 	await waitFor(() => expect(headings()).toEqual(expect.arrayContaining(["Documents", "Other"])));
@@ -350,11 +359,28 @@ it("groups the catalog under category headings and drops them once a search leav
 	expect(section?.textContent).toContain("Skill A");
 	expect(section?.textContent).not.toContain("Skill C");
 
+	// 分类标签：只有一项的分类也能单独看；搜索不会让标签消失，切到「个人」再回来仍是原来那个。
+	const cards = () => screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+	const tabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
+	await waitFor(() => expect(tabs()).toEqual(["All", "Documents", "Browser"]));
+	expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
+	await user.click(screen.getByRole("tab", { name: "Browser" }));
+	expect(cards()).toEqual(["Skill C"]);
+	await user.click(screen.getByRole("button", { name: "Personal" }));
+	expect(tabs()).toEqual([]);
+	await user.click(screen.getByRole("button", { name: "Public" }));
+	expect(screen.getByRole("tab", { name: "Browser" }).getAttribute("aria-selected")).toBe("true");
+	screen.getByRole("tab", { name: "Browser" }).focus();
+	await user.keyboard("{ArrowRight}");
+	expect(document.activeElement).toBe(screen.getByRole("tab", { name: "All" }));
+	expect(cards()).toHaveLength(3);
+
 	await user.type(screen.getByPlaceholderText("Search abilities"), "Skill A");
 	await waitFor(() => expect(screen.queryByRole("heading", { level: 3, name: "Skill B" })).toBeNull());
 	expect(screen.getByRole("heading", { level: 3, name: "Skill A" })).toBeTruthy();
 	expect(headings()).not.toContain("Documents");
 	expect(headings()).not.toContain("Other");
+	expect(tabs()).toEqual(["All", "Documents", "Browser"]);
 	view.unmount();
 });
 
@@ -380,7 +406,12 @@ it("separates own skills, own MCP servers and universal skills in the personal t
 	initI18n();
 	await i18n.changeLanguage("en");
 	const user = userEvent.setup();
-	const Page = (): JSX.Element => <AbilitiesPageView model={useAbilitiesModel()} />;
+	const Page = (): JSX.Element => (
+		<>
+			<PageHeaderSlots />
+			<AbilitiesPageView model={useAbilitiesModel()} />
+		</>
+	);
 	const view = render(<Page />);
 	await user.click(screen.getByText("Personal"));
 

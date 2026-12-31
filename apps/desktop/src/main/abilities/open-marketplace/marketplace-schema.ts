@@ -167,6 +167,11 @@ const abilityBaseSchema = z
 		icon: z.string().default(""),
 		category: z.string().default(""),
 		categoryI18n: z.record(z.string(), z.string()).optional(),
+		// Display only: a shape we do not know must not reject the whole catalog.
+		categories: z
+			.array(z.object({ id: z.string().min(1), i18n: z.record(z.string(), z.string()).optional() }))
+			.optional()
+			.catch(undefined),
 		tags: z.array(z.string()).default([]),
 		detail: marketplaceDetailSchema.default({}),
 		trust: z.enum(["official", "verified"]).optional().catch(undefined),

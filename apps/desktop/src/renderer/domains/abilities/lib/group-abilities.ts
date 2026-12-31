@@ -6,6 +6,7 @@
  * 分批加载，必须垫底，新加载的才会接在列表末尾。只有一项的分类并入「其他」，
  * 否则列表会被一串只带一张卡片的标题切碎。
  */
+import type { MarketplaceCategory } from "@preload/api";
 import {
 	ABILITY_CATEGORY_CONNECTORS,
 	ABILITY_CATEGORY_OTHER,
@@ -29,8 +30,17 @@ function swarmSkillGroup(items: AbilityItem[]): AbilityGroup[] {
 	return swarm.length > 0 ? [{ category: ABILITY_GROUP_SWARM_SKILLS, items: swarm }] : [];
 }
 
-/** `hiddenCount` 是社区里还没显示的数量，见 `queryAbilityCatalog`。 */
-export function groupAbilities(allItems: AbilityItem[], hiddenCount = 0): AbilityGroup[] {
+/**
+ * 选中某个分类时传入 `category`：市场条目都归到这一组，不再按各自的首个分类拆开，
+ * 也不会因为只有一项就并入「其他」。
+ *
+ * `hiddenCount` 是社区里还没显示的数量，见 `queryAbilityCatalog`。
+ */
+export function groupAbilities(
+	allItems: AbilityItem[],
+	hiddenCount = 0,
+	category?: MarketplaceCategory,
+): AbilityGroup[] {
 	const items = allItems.filter((item) => !isSwarmSkill(item));
 	const categorySizes = new Map<string, number>();
 	// 不同来源可能只提供部分语言：逐语言补齐，冲突时保留先到的非空译名。
@@ -44,9 +54,12 @@ export function groupAbilities(allItems: AbilityItem[], hiddenCount = 0): Abilit
 		}
 	}
 
+	if (category?.i18n) i18nByCategory.set(category.id, category.i18n);
+
 	const groupKey = (item: AbilityItem): string => {
 		if (item.isBuiltin) return ABILITY_CATEGORY_VETTA_BUILTIN;
 		if (isCommunityAbility(item)) return ABILITY_GROUP_COMMUNITY;
+		if (category) return category.id;
 		if (item.category === ABILITY_CATEGORY_CONNECTORS) return ABILITY_CATEGORY_CONNECTORS;
 		return (categorySizes.get(item.category) ?? 0) >= MIN_CATEGORY_SIZE ? item.category : ABILITY_CATEGORY_OTHER;
 	};
@@ -58,11 +71,11 @@ export function groupAbilities(allItems: AbilityItem[], hiddenCount = 0): Abilit
 		else buckets.set(key, [item]);
 	}
 
-	const categories = Array.from(buckets, ([category, list]) => ({
-		category,
-		categoryI18n: i18nByCategory.get(category),
+	const categories = Array.from(buckets, ([key, list]) => ({
+		category: key,
+		categoryI18n: i18nByCategory.get(key),
 		items: list,
-		...(category === ABILITY_GROUP_COMMUNITY ? { hiddenCount } : {}),
+		...(key === ABILITY_GROUP_COMMUNITY ? { hiddenCount } : {}),
 	})).sort(
 		// 数量相同时按规范名排序：分组顺序不随界面语言跳动。
 		(a, b) =>

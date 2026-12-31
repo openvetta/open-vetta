@@ -6,6 +6,7 @@ import { useAbilityText } from "../../hooks/useAbilityText";
 import { resolveAbilitySourcePresentation } from "../../lib/ability-source-presentation";
 import type { AbilitiesModel, AbilityItem } from "../../types";
 import { AbilityIcon } from "../AbilityIcon";
+import { AbilityMetaLink, AbilityMetaRow } from "./AbilityMetaRow";
 import { DETAIL_ICON_TILE } from "./ability-detail-surface";
 
 function sourceName(item: AbilityItem, t: TFunction<"abilities">): string {
@@ -19,23 +20,10 @@ export function AbilitySourceMetaRow({ item }: { item: AbilityItem }): JSX.Eleme
 	const source = resolveAbilitySourcePresentation(item.catalogSource);
 
 	return (
-		<div className="flex items-start gap-3">
-			<dt className="w-20 shrink-0 text-muted-foreground">{t("detail.source.title")}</dt>
-			<dd className="min-w-0 flex-1 text-muted-foreground">
-				<span className="block text-foreground/80">{"name" in source ? source.name : t(source.nameKey)}</span>
-				{source.repository ? (
-					<a
-						href={source.repository}
-						target="_blank"
-						rel="noreferrer"
-						className="mt-1 inline-flex max-w-full items-center gap-1 break-all text-primary underline-offset-2 hover:underline"
-					>
-						{source.repository}
-						<span className="icon-[solar--arrow-right-up-linear] h-3 w-3 shrink-0" />
-					</a>
-				) : null}
-			</dd>
-		</div>
+		<AbilityMetaRow label={t("detail.source.title")}>
+			<span className="block">{"name" in source ? source.name : t(source.nameKey)}</span>
+			{source.repository ? <AbilityMetaLink href={source.repository} /> : null}
+		</AbilityMetaRow>
 	);
 }
 

@@ -28,8 +28,9 @@ export function AddAbilityMenu({
 
 	return (
 		<DropdownMenu>
+			{/* 菜单关闭后焦点回到按钮会画出边框；改用文字变亮表示焦点。 */}
 			<DropdownMenuTrigger asChild>
-				<Button type="button" variant="outline">
+				<Button type="button" variant="ghost" className="focus-visible:border-transparent focus-visible:text-foreground">
 					<span className="icon-[solar--add-circle-linear] h-3.5 w-3.5" />
 					<span>{t("add.trigger")}</span>
 					<span className="icon-[solar--alt-arrow-down-linear] h-3 w-3 text-muted-foreground/60" />

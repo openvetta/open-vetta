@@ -52,6 +52,16 @@ seoDescription: 把 Vetta 插件发布到社区：给公开仓库加上 vetta-pl
   </Step>
 </Steps>
 
+## 选择分类
+
+在 `plugin.json` 里写上分类，用户就能在 **能力** 页的筛选里按分类找到你的插件：
+
+```json
+{ "categories": ["Design"] }
+```
+
+最多 2 个，只能用[分类名单](https://github.com/openvetta/vetta-community/blob/main/plugins/categories.json)里的名称，其他的会被忽略，不影响收录。改分类也要升版本号重新发布。
+
 ## 发布更新
 
 升高 `version`，提交，再推新的 tag。用户会看到更新，由他们决定何时安装。已发布的版本不能替换，内容变了就要升版本号。

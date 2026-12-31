@@ -2,6 +2,7 @@
  * 能力页统一模型：数据源（useAbilityData）+ 操作层（useAbilityActions）+ 搜索过滤。
  * 五种 type 共用同一份条目集合，列表页与详情页都从这里取。
  */
+import type { MarketplaceCategory } from "@preload/api";
 import { abilityUpdateCountAtom } from "@shared/store/ability-updates-atoms";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +13,7 @@ import {
 	countAbilitiesByType,
 	filterAbilityCatalog,
 	isAbilityListedInDiscover,
+	listAbilityCategories,
 	queryAbilityCatalog,
 } from "../lib/ability-catalog-query";
 import { localizeMarketAbility } from "../lib/ability-presentation";
@@ -47,6 +49,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 	const [scope, setScope] = useState<AbilityScope>(options.initialScope ?? "discover");
 	const [searchQuery, setSearchQuery] = useState(options.initialSearchQuery ?? "");
 	const [filter, setFilter] = useState<AbilityFilter>(EMPTY_ABILITY_FILTER);
+	const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 	const [limit, setLimit] = useState(INITIAL_LIMIT);
 
 	const data = useAbilityData();
@@ -151,13 +154,33 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		setLimit(INITIAL_LIMIT);
 	}, []);
 
+	const changeCategory = useCallback((next: string | null) => {
+		setSelectedCategory(next);
+		setLimit(INITIAL_LIMIT);
+	}, []);
+
+	const isPersonal = scope === "mine" || scope === "personal";
+	// 不看搜索词与筛选：标签栏不能因为它们增减或换位。
+	const categories = useMemo<MarketplaceCategory[]>(
+		() => (isPersonal ? [] : listAbilityCategories(filterAbilityCatalog(allItems, { scope }))),
+		[allItems, isPersonal, scope],
+	);
+	// 分类随来源停用而消失、或切到「个人」时按全部处理；切回来仍是原来那个标签。
+	const activeCategory = categories.find(({ id }) => id === selectedCategory);
+	const category = activeCategory?.id ?? null;
+
 	// 类型计数不受类型筛选本身影响，否则勾掉一个类型后它的数量就归零、无从判断要不要再勾回来。
 	const typeCounts = useMemo(
 		() =>
 			countAbilitiesByType(
-				filterAbilityCatalog(allItems, { scope, keyword: searchQuery, provenance: filter.provenance }),
+				filterAbilityCatalog(allItems, {
+					scope,
+					keyword: searchQuery,
+					category,
+					provenance: filter.provenance,
+				}),
 			),
-		[allItems, scope, searchQuery, filter.provenance],
+		[allItems, scope, searchQuery, category, filter.provenance],
 	);
 
 	const catalogPage = useMemo(
@@ -166,19 +189,18 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 				scope,
 				keyword: searchQuery,
 				types: filter.types,
+				category,
 				provenance: filter.provenance,
 				limit,
 			}),
-		[allItems, scope, searchQuery, filter, limit],
+		[allItems, scope, searchQuery, filter, category, limit],
 	);
 	const { items, hiddenCount } = catalogPage;
 
 	const groups = useMemo<AbilityGroup[]>(
 		() =>
-			scope === "mine" || scope === "personal"
-				? groupPersonalAbilities(items, hiddenCount)
-				: groupAbilities(items, hiddenCount),
-		[items, hiddenCount, scope],
+			isPersonal ? groupPersonalAbilities(items, hiddenCount) : groupAbilities(items, hiddenCount, activeCategory),
+		[items, hiddenCount, isPersonal, activeCategory],
 	);
 
 	const bannerIcons = useMemo<AbilityBannerIcon[]>(
@@ -228,6 +250,9 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		filter,
 		setFilter: changeFilter,
 		typeCounts,
+		categories,
+		category,
+		setCategory: changeCategory,
 		items,
 		loadMore: () => setLimit((current) => current + LIMIT_STEP),
 		groups,

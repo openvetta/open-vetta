@@ -70,6 +70,8 @@ export interface ModelsSettingsModel {
 	providerErrors: Record<string, string>;
 	expandedProvider: string | null;
 	addingProvider: boolean;
+	/** 「添加服务商」表单由哪个服务商复制而来；null 表示从空白新建。 */
+	duplicatingProvider: string | null;
 	providerForm: ProviderFormState;
 	editingProvider: string | null;
 	addingModelFor: string | null;
@@ -86,6 +88,7 @@ export interface ModelsSettingsModel {
 	onStartAddProvider: () => void;
 	onCancelAddProvider: () => void;
 	onAddProvider: () => Promise<void>;
+	onStartDuplicateProvider: (name: string) => void;
 	onStartEditProvider: (name: string) => void;
 	onCancelEditProvider: () => void;
 	onUpdateProvider: (oldName: string) => Promise<void>;
@@ -173,12 +176,22 @@ export const emptyModel: ModelFormState = {
 	maxTokens: "",
 };
 
+/** 给副本取一个没被占用的名称：先试「原名-副本」，已占用再依次加数字。 */
+export function suggestDuplicateName(name: string, suffix: string, taken: readonly string[]): string {
+	// 插件按「插件 ID.」前缀认领自己的服务商并整批替换，副本去掉点号才不会被一起清掉。
+	const base = `${name.replaceAll(".", "-")}-${suffix}`;
+	let candidate = base;
+	for (let index = 2; taken.includes(candidate); index++) candidate = `${base}-${index}`;
+	return candidate;
+}
+
 export function useModelsSettingsModel(): ModelsSettingsModel {
 	const { t } = useTranslation("settings");
 	// 与所有模型选择器共用同一份本地配置：这里保存后，已挂载的 popover 立刻同步。
 	const config = useAtomValue(localModelsConfigAtom);
 	const [expandedProvider, setExpandedProvider] = useState<string | null>(null);
 	const [addingProvider, setAddingProvider] = useState(false);
+	const [duplicatingProvider, setDuplicatingProvider] = useState<string | null>(null);
 	const [providerForm, setProviderForm] = useState<ProviderFormState>({ ...emptyProvider });
 	const [editingProvider, setEditingProvider] = useState<string | null>(null);
 	const [addingModelFor, setAddingModelFor] = useState<string | null>(null);
@@ -242,21 +255,47 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			return;
 		}
 		const name = providerForm.name.trim();
-		await saveConfig({
-			...config,
-			providers: {
-				...config.providers,
-				[name]: {
-					...providerFormToData(),
-					models: [],
+		// 名称就是配置的键：重名（含预设、插件写入的）会整条覆盖原服务商，必须拦下。
+		if (Object.hasOwn(config.providers, name)) {
+			showToast({ variant: "error", message: t("providerNameExists", { name }) });
+			return;
+		}
+		const source = duplicatingProvider ? config.providers[duplicatingProvider] : undefined;
+		const providerData = providerFormToData();
+		const copiesApiKey = Boolean(duplicatingProvider && source?.apiKey && !providerData.apiKey);
+		try {
+			await saveConfig({
+				...config,
+				providers: {
+					...config.providers,
+					[name]: {
+						...(source ? duplicableSettings(source) : {}),
+						...providerData,
+						...(copiesApiKey && duplicatingProvider ? { copyApiKeyFrom: duplicatingProvider } : {}),
+						models: source?.models ?? [],
+					},
 				},
-			},
-		});
+			});
+		} catch (error) {
+			if (!copiesApiKey) throw error;
+			showToast({ variant: "error", message: t("duplicateProviderFailed") });
+			return;
+		}
 		setAddingProvider(false);
+		setDuplicatingProvider(null);
 		setProviderForm({ ...emptyProvider });
 		setExpandedProvider(name);
 		recordSettingsUsage({ tab: "models", action: "added", target: "provider", value: providerForm.api });
-	}, [config, providerForm.api, providerForm.apiKey, providerForm.name, providerFormToData, saveConfig, t]);
+	}, [
+		config,
+		duplicatingProvider,
+		providerForm.api,
+		providerForm.apiKey,
+		providerForm.name,
+		providerFormToData,
+		saveConfig,
+		t,
+	]);
 
 	const handleUpdateProvider = useCallback(
 		async (oldName: string) => {
@@ -271,6 +310,10 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 
 			const nextName = providerForm.name.trim();
 			if (oldName !== nextName) {
+				if (Object.hasOwn(newProviders, nextName)) {
+					showToast({ variant: "error", message: t("providerNameExists", { name: nextName }) });
+					return;
+				}
 				delete newProviders[oldName];
 			}
 
@@ -342,21 +385,30 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		},
 		[config, saveConfig],
 	);
+	const startDuplicateProvider = useCallback(
+		(name: string) => {
+			const provider = config?.providers[name];
+			if (!config || !provider) return;
+			setProviderForm({
+				...providerToForm(provider),
+				name: suggestDuplicateName(name, t("duplicateNameSuffix"), Object.keys(config.providers)),
+			});
+			setDuplicatingProvider(name);
+			setAddingProvider(true);
+			setEditingProvider(null);
+		},
+		[config, t],
+	);
+
 	const startEditProvider = useCallback(
 		(name: string) => {
 			if (!config) return;
 			const provider = config.providers[name];
 			if (!provider) return;
-			setProviderForm({
-				name,
-				baseUrl: provider.baseUrl || "",
-				apiKey: "",
-				api: provider.api || "openai-completions",
-				headers: headersToString(provider.headers),
-				authHeader: provider.authHeader ?? false,
-			});
+			setProviderForm({ ...providerToForm(provider), name });
 			setEditingProvider(name);
 			setAddingProvider(false);
+			setDuplicatingProvider(null);
 		},
 		[config],
 	);
@@ -597,6 +649,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		providerErrors,
 		expandedProvider,
 		addingProvider,
+		duplicatingProvider,
 		providerForm,
 		editingProvider,
 		addingModelFor,
@@ -610,14 +663,17 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		saveConfig,
 		onStartAddProvider: () => {
 			setAddingProvider(true);
+			setDuplicatingProvider(null);
 			setEditingProvider(null);
 			setProviderForm({ ...emptyProvider });
 		},
 		onCancelAddProvider: () => {
 			setAddingProvider(false);
+			setDuplicatingProvider(null);
 			setProviderForm({ ...emptyProvider });
 		},
 		onAddProvider: handleAddProvider,
+		onStartDuplicateProvider: startDuplicateProvider,
 		onStartEditProvider: startEditProvider,
 		onCancelEditProvider: () => {
 			setEditingProvider(null);
@@ -679,6 +735,27 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		onTestFetchedModel: (modelId: string) => void handleTestFetchedModel(modelId),
 		onCancelFetchedModels: () => setFetchedModels(null),
 		onApplyFetchedModels: handleApplyFetchedModels,
+	};
+}
+
+/** 已存密钥不回传给界面，表单里一律留空。 */
+function providerToForm(provider: ProviderEntry): Omit<ProviderFormState, "name"> {
+	return {
+		baseUrl: provider.baseUrl || "",
+		apiKey: "",
+		api: provider.api || "openai-completions",
+		headers: headersToString(provider.headers),
+		authHeader: provider.authHeader ?? false,
+	};
+}
+
+/** 表单里没有、但副本应当沿用的设置；密钥引用、来源标记等身份信息不带过去。 */
+function duplicableSettings(provider: ProviderEntry): Partial<ProviderEntry> {
+	return {
+		...(provider.icon === undefined ? {} : { icon: provider.icon }),
+		...(provider.useProxy === undefined ? {} : { useProxy: provider.useProxy }),
+		...(provider.contextManagement === undefined ? {} : { contextManagement: provider.contextManagement }),
+		...(provider.modelOverrides === undefined ? {} : { modelOverrides: provider.modelOverrides }),
 	};
 }
 

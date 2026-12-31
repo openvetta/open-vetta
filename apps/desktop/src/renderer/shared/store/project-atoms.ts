@@ -47,6 +47,13 @@ export function projectDisplayName(project: Pick<Project, "cwd" | "name" | "isDe
 	if (project.isDefault) return defaultConversationDisplayName();
 	return project.name ?? pathBasename(project.cwd);
 }
+
+/**
+ * 跳到新会话页之前写入：进页后选中一个以 `name` 命名的待创建项目，读取后即清空。
+ * `cwd` 是目标新会话页的入口目录，对不上的页面不认领。
+ */
+export const newSessionProjectRequestAtom = atom<{ readonly cwd: string; readonly name: string } | null>(null);
+
 export const DEFAULT_CONVERSATION_CWD_STORAGE_KEY = "vetta-default-conversation-cwd";
 
 function readCachedDefaultConversationCwd(): string {

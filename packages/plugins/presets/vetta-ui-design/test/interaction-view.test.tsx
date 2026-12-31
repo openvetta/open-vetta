@@ -122,8 +122,12 @@ describe("InteractionView", () => {
 	it("顶部条：左边是导航，设备类别在右边，开关在最右端，且顶部条没有自己的底色", async () => {
 		const { session } = fakeSession({ frames: [frame("index", 1440, 900)] });
 		await render(session);
-		const header = host.querySelector("[aria-hidden] > .z-10") as HTMLElement;
+		const header = host.querySelector("[aria-hidden] > .z-10:not([aria-hidden])") as HTMLElement;
 		expect(header.className).not.toMatch(/\bbg-/);
+		// 渐隐是顶部条下面独立的一层，与画布同款，且不拦指针。
+		const fade = header.previousElementSibling as HTMLElement;
+		expect(fade.className).toContain("bg-gradient-to-b from-background to-transparent");
+		expect(fade.className).toContain("pointer-events-none");
 		const order = [...header.querySelectorAll<HTMLElement>("button, select")].map(
 			(element) => element.getAttribute("aria-label") ?? element.textContent ?? "",
 		);
@@ -146,7 +150,7 @@ describe("InteractionView", () => {
 
 	it("头部不换行：不带 flex-wrap，宽度不够靠逐级收起而不是掉到第二行", async () => {
 		await render(fakeSession({ frames: [frame("index", 1440, 900)] }).session);
-		const header = host.querySelector("[aria-hidden] > .z-10") as HTMLElement;
+		const header = host.querySelector("[aria-hidden] > .z-10:not([aria-hidden])") as HTMLElement;
 		expect(header.className).not.toContain("flex-wrap");
 	});
 

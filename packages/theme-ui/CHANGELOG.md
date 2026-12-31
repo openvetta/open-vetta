@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 新增 `HeaderTabsView`（`./app-shell`）：放在页头左侧的切换标签，外观同活动面板独立模式。放不下时先通知右侧收起文字，再不够就横向滚动。新增入口 `./app-shell/header-crowding`，放进页头右侧的内容可用 `useHeaderCrowded` 判断该不该收起文字。
 - `ProjectDetailPageView` 新增可选的 `remote`：远程项目在标题下显示主机名、连接目标与连接状态，路径改为纯文本。不传时不变。
 - 文件编辑器与只读源码视图改用与文件树相同的滚动条：指针移进来才显示，靠近时变粗。`ScrollArea`、`ScrollFade` 的 `edges` 新增 `"none"`，不加渐隐遮罩；`ScrollArea` 新增 `revealOnHover`，指针移进来才显示滚动条。
 - 蜂群面板的概览与留言板改用 `ScrollArea`：指针移进来才显示滚动条，靠近时变粗。

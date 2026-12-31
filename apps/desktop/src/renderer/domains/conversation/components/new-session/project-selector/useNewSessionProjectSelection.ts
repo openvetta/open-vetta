@@ -1,7 +1,7 @@
-import { defaultConversationCwdAtom, projectsAtom } from "@shared/store/atoms";
+import { defaultConversationCwdAtom, newSessionProjectRequestAtom, projectsAtom } from "@shared/store/atoms";
 import { spaceOf, spacesAtom } from "@shared/store/spaces";
-import { useAtomValue } from "jotai";
-import { useCallback, useMemo, useState } from "react";
+import { useAtom, useAtomValue } from "jotai";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import {
 	type ProjectOption,
 	type ProjectSelection,
@@ -94,6 +94,14 @@ export function useNewSessionProjectSelection(routeCwd: string): NewSessionProje
 		(name: string) => setSelection({ kind: "pending-create", name }),
 		[setSelection],
 	);
+
+	// 其他页面带着「建一个新项目」跳过来时，绘制前就选好，不闪一下默认选择。
+	const [projectRequest, setProjectRequest] = useAtom(newSessionProjectRequestAtom);
+	useLayoutEffect(() => {
+		if (projectRequest?.cwd !== routeCwd) return;
+		selectPendingProject(projectRequest.name);
+		setProjectRequest(null);
+	}, [projectRequest, routeCwd, selectPendingProject, setProjectRequest]);
 
 	const applyCreatedProject = useCallback(
 		(cwd: string, name: string) => setSelection({ kind: "project", cwd, name }),

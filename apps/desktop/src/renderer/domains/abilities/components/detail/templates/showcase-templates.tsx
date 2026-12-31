@@ -13,6 +13,11 @@ export interface ShowcaseViewProps {
 	brandIconUrl?: string;
 }
 
+/** 截断放在气泡内层：line-clamp 与内边距同在一个元素上时，被截掉的下一行会从底部内边距里露出来。 */
+function ClampedText({ children }: { children: string }): JSX.Element {
+	return <div className="line-clamp-3 break-words">{children}</div>;
+}
+
 function ChatBubbles({
 	userPrompt,
 	assistantReply,
@@ -31,11 +36,11 @@ function ChatBubbles({
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.32, delay: 0 }}
 				className={cn(
-					"ml-auto line-clamp-3 rounded-xl rounded-br-md bg-foreground/[0.07] text-foreground",
+					"ml-auto rounded-xl rounded-br-md bg-foreground/[0.07] text-foreground",
 					compact ? "max-w-full px-2.5 py-1.5 text-[11px] leading-snug" : "max-w-[92%] px-3 py-2 text-[12px] leading-snug",
 				)}
 			>
-				{userPrompt}
+				<ClampedText>{userPrompt}</ClampedText>
 			</motion.div>
 			<motion.div
 				initial={enter}
@@ -46,11 +51,11 @@ function ChatBubbles({
 				<BotAvatar className="mt-1 shrink-0" />
 				<div
 					className={cn(
-						"min-w-0 flex-1 line-clamp-3 rounded-xl rounded-tl-md bg-primary/10 text-foreground",
+						"min-w-0 flex-1 rounded-xl rounded-tl-md bg-primary/10 text-foreground",
 						compact ? "px-2.5 py-1.5 text-[11px] leading-snug" : "px-3 py-2 text-[12px] leading-snug",
 					)}
 				>
-					{assistantReply}
+					<ClampedText>{assistantReply}</ClampedText>
 				</div>
 			</motion.div>
 		</div>
@@ -215,11 +220,11 @@ export function ShowcaseWorkbench({ userPrompt, assistantReply, canvas, brandNam
 					</div>
 					<CanvasByMotif motif={canvas} title={brandName} />
 					<div className="flex min-w-0 flex-col justify-center gap-2 overflow-hidden">
-						<div className="line-clamp-3 rounded-xl bg-foreground/[0.07] px-2.5 py-2 text-[11px] leading-snug text-muted-foreground">
-							{userPrompt}
+						<div className="rounded-xl bg-foreground/[0.07] px-2.5 py-2 text-[11px] leading-snug text-muted-foreground">
+							<ClampedText>{userPrompt}</ClampedText>
 						</div>
-						<div className="line-clamp-3 rounded-xl bg-primary/10 px-2.5 py-2 text-[11px] leading-snug text-foreground">
-							{assistantReply}
+						<div className="rounded-xl bg-primary/10 px-2.5 py-2 text-[11px] leading-snug text-foreground">
+							<ClampedText>{assistantReply}</ClampedText>
 						</div>
 					</div>
 				</div>

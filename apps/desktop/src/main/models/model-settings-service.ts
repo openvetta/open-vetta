@@ -24,6 +24,8 @@ export interface ProviderConfig {
 	apiKey?: string;
 	/** Opaque reference to an API key held by the desktop credential vault. */
 	credentialRef?: string;
+	/** 仅 renderer 写入时使用：沿用该服务商的密钥，落盘前换成一份独立凭据，不会持久化。 */
+	copyApiKeyFrom?: string;
 	api?: string;
 	headers?: Record<string, string>;
 	authHeader?: boolean;
@@ -468,6 +470,16 @@ export class ModelSettingsService {
 
 		for (const [providerId, provider] of Object.entries(persisted.providers)) {
 			const currentProvider = current.providers[providerId];
+			const copySource = provider.copyApiKeyFrom;
+			delete provider.copyApiKeyFrom;
+			if (mode === "renderer" && copySource !== undefined && provider.apiKey === undefined) {
+				const source = Object.hasOwn(current.providers, copySource) ? current.providers[copySource] : undefined;
+				const apiKey = source && this.resolveProvider(source).apiKey;
+				if (!apiKey) throw new Error(`API key of provider ${JSON.stringify(copySource)} is unavailable`);
+				provider.apiKey = apiKey;
+				// 不能沿用原凭据的引用，否则删改一方会影响另一方。
+				delete provider.credentialRef;
+			}
 			const value = provider.apiKey;
 			const currentRef = provider.credentialRef ?? currentProvider?.credentialRef;
 

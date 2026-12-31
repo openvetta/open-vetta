@@ -6,19 +6,31 @@ import { expect, it, vi } from "vitest";
 import type { AbilityBannerIcon } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
 
-vi.mock("react-i18next", () => ({
-	useTranslation: () => ({ t: (key: string, values?: { n?: number }) => (values?.n ? `${key} ${values.n}` : key) }),
+let location: unknown = null;
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (target: unknown) => {
+		location = target;
+	},
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 
-const icons: AbilityBannerIcon[] = ["a", "b", "c"].map((id) => ({ id, type: "skill", title: id, description: "" }));
+const icons: AbilityBannerIcon[] = ["a", "b", "c"].map((id) => ({
+	id,
+	type: "skill",
+	icon: "solar:code-bold",
+	title: `Title ${id}`,
+	description: "",
+}));
 
-it("keeps the slide indicators reachable and switches slides when one is clicked", async () => {
+it("opens the details of the ability whose icon is clicked", async () => {
 	render(<AbilitiesBanner icons={icons} />);
-	// 按角色查询会跳过 aria-hidden 子树：指示点若被放进插图层，这里就找不到。
-	expect(screen.getByRole("button", { name: "banner.goTo 1" }).getAttribute("aria-current")).toBe("true");
+	expect(screen.getAllByRole("button")).toHaveLength(3);
+	await userEvent.setup().click(screen.getByRole("button", { name: "Title b" }));
+	expect(location).toEqual({ to: "/abilities", search: { detail: "b" } });
+});
 
-	await userEvent.setup().click(screen.getByRole("button", { name: "banner.goTo 3" }));
-	expect(screen.getByRole("button", { name: "banner.goTo 3" }).getAttribute("aria-current")).toBe("true");
-	expect(screen.getByRole("button", { name: "banner.goTo 1" }).getAttribute("aria-current")).toBe("false");
+it("still introduces the market while nothing has loaded", () => {
+	render(<AbilitiesBanner icons={[]} />);
+	expect(screen.getByText("banner.title")).toBeTruthy();
+	expect(screen.queryByRole("button")).toBeNull();
 });

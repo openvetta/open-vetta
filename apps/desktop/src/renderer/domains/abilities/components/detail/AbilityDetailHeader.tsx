@@ -7,6 +7,8 @@ import {
 	resolveAbilityStatus,
 	type AbilitySecondaryAction,
 } from "../../lib/ability-detail-actions";
+import { getAbilityCategories } from "../../lib/ability-catalog-query";
+import { resolveCategoryLabel } from "../../lib/ability-presentation";
 import { useAbilityText } from "../../hooks/useAbilityText";
 import type { AbilityItem } from "../../types";
 import { AbilityIcon } from "../AbilityIcon";
@@ -33,8 +35,15 @@ export function AbilityDetailHeader({
 	/** 主 CTA 右侧的次要动作（如插件的权限配置入口）。 */
 	primaryAside?: ReactNode;
 }): JSX.Element {
-	const { t } = useTranslation("abilities");
+	const { t, i18n } = useTranslation("abilities");
 	const { title, description } = useAbilityText()(item);
+	// 分类与标签画成同一排；作者常把分类名也写进标签，重复的只留一个。
+	const labels = Array.from(
+		new Set([
+			...getAbilityCategories(item).map((category) => resolveCategoryLabel(category.id, category.i18n, i18n.language)),
+			...item.tags,
+		]),
+	);
 	const status = resolveAbilityStatus(item);
 	const primary = resolveAbilityPrimaryAction(item, status);
 	const secondaries = resolveAbilitySecondaryActions(item, status);
@@ -126,14 +135,14 @@ export function AbilityDetailHeader({
 
 			{description ? <p className="text-[14px] leading-relaxed text-muted-foreground">{description}</p> : null}
 
-			{item.tags.length > 0 ? (
+			{labels.length > 0 ? (
 				<div className="flex flex-wrap gap-1.5">
-					{item.tags.map((tag) => (
+					{labels.map((label) => (
 						<span
-							key={tag}
+							key={label}
 							className="rounded-full bg-foreground/[0.06] px-2.5 py-0.5 text-[11px] text-muted-foreground"
 						>
-							{tag}
+							{label}
 						</span>
 					))}
 				</div>
