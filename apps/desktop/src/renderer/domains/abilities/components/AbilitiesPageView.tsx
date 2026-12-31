@@ -1,6 +1,5 @@
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { defaultConversationCwdAtom } from "@shared/store/project-atoms";
@@ -35,8 +34,6 @@ import { GitHubInstallStage } from "./GitHubInstallStage";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 import { SwarmSkillCard } from "./swarm/SwarmSkillCard";
 import { SwarmSkillStage, type SwarmSkillStageTarget } from "./swarm/SwarmSkillStage";
-
-const easeOut = [0.22, 1, 0.36, 1] as const;
 
 /** 能力页不带项目目录列举技能，通用技能只会来自这一处。 */
 const UNIVERSAL_SKILLS_DIRECTORY = "~/.agents/skills";
@@ -158,23 +155,13 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 			/>
 
 			<div ref={scrollRef} className="flex-1 overflow-y-auto pb-8 [scrollbar-gutter:stable]">
-				<div className="sticky top-0 z-20 isolate px-8 pb-4">
-					<div
-						aria-hidden
-						className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/95 to-transparent"
-					/>
-					<motion.div
-						className="mx-auto w-full max-w-4xl"
-						initial={{ opacity: 0, y: -8 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.5, ease: easeOut }}
-					>
-						<h1 className="bg-gradient-to-br from-foreground via-foreground to-foreground/70 bg-clip-text text-[26px] font-bold leading-tight tracking-tight text-transparent">
-							{t("page.title")}
-						</h1>
-					</motion.div>
-				</div>
-				<div className="px-8 pt-5">
+				<h1 className="sr-only">{t("page.title")}</h1>
+				{/* 窗口顶栏浮在列表上面：这一条给它让出高度，滚上来的内容在标签那一行下面渐隐。 */}
+				<div
+					aria-hidden
+					className="pointer-events-none sticky top-0 z-20 h-[72px] bg-gradient-to-b from-background from-60% to-transparent"
+				/>
+				<div className="px-8">
 					<div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
 						{isPublic && <AbilitiesBanner icons={model.bannerIcons} />}
 
