@@ -3,7 +3,7 @@ import type { ModelsConfigData } from "@preload/api";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
-import { useModelsSettingsModel } from "./useModelsSettingsModel";
+import { suggestDuplicateName, useModelsSettingsModel } from "./useModelsSettingsModel";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: vi.fn() }));
@@ -468,5 +468,98 @@ describe("useModelsSettingsModel provider name conflicts", () => {
 		await act(() => result.current.onUpdateProvider("local"));
 		expect(result.current.config?.providers.local?.baseUrl).toBe("http://localhost:1234/v1");
 		expect(result.current.editingProvider).toBeNull();
+	});
+});
+
+describe("useModelsSettingsModel duplicate provider", () => {
+	const source = {
+		baseUrl: "https://relay.example/v1",
+		api: "openai-responses",
+		apiKey: "***",
+		credentialRef: "relay-ref",
+		headers: { "X-Group": "a" },
+		useProxy: false,
+		models: [{ id: "gpt-5", contextWindow: 1000 }],
+	};
+
+	async function setup(provider: ModelsConfigData["providers"][string] = source) {
+		const hook = await renderPersistedModel({ defaultModel: "relay/gpt-5", providers: { relay: provider } });
+		act(() => hook.result.current.onStartDuplicateProvider("relay"));
+		return hook;
+	}
+
+	it("prefills the form and saves an independent copy that inherits the key", async () => {
+		const { result } = await setup();
+		expect(result.current.addingProvider).toBe(true);
+		expect(result.current.providerForm).toEqual({
+			name: "relay-duplicateNameSuffix",
+			baseUrl: source.baseUrl,
+			apiKey: "",
+			api: "openai-responses",
+			headers: "X-Group: a",
+			authHeader: false,
+		});
+
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "relay-b" })));
+		await act(() => result.current.onAddProvider());
+
+		const saved = result.current.config as ModelsConfigData;
+		expect(saved.defaultModel).toBe("relay/gpt-5");
+		expect(saved.providers.relay).toEqual(source);
+		expect(saved.providers["relay-b"]).toMatchObject({
+			baseUrl: source.baseUrl,
+			api: "openai-responses",
+			headers: { "X-Group": "a" },
+			useProxy: false,
+			copyApiKeyFrom: "relay",
+			models: source.models,
+		});
+		// 凭据引用不能共用，否则主进程会拒绝保存。
+		expect(saved.providers["relay-b"]?.credentialRef).toBeUndefined();
+		expect(result.current.addingProvider).toBe(false);
+		expect(result.current.duplicatingProvider).toBeNull();
+	});
+
+	it("uses a newly entered key instead of the original one", async () => {
+		const { result } = await setup();
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, apiKey: "sk-b" })));
+		await act(() => result.current.onAddProvider());
+
+		const copy = result.current.config?.providers["relay-duplicateNameSuffix"];
+		expect(copy?.apiKey).toBe("sk-b");
+		expect(copy).not.toHaveProperty("copyApiKeyFrom");
+	});
+
+	it("does not ask for a key when the original has none", async () => {
+		const { result } = await setup({ api: "openai-completions", models: [] });
+		await act(() => result.current.onAddProvider());
+		expect(result.current.config?.providers["relay-duplicateNameSuffix"]).not.toHaveProperty(
+			"copyApiKeyFrom",
+		);
+	});
+
+	it("keeps the form open when the original key cannot be copied", async () => {
+		const { result, set, toasts } = await setup();
+		set.mockRejectedValueOnce(new Error("unavailable"));
+		await act(() => result.current.onAddProvider());
+		expect(toasts).toEqual(["duplicateProviderFailed"]);
+		expect(result.current.duplicatingProvider).toBe("relay");
+	});
+
+	it("starts from a blank form again after cancelling a duplicate", async () => {
+		const { result } = await setup();
+		act(() => result.current.onCancelAddProvider());
+		act(() => result.current.onStartAddProvider());
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "fresh" })));
+		await act(() => result.current.onAddProvider());
+		const fresh = result.current.config?.providers.fresh;
+		expect(fresh?.models).toEqual([]);
+		expect(fresh).not.toHaveProperty("copyApiKeyFrom");
+	});
+
+	it("suggests a free name outside any plugin namespace", () => {
+		expect(suggestDuplicateName("relay", "copy", ["relay"])).toBe("relay-copy");
+		expect(suggestDuplicateName("relay", "copy", ["relay", "relay-copy", "relay-copy-2"])).toBe("relay-copy-3");
+		expect(suggestDuplicateName("cli-proxy-api.responses", "copy", [])).toBe("cli-proxy-api-responses-copy");
 	});
 });

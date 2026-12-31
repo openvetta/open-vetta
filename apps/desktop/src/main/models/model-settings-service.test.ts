@@ -386,6 +386,59 @@ describe("ModelSettingsService", () => {
 		expect(credentials.values.get("openai-credential")).toBe("secret");
 	});
 
+	it("duplicates a provider's key into an independent credential", async () => {
+		let config = createConfig();
+		const credentials = createCredentialStore({ "openai-credential": "secret" });
+		const service = new ModelSettingsService({
+			readConfig: async () => config,
+			writeConfig: async (next) => {
+				config = next;
+			},
+			refreshRegistry: async () => {},
+			credentials,
+		});
+		const view = await service.getRendererConfig();
+		await service.replaceConfig({
+			...view,
+			providers: { ...view.providers, copy: { api: "openai-responses", copyApiKeyFrom: "openai" } },
+		});
+
+		const copyRef = config.providers.copy?.credentialRef;
+		expect(copyRef).toBeTruthy();
+		expect(copyRef).not.toBe("openai-credential");
+		expect(JSON.stringify(config)).not.toContain('"secret"');
+		expect(config.providers.copy).not.toHaveProperty("copyApiKeyFrom");
+		expect(await service.getProviderApiKey("copy")).toBe("secret");
+
+		// 删掉原服务商后，副本的密钥仍在。
+		const next = await service.getRendererConfig();
+		delete next.providers.openai;
+		await service.replaceConfig({ ...next, defaultModel: undefined });
+		expect(await service.getProviderApiKey("copy")).toBe("secret");
+		expect(credentials.values.has("openai-credential")).toBe(false);
+	});
+
+	it("duplicates an external key source as is, and refuses when the key is unavailable", async () => {
+		let config: ModelsConfig = { providers: { env: { apiKey: "RELAY_KEY" }, lost: { credentialRef: "gone" } } };
+		const service = new ModelSettingsService({
+			readConfig: async () => config,
+			writeConfig: async (next) => {
+				config = next;
+			},
+			refreshRegistry: async () => {},
+			credentials: createCredentialStore(),
+		});
+		const view = await service.getRendererConfig();
+		await service.replaceConfig({ providers: { ...view.providers, copy: { copyApiKeyFrom: "env" } } });
+		expect(config.providers.copy).toEqual({ apiKey: "RELAY_KEY" });
+
+		const before = structuredClone(config);
+		await expect(
+			service.replaceConfig({ providers: { ...view.providers, copy2: { copyApiKeyFrom: "lost" } } }),
+		).rejects.toThrow("unavailable");
+		expect(config).toEqual(before);
+	});
+
 	it("moves a legacy literal key into the credential store before removing plaintext", async () => {
 		let config: ModelsConfig = {
 			providers: { openai: { apiKey: "sk-legacy", models: [{ id: "gpt-5" }] } },

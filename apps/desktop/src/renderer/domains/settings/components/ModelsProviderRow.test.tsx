@@ -84,6 +84,17 @@ describe("ModelsProviderRow model list pagination", () => {
 		expect(visibleRowCount()).toBe(MODEL_PAGE_SIZE);
 	});
 
+	it("starts duplicating the provider from its action button", () => {
+		const duplicated: string[] = [];
+		const model: ModelsSettingsModel = {
+			...stubModel({ expandedProvider: null }),
+			onStartDuplicateProvider: (name) => void duplicated.push(name),
+		};
+		render(<ModelsProviderRow name="local" model={model} />);
+		fireEvent.click(screen.getByRole("button", { name: "duplicateProvider" }));
+		expect(duplicated).toEqual(["local"]);
+	});
+
 	it("shows a missing API warning instead of pretending openai-completions when api is absent", () => {
 		render(<ModelsProviderRow name="local" model={stubModel({ api: "", expandedProvider: null })} />);
 

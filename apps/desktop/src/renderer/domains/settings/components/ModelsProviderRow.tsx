@@ -115,6 +115,19 @@ export function ModelsProviderRow({
 						size="icon-sm"
 						onClick={(e) => {
 							e.stopPropagation();
+							model.onStartDuplicateProvider(name);
+						}}
+						title={t("duplicateProvider")}
+						aria-label={t("duplicateProvider")}
+						className="text-muted-foreground/80 hover:text-foreground"
+					>
+						<span className="icon-[mdi--content-copy] h-3.5 w-3.5" />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						onClick={(e) => {
+							e.stopPropagation();
 							void model.onDeleteProvider(name);
 						}}
 						title={t("delete")}

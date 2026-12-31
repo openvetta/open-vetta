@@ -9,6 +9,8 @@ export interface ModelsConfigData {
 			apiKey?: string;
 			/** 主进程凭据库中的不透明引用；renderer 只需原样保留。 */
 			credentialRef?: string;
+			/** 仅 `set` 时传入：由主进程复制该服务商的密钥，明文不经过 renderer；`get` 不会返回。 */
+			copyApiKeyFrom?: string;
 			api?: string;
 			headers?: Record<string, string>;
 			authHeader?: boolean;

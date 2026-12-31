@@ -10,6 +10,7 @@ export function ModelsProviderForm({
 	saving,
 	saveLabel,
 	replacingApiKey = false,
+	inheritingApiKey = false,
 	onCopyApiKey,
 }: {
 	form: ProviderFormState;
@@ -19,9 +20,16 @@ export function ModelsProviderForm({
 	saving: boolean;
 	saveLabel: string;
 	replacingApiKey?: boolean;
+	/** 复制服务商：Key 留空时沿用原服务商的。 */
+	inheritingApiKey?: boolean;
 	onCopyApiKey?: () => void;
 }): JSX.Element {
 	const { t } = useTranslation("settings");
+	const apiKeyPlaceholder = inheritingApiKey
+		? "inheritApiKeyPlaceholder"
+		: replacingApiKey
+			? "replaceApiKeyPlaceholder"
+			: "apiKeyPlaceholder";
 	return (
 		<ModelsProviderFormView
 			form={form}
@@ -35,7 +43,7 @@ export function ModelsProviderForm({
 			labels={{
 				providerName: t("providerName"),
 				apiType: t("apiType"),
-				apiKeyPlaceholder: t(replacingApiKey ? "replaceApiKeyPlaceholder" : "apiKeyPlaceholder"),
+				apiKeyPlaceholder: t(apiKeyPlaceholder),
 				customHeaders: t("customHeaders"),
 				useAuthHeader: t("useAuthHeader"),
 				cancel: t("cancel"),
