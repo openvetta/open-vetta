@@ -4,7 +4,16 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 文件编辑器与只读源码视图改用与文件树相同的滚动条：指针移进来才显示，靠近时变粗。`ScrollArea`、`ScrollFade` 的 `edges` 新增 `"none"`，不加渐隐遮罩；`ScrollArea` 新增 `revealOnHover`，指针移进来才显示滚动条。
+- 蜂群面板的概览与留言板改用 `ScrollArea`：指针移进来才显示滚动条，靠近时变粗。
+- `./plugin-ui` 新增 `ScrollArea` 与 `attachScrollbarPresence`，插件面板可以用与宿主相同的滚动条。运行时随 Desktop 0.6.83 起提供。
+- `MarkdownPreviewView` 新增可选的 `documentHtml`：按文档渲染安全的 HTML 子集，图片随文字排列、点击放大；新增可选的 `onOpenFile`，接收文档里的相对链接。`#锚点` 链接会滚动到对应标题，链接不再导航宿主窗口。不传 `documentHtml` 时排版不变。
+
+## [0.11.0] — 2026-12-30
+
 - 新增 `BackgroundTasksSplitView` 与 `PortsSplitView`：后台任务、端口映射在宽屏下的左右布局。`BackgroundTasksTabPanelView` 新增可选的 `selectedItemKey`，并导出 `backgroundWorkItemKey`。原有视图外观不变。
+- `SwarmPanelView` 够宽时并排显示各视图：880px 起概览常驻左侧，1360px 起留言板也常驻，其余视图仍用切换按钮。窄面板不变。
+- 聊天页头操作移除 `ExitStandalone`：退出独立模式的入口由宿主放进菜单。
 
 ## [0.10.0] — 2026-12-30
 

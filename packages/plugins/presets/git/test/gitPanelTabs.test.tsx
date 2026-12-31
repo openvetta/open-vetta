@@ -122,7 +122,8 @@ describe("git panel view switcher", () => {
 		await waitFor(() => expect(sync.textContent).toMatch(/↓\d.*↑\d/));
 		// 切到历史，分支与同步仍在顶栏。
 		fireEvent.click(screen.getByRole("button", { name: /view\.tabGraph/ }));
-		expect(screen.getByTitle("branch.switch")).toBeTruthy();
+		// 窄面板里分支名会收起，全名留在提示里。
+		expect(screen.getByTitle("branch.switch · dev")).toBeTruthy();
 
 		const trigger = screen.getByRole("button", { name: "action.syncMore" });
 		trigger.focus();

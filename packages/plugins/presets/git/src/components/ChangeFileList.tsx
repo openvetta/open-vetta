@@ -1,3 +1,4 @@
+import { ScrollArea } from "@vetta-org/theme-ui/plugin-ui";
 import type { MouseEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { ListMode } from "../git/fileTree";
@@ -77,7 +78,7 @@ export function ChangeFileList({
 	};
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-1">
+		<ScrollArea edges="none" revealOnHover className="flex min-h-0 flex-1 flex-col pb-1">
 			<FileRows
 				rows={rows}
 				mode={mode}
@@ -107,6 +108,6 @@ export function ChangeFileList({
 				)}
 			/>
 			{menu && renderMenu?.(menu.paths, () => setMenu(null), { x: menu.x, y: menu.y })}
-		</div>
+		</ScrollArea>
 	);
 }

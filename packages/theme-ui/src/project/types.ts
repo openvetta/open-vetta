@@ -21,5 +21,5 @@ export const REMOTE_PROJECT_ICON = "icon-[tabler--folder-share]";
 export const NO_PROJECT_ICON = "icon-[tabler--message-circle]";
 
 export const DEFAULT_VISIBLE_SESSIONS = 5;
-export const VIRTUAL_SESSION_ROW_HEIGHT = 34;
+export const VIRTUAL_SESSION_ROW_HEIGHT = 29;
 export const VIRTUAL_SESSION_OVERSCAN = 120;

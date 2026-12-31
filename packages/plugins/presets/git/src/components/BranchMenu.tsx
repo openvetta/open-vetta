@@ -1,4 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { ScrollArea } from "@vetta-org/theme-ui/plugin-ui";
 import { DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@vetta-org/ui";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
@@ -103,7 +104,7 @@ function BranchMenuBody({ value, branches, allLabels, footer, onPick }: BranchMe
 				</>
 			)}
 			{/* 高度限在里层：菜单外壳的最大高度由宿主样式决定，插件的类盖不过它。 */}
-			<div className="max-h-[min(280px,45vh)] overflow-y-auto overscroll-contain">
+			<ScrollArea edges="none" revealOnHover className="max-h-[min(280px,45vh)] overscroll-contain">
 				<DropdownMenuRadioGroup
 					value={value}
 					onValueChange={(next) => {
@@ -124,7 +125,7 @@ function BranchMenuBody({ value, branches, allLabels, footer, onPick }: BranchMe
 					))}
 				</DropdownMenuRadioGroup>
 				{needle && groups.length === 0 && <div className="px-2 py-3 text-center text-[12px] text-muted-foreground">{t("branch.noMatch")}</div>}
-			</div>
+			</ScrollArea>
 			{footer && (
 				<>
 					<DropdownMenuSeparator />

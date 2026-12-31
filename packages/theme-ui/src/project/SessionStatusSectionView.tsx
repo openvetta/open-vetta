@@ -22,10 +22,10 @@ export function SessionStatusSectionView({
 }: SessionStatusSectionViewProps): JSX.Element {
 	const contentId = useId();
 	return (
-		<div className="mt-2 pt-1 first:mt-0">
+		<div className="mt-1 pt-1 first:mt-0">
 			<div
 				data-status-section-header=""
-				className="group relative z-10 flex items-center gap-1 pb-1 pr-1"
+				className="group relative z-10 flex items-center gap-1 pb-0.5 pr-1"
 				onContextMenu={onHeaderContextMenu}
 			>
 				{disclosure ? (

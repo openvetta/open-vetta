@@ -70,12 +70,14 @@ The configuration file is `~/.vetta/agent/models.json` (an isolated development 
 	| Field | Example | What to check |
 	| --- | --- | --- |
 	| Provider name | `Team proxy` | Only used to identify it on this machine |
-	| API type | `OpenAI Compatible` | Must match the upstream protocol |
+	| API type | `openai-completions` | Must match the upstream protocol |
 	| Base URL | `https://api.example.com/v1` | Check whether it should include `/v1` |
 	| API key | `env:TEAM_MODEL_KEY` | The variable must be visible to the Vetta process |
 	| Model ID | `team-model-id` | The exact ID the API accepts, not the display name |
   </Tab>
 </Tabs>
+
+To connect Ollama, LM Studio, or other models running on your machine, see [Connect local models](/product/local-models/).
 
 ## Magpie
 

@@ -56,3 +56,8 @@ it("fades the content but not the scrollbar, and starts the track below the inse
 	);
 	expect(scroller().style.getPropertyValue("--presence-scrollbar-inset-top")).toBe("7rem");
 });
+
+it("applies no mask when fading is turned off, even with more content below", () => {
+	act(() => root.render(<ScrollArea edges="none" data-testid="scroller">content</ScrollArea>));
+	expect(scroller().style.maskImage).toBe("");
+});

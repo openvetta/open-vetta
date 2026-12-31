@@ -91,4 +91,108 @@ describe("tool argument validation", () => {
 			expect(error.message).toContain("do not expose");
 		}
 	});
+
+	it("does not coerce values that already match a later union branch", () => {
+		const tool = {
+			name: "write_rows",
+			description: "Write rows",
+			parameters: Type.Object({
+				overwrite: Type.Optional(Type.Union([Type.Null(), Type.Boolean()])),
+				offset: Type.Optional(Type.Union([Type.Null(), Type.Integer()])),
+				note: Type.Optional(Type.Union([Type.Null(), Type.String()])),
+				rows: Type.Array(Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()])),
+				target: Type.Union([Type.Object({ id: Type.String() }), Type.Object({ id: Type.Integer() })]),
+			}),
+		};
+		const args = { overwrite: false, offset: 0, note: "", rows: ["5", 5, 0, false, "", null], target: { id: 7 } };
+
+		expect(
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "write_rows", arguments: args }),
+		).toEqual(args);
+	});
+
+	it("still coerces union values that match no branch, without touching the other arguments", () => {
+		const tool = {
+			name: "list",
+			description: "List items",
+			parameters: Type.Object({
+				limit: Type.Union([Type.Null(), Type.Integer()]),
+				archived: Type.Union([Type.Null(), Type.Boolean()]),
+			}),
+		};
+
+		expect(
+			validateToolArguments(tool, {
+				type: "toolCall",
+				id: "call",
+				name: "list",
+				arguments: { limit: "20", archived: false },
+			}),
+		).toEqual({ limit: 20, archived: false });
+	});
+
+	it("reports each failure of a union once", () => {
+		const tool = {
+			name: "list",
+			description: "List items",
+			parameters: Type.Object({ limit: Type.Union([Type.Null(), Type.Integer()]) }),
+		};
+
+		try {
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "list", arguments: { limit: "many" } });
+			expect.unreachable("expected validation failure");
+		} catch (error) {
+			if (!(error instanceof ToolArgumentsValidationError)) throw error;
+			expect(error.issues).toEqual([
+				{ path: "limit", message: "must be null" },
+				{ path: "limit", message: "must be integer" },
+				{ path: "limit", message: "must match a schema in anyOf" },
+			]);
+		}
+	});
+
+	it("accepts nullable union branches and keeps null, matching values and coercion", () => {
+		const tool = {
+			name: "update",
+			description: "Update",
+			parameters: Type.Unsafe({
+				type: "object",
+				properties: {
+					values: {
+						type: "array",
+						items: { anyOf: [{ type: "string", nullable: true }, { type: "number" }] },
+					},
+					filter: {
+						anyOf: [
+							{ type: "boolean" },
+							{ type: "object", properties: { nullable: { type: "integer", nullable: true } } },
+						],
+					},
+				},
+			}),
+		};
+		const validate = (args: Record<string, unknown>) =>
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "update", arguments: args });
+
+		expect(validate({ values: [5, "5", null], filter: { nullable: null } })).toEqual({
+			values: [5, "5", null],
+			filter: { nullable: null },
+		});
+		expect(validate({ filter: { nullable: "7" } })).toEqual({ filter: { nullable: 7 } });
+	});
+
+	it.each(["$id", "$anchor"])("accepts union branches that declare %s", (keyword) => {
+		const tool = {
+			name: "update",
+			description: "Update",
+			parameters: Type.Unsafe({
+				type: "object",
+				properties: { value: { anyOf: [{ [keyword]: "text", type: "string" }, { type: "number" }] } },
+			}),
+		};
+
+		expect(
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "update", arguments: { value: 5 } }),
+		).toEqual({ value: 5 });
+	});
 });

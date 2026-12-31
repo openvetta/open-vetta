@@ -96,7 +96,7 @@ export const SessionRowView = memo(function SessionRowView({
 				onContextMenu={groupCount !== undefined ? (event) => event.preventDefault() : onOpenContextMenu}
 				className={cn(
 					// 34px matches ProjectRowView's 10px padding, 16px icon and 8px gap.
-					"grid min-w-0 flex-1 grid-cols-[34px_minmax(0,1fr)] items-center rounded-lg py-[6px] pr-2.5 text-left",
+					"grid min-w-0 flex-1 grid-cols-[34px_minmax(0,1fr)] items-center rounded-lg py-1 pr-2.5 text-left",
 					nested && "pl-4",
 					showMore && "group-hover/session-row:pr-0",
 				)}

@@ -64,7 +64,7 @@ Fumadocs 搜索索引由站点内容生成，因此需要通过构建后的站�
 站点在构建时生成面向搜索引擎和社交平台的元数据，不单独维护页面副本：
 
 - `/robots.txt`：允许搜索与 AI 检索爬虫，并声明 sitemap。
-- `/sitemap.xml`：收录全部公开文档页；`lastmod` 取自内容文件的 Git 提交时间。
+- `/sitemap.xml`：收录全部公开文档页；`lastmod` 与页面 `dateModified` 取自内容文件的 Git 提交时间。Vercel 构建没有 Git 历史，因此同时读取 `lib/seo/content-dates.generated.json`（由 `scripts/generate-content-dates.mjs` 生成）。修改 `content/docs/` 后运行 `bun run dates` 并一并提交，测试会检查每个页面都有日期。
 - 每页 `canonical`、Open Graph、Twitter Card，以及 `application/ld+json`（Organization、SoftwareApplication、WebSite、WebPage/TechArticle、BreadcrumbList）。
 - 文档页另提供 `text/markdown` alternate，例如 `/product/models.md`。
 

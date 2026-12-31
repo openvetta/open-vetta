@@ -78,7 +78,7 @@ export function SidebarNavigation({
 	const drag = useSidebarNavDrag(onNavMove ?? noop, itemsByRegion);
 
 	return (
-		<nav className={cn("relative flex flex-col gap-0.5 px-1.5 pb-1 pt-2", className)}>
+		<nav className={cn("relative flex flex-col gap-px px-1.5 pb-1 pt-2", className)}>
 			{indicatorBounds && (
 				// 纵向用测量出的 top/height 直接落位（无补间）；横向不吃测量值，靠 inset-x
 				// 跟着 <nav> 内容宽度走——拖宽侧边栏时宽度是实时写进 DOM 的，不会重渲染，
@@ -140,7 +140,7 @@ export function SidebarNavigation({
 							type="button"
 							title={triggerLabel}
 							className={cn(
-								"no-drag relative z-20 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors",
+								"no-drag relative z-20 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[13px] transition-colors",
 								moreActive || moreOpen ? "font-semibold text-foreground" : "text-foreground hover:bg-accent/50",
 								classNames?.item,
 							)}

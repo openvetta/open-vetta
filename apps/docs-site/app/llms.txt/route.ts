@@ -1,5 +1,6 @@
 import { getDocsMessages, getRequestLanguage, isDocsLanguage, type DocsLanguage } from "@/lib/i18n";
 import { createMarkdownResponse } from "@/lib/markdown-response";
+import { absolutizeMarkdownLinks } from "@/lib/seo/llms";
 import { getLocalizedSite, site } from "@/lib/site";
 import { source } from "@/lib/source";
 import { llms } from "fumadocs-core/source";
@@ -23,7 +24,7 @@ export function GET(request: Request): Response {
 	const language: DocsLanguage = languageInUrl ? requested : getRequestLanguage(request);
 	const text = getDocsMessages(language);
 	const localized = getLocalizedSite(language);
-	const index = insertEntityDefinition(llms(source).index(language), localized.title);
+	const index = absolutizeMarkdownLinks(insertEntityDefinition(llms(source).index(language), localized.title));
 	const extras = [
 		"",
 		`## ${text.optional}`,

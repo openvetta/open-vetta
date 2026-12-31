@@ -64,6 +64,15 @@ describe("SwarmPanelView header", () => {
 		expect(footer()?.textContent).toBe("Latest · 12/21 14:026 workers · 3 busy · $1.27");
 	});
 
+	it.each([
+		["overview", "[data-swarm-overview]"],
+		["board", "[data-post-feed]"],
+	] as const)("scrolls the %s with the shared scrollbar, shown while the pointer is over it", (mode, selector) => {
+		render(prototypeSwarm(), mode);
+		const scroller = host.querySelector(selector)!;
+		expect(scroller.matches(".presence-scrollbar.presence-scrollbar-reveal")).toBe(true);
+	});
+
 	it("switches between the overview, the board and the hive with a button group that marks the current view", () => {
 		const picked: SwarmPanelMode[] = [];
 		render(prototypeSwarm(), "board", (mode) => picked.push(mode));

@@ -1,4 +1,5 @@
 import type { PluginTranslate } from "@vetta-org/plugin-sdk";
+import { ScrollArea } from "@vetta-org/theme-ui/plugin-ui";
 import { useActivityTab, useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import { useCallback, useEffect, useState } from "react";
@@ -79,7 +80,7 @@ export function CleanState({ root, onOpenCommit }: { root: string; onOpenCommit:
 	}, []);
 
 	return (
-		<div className="min-h-0 flex-1 overflow-y-auto">
+		<ScrollArea edges="none" revealOnHover className="min-h-0 flex-1">
 			<div className={`flex flex-col ${grouped ? "mx-auto w-full max-w-[680px] gap-6 px-8 py-6" : "gap-3 px-3 py-4"}`}>
 				<div className={`flex items-center gap-2 text-[12px] ${grouped ? "px-4" : ""}`}>
 					{sync?.kind === "ahead" && (
@@ -131,6 +132,6 @@ export function CleanState({ root, onOpenCommit }: { root: string; onOpenCommit:
 					</div>
 				)}
 			</div>
-		</div>
+		</ScrollArea>
 	);
 }

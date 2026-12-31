@@ -44,7 +44,7 @@ export function DefaultConversationSectionView({
 	return (
 		<div className={cn("-mx-1.5 flex flex-col", className)}>
 			<div
-				className="group flex shrink-0 items-center justify-between pb-1 pl-1.5 pr-2.5 pt-1"
+				className="group flex shrink-0 items-center justify-between pb-0.5 pl-1.5 pr-2.5 pt-1"
 				onContextMenu={onOpenContextMenu}
 			>
 				<SidebarProjectDisclosureTrigger

@@ -33,7 +33,7 @@ export function ClawSection(props: ClawSectionProps): JSX.Element {
 	return (
 		<div className="flex flex-col">
 			<div
-				className="group relative z-10 flex items-center justify-between pb-1 pr-1 pt-1"
+				className="group relative z-10 flex items-center justify-between pb-0.5 pr-1 pt-1"
 				onContextMenu={(event) => {
 					event.preventDefault();
 					setProjectMenu({ x: event.clientX, y: event.clientY, project });

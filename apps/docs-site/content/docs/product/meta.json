@@ -3,6 +3,7 @@
 	"pages": [
 		"overview",
 		"models",
+		"local-models",
 		"abilities",
 		"mcp",
 		"browser",

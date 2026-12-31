@@ -1,4 +1,5 @@
 import { cn } from "@shared/lib/utils";
+import { ScrollArea } from "@vetta-org/theme-ui/shared/ScrollArea";
 import { beeTextColor, memberDisplayName, SwarmBeeTile, swarmWorkerColor } from "@vetta-org/theme-ui/swarm";
 import type { Landing } from "@vetta/runtime-swarm";
 import { useState } from "react";
@@ -29,11 +30,13 @@ export interface SwarmLandingLogProps {
 export function SwarmLandingLog({ landings, ...row }: SwarmLandingLogProps): JSX.Element {
 	const newestFirst = [...landings].sort((a, b) => b.at - a.at);
 	return (
-		<ul data-landing-log className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-[18px] pt-5 pb-6">
-			{newestFirst.map((landing) => (
-				<LandingRow key={landing.id} landing={landing} {...row} />
-			))}
-		</ul>
+		<ScrollArea edges="none" revealOnHover className="min-h-0 flex-1">
+			<ul data-landing-log className="flex flex-col gap-6 px-[18px] pt-5 pb-6">
+				{newestFirst.map((landing) => (
+					<LandingRow key={landing.id} landing={landing} {...row} />
+				))}
+			</ul>
+		</ScrollArea>
 	);
 }
 

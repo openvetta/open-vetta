@@ -2,6 +2,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { useEffect, useRef, type JSX } from "react";
+import { editorScrollbar } from "./editor-scrollbar";
 import { textCodeEditorTheme } from "./text-code-editor-theme";
 import { getTextEditorLanguageExtension, normalizeFileExtension } from "./text-editor-language";
 
@@ -32,6 +33,7 @@ export function ReadonlyCodeView({ content, extension }: ReadonlyCodeViewProps):
 					EditorView.editable.of(false),
 					getTextEditorLanguageExtension(languageKey),
 					textCodeEditorTheme,
+					editorScrollbar,
 					// Fill the preview pane and scroll inside the editor, so long lines get their
 					// own horizontal scrollbar instead of one at the bottom of the whole file.
 					fillPane,
@@ -42,5 +44,5 @@ export function ReadonlyCodeView({ content, extension }: ReadonlyCodeViewProps):
 		return () => view.destroy();
 	}, [content, languageKey]);
 
-	return <div ref={hostRef} className="h-full min-h-0 w-full bg-background" />;
+	return <div ref={hostRef} className="presence-scrollbar-host h-full min-h-0 w-full bg-background" />;
 }

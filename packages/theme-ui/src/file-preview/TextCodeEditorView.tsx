@@ -2,6 +2,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { useEffect, useRef, type JSX } from "react";
+import { editorScrollbar } from "./editor-scrollbar";
 import { textCodeEditorTheme } from "./text-code-editor-theme";
 import {
 	getTextEditorLanguageExtension,
@@ -47,6 +48,7 @@ export function TextCodeEditorView({
 				EditorState.lineSeparator.of(lineEnding === "crlf" ? "\r\n" : "\n"),
 				getTextEditorLanguageExtension(languageKey),
 				textCodeEditorTheme,
+				editorScrollbar,
 				EditorView.updateListener.of((update) => {
 					if (update.docChanged) onChangeRef.current(update.state.doc.toString());
 				}),
@@ -68,5 +70,5 @@ export function TextCodeEditorView({
 		view.focus();
 	}, [active, documentKey, languageKey, lineEnding]);
 
-	return <div ref={hostRef} className="min-h-0 h-full w-full flex-1 overflow-hidden bg-background" />;
+	return <div ref={hostRef} className="presence-scrollbar-host min-h-0 h-full w-full flex-1 overflow-hidden bg-background" />;
 }

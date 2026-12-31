@@ -217,4 +217,26 @@ describe("changes panel", () => {
 		fireEvent.click(row(NESTED));
 		await waitFor(() => expect(diffText(NESTED)).toContain(NESTED));
 	});
+
+	it("gives the list and the diffs the host scrollbar, with the column divider clear of it", () => {
+		const { container, row } = setup();
+		const list = row(NESTED).closest<HTMLElement>(".presence-scrollbar");
+		const diffs = container.querySelector<HTMLElement>(".git-diff-scroll");
+		if (!list || !diffs) throw new Error("scroll area missing");
+
+		// 视口宽 900，滚动条贴在右缘：指到轨道上变粗，移开恢复。
+		for (const scroller of [list, diffs]) {
+			const moveTo = (clientX: number) => scroller.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX, clientY: 50 }));
+			expect(scroller.classList.contains("presence-scrollbar-reveal")).toBe(true);
+			moveTo(895);
+			expect(scroller.dataset.scrollbar).toBe("active");
+			moveTo(400);
+			expect(scroller.dataset.scrollbar).toBeUndefined();
+		}
+
+		// 手柄若在列表这一栏里，会盖住滚动条。
+		const divider = container.querySelector(".cursor-col-resize");
+		const column = divider?.parentElement?.previousElementSibling;
+		expect(column?.contains(list)).toBe(true);
+	});
 });

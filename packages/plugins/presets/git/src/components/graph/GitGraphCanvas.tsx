@@ -1,5 +1,6 @@
+import { ScrollArea } from "@vetta-org/theme-ui/plugin-ui";
 import type { MouseEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { computeGraphLayout, type GraphLine } from "../../git/graphLayout";
 import type { CommitNode } from "../../git/types";
 import { type HostMode, useHostMode } from "../hostTheme";
@@ -104,6 +105,9 @@ export function GitGraphCanvas({
 	const colors = LANE_COLORS[useHostMode()];
 	const layout = useMemo(() => computeGraphLayout(nodes, COLORS_COUNT), [nodes]);
 	const scrollRef = useRef<HTMLDivElement>(null);
+	const setScrollElement = useCallback((element: HTMLDivElement | null) => {
+		scrollRef.current = element;
+	}, []);
 	const onReachEndRef = useRef(onReachEnd);
 	onReachEndRef.current = onReachEnd;
 	const [view, setView] = useState({ top: 0, height: 0 });
@@ -155,7 +159,7 @@ export function GitGraphCanvas({
 	const graphWidth = laneCenterX(visMaxLane) + LANE_WIDTH;
 
 	return (
-		<div ref={scrollRef} className="git-graph-canvas relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+		<ScrollArea edges="none" revealOnHover onScrollRef={setScrollElement} className="git-graph-canvas relative min-h-0 flex-1 overflow-x-hidden">
 			<svg className="pointer-events-none absolute left-0 top-0 z-10" width={graphWidth} height={totalHeight} aria-hidden>
 				<title>git graph</title>
 				{visibleLines.map((line) => (
@@ -206,6 +210,6 @@ export function GitGraphCanvas({
 					);
 				})}
 			</div>
-		</div>
+		</ScrollArea>
 	);
 }

@@ -198,11 +198,11 @@ export function GraphView({
 						style={{ width: Math.max(GRAPH_MIN_WIDTH, Math.min(graphWidth, containerWidth - DETAIL_RESERVED_WIDTH)) }}
 					>
 						{graphBody}
-						<SplitHandle onDrag={onSplitDrag} />
 					</div>
 				) : (
 					<div className="flex min-h-0 flex-1 flex-col overflow-hidden">{graphBody}</div>
 				)}
+				{showDetail && <SplitHandle onDrag={onSplitDrag} />}
 				{showDetail && selectedNode && (
 					<CommitDetailPane
 						key={`${root}:${selectedNode.hash}`}

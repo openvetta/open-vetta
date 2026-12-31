@@ -1,4 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { ScrollArea } from "@vetta-org/theme-ui/plugin-ui";
 import { useCallback, useState } from "react";
 import { notifyError } from "../git/runtime";
 import { applyTurnFiles, getTurnReviewByKey } from "../git/turnReview";
@@ -16,14 +17,16 @@ interface PendingConflict {
 function FileList({ paths }: { paths: readonly string[] }): JSX.Element {
 	const { t } = useTranslation();
 	return (
-		<ul className="max-h-32 overflow-y-auto rounded border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
+		<ScrollArea edges="none" className="max-h-32 rounded border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
+			<ul>
 			{paths.slice(0, CONFLICT_PREVIEW).map((path) => (
 				<li key={path} className="git-mono truncate">
 					{path}
 				</li>
 			))}
 			{paths.length > CONFLICT_PREVIEW && <li className="italic">{t("discard.more", { count: paths.length - CONFLICT_PREVIEW })}</li>}
-		</ul>
+			</ul>
+		</ScrollArea>
 	);
 }
 

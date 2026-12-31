@@ -18,6 +18,9 @@ export type ToolArgumentValidator = ((data: unknown) => boolean) & { errors?: Er
 
 const MAX_CONTENT_CACHED_VALIDATORS = 256;
 
+/** `type` without coercion. It only exists in the compiled copy of a schema, never in what a model or caller sees. */
+const EXACT_TYPE_KEYWORD = "exactType";
+
 // Ajv keys its own compiled-schema cache by schema object identity and keeps entries strongly.
 // Callers rebuild projected schemas per model call, so identity alone is not enough.
 const validatorsBySchema = new WeakMap<object, ToolArgumentValidator>();
@@ -64,6 +67,7 @@ if (!isBrowserExtension) {
 			discriminator: true,
 		});
 		addFormats(ajv);
+		ajv.addKeyword({ keyword: EXACT_TYPE_KEYWORD, errors: false, validate: hasExactType });
 	} catch (_e) {
 		// AJV initialization failed (likely CSP restriction)
 		console.warn("AJV validation disabled due to CSP restrictions");
@@ -133,7 +137,7 @@ function getCompiledValidator(schema: unknown): ToolArgumentValidator {
 		}
 	}
 
-	const transformed = withInferredDiscriminators(schema);
+	const transformed = withExactBranchesFirst(withInferredDiscriminators(schema));
 	const compiled = ajv.compile(transformed) as ToolArgumentValidator;
 	// Ajv retains the schema object in its own strong cache; tool parameter schemas are self-contained,
 	// so drop that entry after compiling to keep memory bounded by our own cache instead.
@@ -162,11 +166,11 @@ function validateToolCallArguments(toolCall: ToolCall, validate: ToolArgumentVal
 	// `validate.errors` is a mutable property on the compiled function: read it in this same
 	// synchronous block, before any other validation can run.
 	const reportedIssues = validate.errors
-		?.filter((error: ErrorObject) => error.keyword !== "if")
+		?.filter((error: ErrorObject) => error.keyword !== "if" && error.keyword !== EXACT_TYPE_KEYWORD)
 		.map(toToolArgumentValidationIssue);
 	const issues =
 		reportedIssues && reportedIssues.length > 0
-			? reportedIssues
+			? withoutRepeatedIssues(reportedIssues)
 			: [{ path: "root", message: "Unknown validation error" }];
 
 	throw new ToolArgumentsValidationError(toolCall.name, issues, toolCall.arguments);
@@ -206,6 +210,14 @@ function serializeStable(value: unknown, seen: Set<object>): string {
 	return JSON.stringify(value) ?? "null";
 }
 
+/** A union reports the same failure with and without coercion; the last one keeps the order of the original branches. */
+function withoutRepeatedIssues(issues: readonly ToolArgumentValidationIssue[]): ToolArgumentValidationIssue[] {
+	return issues.filter(
+		(issue, index) =>
+			!issues.slice(index + 1).some((later) => later.path === issue.path && later.message === issue.message),
+	);
+}
+
 function toToolArgumentValidationIssue(error: ErrorObject): ToolArgumentValidationIssue {
 	const path = error.instancePath ? error.instancePath.substring(1) : error.params.missingProperty || "root";
 	const unexpectedProperty = error.keyword === "additionalProperties" ? error.params.additionalProperty : undefined;
@@ -217,6 +229,63 @@ function toToolArgumentValidationIssue(error: ErrorObject): ToolArgumentValidati
 
 function formatToolArgumentValidationIssueLine(issue: ToolArgumentValidationIssue): string {
 	return `  - ${issue.path}: ${issue.message}`;
+}
+
+/**
+ * Coercion rewrites a value for the first union branch that can take it, even when a later branch accepts the value
+ * as it is: `false` becomes null for `null | boolean`, 5 becomes "5" for `string | number`. Trying every branch
+ * without coercion first leaves values that already match untouched.
+ */
+function withExactBranchesFirst(schema: unknown): unknown {
+	if (Array.isArray(schema)) return schema.map(withExactBranchesFirst);
+	if (!schema || typeof schema !== "object") return schema;
+	const mapped = Object.fromEntries(
+		Object.entries(schema).map(([key, value]) => [key, withExactBranchesFirst(value)]),
+	);
+	const branches = (schema as Record<string, unknown>).anyOf;
+	return Array.isArray(branches) && Array.isArray(mapped.anyOf)
+		? {
+				...mapped,
+				anyOf: [...branches.filter((branch) => !hasIdentifier(branch)).map(withExactTypes), ...mapped.anyOf],
+			}
+		: mapped;
+}
+
+function withExactTypes(schema: unknown): unknown {
+	if (Array.isArray(schema)) return schema.map(withExactTypes);
+	if (!schema || typeof schema !== "object") return schema;
+	const nullable = (schema as Record<string, unknown>).nullable === true;
+	return Object.fromEntries(
+		Object.entries(schema)
+			// Ajv rejects `nullable` without `type`, so the exact type list carries null instead.
+			.filter(([key, value]) => key !== "nullable" || typeof value !== "boolean")
+			.map(([key, value]) =>
+				// A property that happens to be called "type" holds a schema object, not a type name.
+				key === "type" && (typeof value === "string" || Array.isArray(value))
+					? [EXACT_TYPE_KEYWORD, nullable ? [value, "null"].flat() : value]
+					: [key, withExactTypes(value)],
+			),
+	);
+}
+
+/** Ajv refuses to compile the same identifier twice, so a branch that declares one cannot be repeated. */
+function hasIdentifier(schema: unknown): boolean {
+	if (Array.isArray(schema)) return schema.some(hasIdentifier);
+	if (!schema || typeof schema !== "object") return false;
+	return Object.entries(schema).some(([key, value]) =>
+		typeof value === "string" ? key === "$id" || key === "$anchor" || key === "$dynamicAnchor" : hasIdentifier(value),
+	);
+}
+
+function hasExactType(types: string | readonly string[], value: unknown): boolean {
+	return (typeof types === "string" ? [types] : types).some((type) => {
+		if (type === "null") return value === null;
+		if (type === "array") return Array.isArray(value);
+		if (type === "object") return typeof value === "object" && value !== null && !Array.isArray(value);
+		if (type === "integer") return Number.isInteger(value);
+		// string, number and boolean are named like their `typeof`.
+		return typeof value === type;
+	});
 }
 
 function withInferredDiscriminators(schema: unknown): unknown {

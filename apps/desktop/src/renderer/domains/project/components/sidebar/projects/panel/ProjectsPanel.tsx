@@ -97,7 +97,7 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 		) : null;
 	const projectsSection = showProjectsRegion ? (
 		<>
-			<div className={cn("group relative z-20 flex items-center gap-1 pb-1 pr-1", props.projectsToolbarClassName)}>
+			<div className={cn("group relative z-20 flex items-center gap-1 pb-0.5 pr-1", props.projectsToolbarClassName)}>
 				<SidebarProjectDisclosureTrigger
 					contentId={projectsContentId}
 					count={projectsOpen ? undefined : model.projectGroups.length + model.batchGroups.length}
