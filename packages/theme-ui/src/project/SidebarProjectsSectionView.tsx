@@ -27,7 +27,7 @@ export function SidebarProjectsSectionView({
 			{/* Inline z-index keeps the dropdown above the project list below. */}
 			{showToolbar && (
 			<div
-				className={cn("group flex items-center justify-between pb-1 pl-2 pr-3 pt-1", classNames?.toolbar)}
+				className={cn("group flex items-center justify-between pb-0.5 pl-2 pr-3 pt-1", classNames?.toolbar)}
 				style={{ position: "relative", zIndex: 20 }}
 			>
 				{filterSelect}

@@ -148,8 +148,8 @@ export function ArchivedSessionsSection({
 	if (entries.length === 0) return null;
 
 	return (
-		<div className="mt-2 pt-1 pb-4">
-			<div className="group relative z-10 flex items-center gap-1 pb-1 pr-1">
+		<div className="mt-1 pt-1 pb-4">
+			<div className="group relative z-10 flex items-center gap-1 pb-0.5 pr-1">
 				<SidebarProjectDisclosureTrigger
 					contentId={contentId}
 					count={open ? undefined : entries.length}

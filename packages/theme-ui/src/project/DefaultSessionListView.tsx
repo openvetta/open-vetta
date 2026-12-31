@@ -89,7 +89,7 @@ export function DefaultSessionListView<T extends DefaultSessionListViewItem>({
 				<button
 					type="button"
 					onClick={onToggleShowAll}
-					className="flex w-full items-center gap-1 rounded-md px-2.5 py-[6px] text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+					className="flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
 				>
 					<span
 						className={cn(

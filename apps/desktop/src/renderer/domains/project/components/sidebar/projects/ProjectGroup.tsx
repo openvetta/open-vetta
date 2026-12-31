@@ -98,7 +98,7 @@ export const ProjectGroup = memo(function ProjectGroup(props: ProjectGroupProps)
 				remote: model.remote,
 			}}
 			emptySessions={
-				<p className="px-2.5 py-1.5 pl-[36px] text-[12px] text-muted-foreground">
+				<p className="px-2.5 py-1 pl-[36px] text-[12px] text-muted-foreground">
 					{model.noSessionsLabel}
 				</p>
 			}

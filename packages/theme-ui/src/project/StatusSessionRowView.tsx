@@ -138,7 +138,7 @@ export const StatusSessionRowView = memo(function StatusSessionRowView({
 					if (contextMenuEnabled) onOpenContextMenu(event);
 				}}
 				className={cn(
-					"flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg py-1.5 pr-2.5 text-left",
+					"flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg py-1 pr-2.5 text-left",
 					nested ? "pl-6" : "pl-2.5",
 					showMore && "group-hover/session-row:pr-0",
 				)}
