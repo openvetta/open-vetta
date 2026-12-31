@@ -1,0 +1,90 @@
+---
+title: Connect local models
+description: Connect Ollama, LM Studio, or any OpenAI-compatible server on your machine to Vetta and run Agent tasks with a local LLM.
+---
+
+<Takeaways>
+  <li>Choose the OpenAI Compatible provider type and point the Base URL at your local server</li>
+  <li>Use the exact model name your local server lists as the model ID</li>
+  <li>Pick a model that supports tool calling and raise its context length</li>
+</Takeaways>
+
+**Yes.** Vetta connects to any OpenAI-compatible endpoint through **Settings → Models → Add provider**. Ollama, LM Studio, vLLM, and model servers on your local network all work this way. You bring your own models and keys, and Vetta needs no account or sign-in.
+
+This page uses Ollama as the example. LM Studio and other servers differ only in address and model name.
+
+## Before you start
+
+- Ollama or LM Studio is installed and running, and at least one model is downloaded.
+- The model supports **tool calling** (the Ollama model page labels these `tools`). Agent tasks rely on tool calls to read and write files and run commands; a model without them cannot complete that kind of task.
+- The server answers locally: `ollama list` shows your model names.
+
+## Add the local provider
+
+<Steps>
+  <Step>
+    ### Create a custom provider
+
+    Open **Settings → Models**, click **Add provider** in the **Providers** area, and switch to **Custom provider**.
+  </Step>
+  <Step>
+    ### Fill in the connection
+
+    | Field | Ollama | LM Studio |
+    | --- | --- | --- |
+    | API type | `OpenAI Compatible` | `OpenAI Compatible` |
+    | Base URL | `http://localhost:11434/v1` | `http://localhost:1234/v1` |
+    | API key | Any placeholder, for example `ollama` | Any placeholder, for example `lm-studio` |
+
+    Local servers do not check the key. If the form requires one, a placeholder is enough. For LM Studio, use the port shown on its server page.
+  </Step>
+  <Step>
+    ### Register the model
+
+    Click **Add model** and enter the full name shown by `ollama list`, for example `qwen3:8b`, as the **Model ID**. The display name can be anything. Set the context window as described below.
+  </Step>
+  <Step>
+    ### Make it the default and verify
+
+    Choose it under **Default model** at the top of the page, then start a session and send a short message. A reply means the connection works.
+  </Step>
+</Steps>
+
+## Keep the context window consistent on both sides
+
+When input exceeds its context length, Ollama **truncates silently** without an error, and Vetta cannot detect it from the response. The symptom is a model that forgets earlier instructions or never sees the end of a long file.
+
+- Raise the context length on the Ollama side, for example by setting the `OLLAMA_CONTEXT_LENGTH` environment variable and restarting the server.
+- When you register the model in Vetta, enter the same number as the **context window**, not the model's theoretical maximum.
+
+Agent tasks carry project files, tool results, and conversation history, so they pass a few thousand tokens quickly. Start at 32K.
+
+## Network and privacy
+
+- For `localhost`, local network, and `.local` addresses, Vetta does not use the network proxy you configured, so requests never detour through the internet and fail to reach your own machine.
+- Requests go only to the Base URL you entered. Whether anything leaves your machine depends on that server and on the other capabilities you enable, such as web-search MCP servers.
+- If the model runs on another computer or a GPU server, use its local network address as the Base URL and make sure the server listens on that address.
+
+## FAQ
+
+### Can I use local models completely offline?
+
+Model calls, yes. Vetta needs no account, and with a model running locally your conversation is sent only to your local server. Web search, the browser, and MCP servers that need the network still reach the internet, so leave them off when you are offline.
+
+### Do I have to enter an API key?
+
+The local server does not need a real key. If the form will not accept an empty value, enter any placeholder.
+
+### What if the model never calls tools or answers off-topic?
+
+First confirm the model supports tool calling, then confirm the context length is large enough. Very small models can still fail multi-step tasks even with tool support; try a larger model and compare.
+
+### The connection fails. What should I check?
+
+In order: the local server is running; the Base URL includes `/v1`; the model ID matches `ollama list`; the port is not taken by another program. More checks are listed under "Verify the configuration" in [Configure models](/product/models/).
+
+## Next steps
+
+- [Configure models](/product/models/): preset providers, default model, and thinking level.
+- [Run your first complete task](/getting-started/first-task/): complete a verifiable task with the model you just set up.
+- [Configure MCP connectors](/product/mcp/): give a local model access to external tools.

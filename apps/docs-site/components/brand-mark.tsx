@@ -11,7 +11,7 @@ export function BrandMark({ language = "zh" }: { language?: DocsLanguage }) {
 			>
 				<img
 					src="/images/vetta-app-icon.webp"
-					alt=""
+					alt="Vetta"
 					width="32"
 					height="32"
 					className="block size-full rounded-full object-cover"

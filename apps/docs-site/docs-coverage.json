@@ -45,7 +45,7 @@
 			"id": "models",
 			"source": "apps/desktop/src/renderer/domains/settings",
 			"status": "complete",
-			"pages": ["/product/models/"]
+			"pages": ["/product/models/", "/product/local-models/"]
 		},
 		{
 			"id": "abilities",

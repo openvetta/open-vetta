@@ -3,7 +3,7 @@ import { DocsKicker } from "@/components/kicker";
 import { getMDXComponents } from "@/components/mdx";
 import { PageToolbar } from "@/components/page-toolbar";
 import { TocActions } from "@/components/toc-actions";
-import { getGitLastModified } from "@/lib/seo/last-modified";
+import { getContentLastModified } from "@/lib/seo/last-modified";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { breadcrumbItemsFromSlugs, buildPageJsonLd } from "@/lib/seo/schema";
 import { isDocsLanguage, type DocsLanguage } from "@/lib/i18n";
@@ -38,7 +38,7 @@ export default async function Page({ params }: PageProps) {
 	const isHome = page.slugs.length === 0;
 	const pageTitle = page.data.title;
 	const pageDescription = page.data.description;
-	const dateModified = page.absolutePath ? getGitLastModified(page.absolutePath) : undefined;
+	const dateModified = page.absolutePath ? getContentLastModified(page.absolutePath) : undefined;
 	const jsonLd = buildPageJsonLd({
 		title: pageTitle,
 		description: pageDescription,

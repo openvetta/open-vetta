@@ -1,5 +1,5 @@
 import { docsI18n } from "@/lib/i18n";
-import { getGitLastModified } from "@/lib/seo/last-modified";
+import { getContentLastModified } from "@/lib/seo/last-modified";
 import { buildSitemapEntries } from "@/lib/seo/sitemap";
 import { source } from "@/lib/source";
 import type { MetadataRoute } from "next";
@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
 	for (const language of docsI18n.languages) {
 		for (const page of source.getPages(language)) {
-			const modified = page.absolutePath ? getGitLastModified(page.absolutePath) : undefined;
+			const modified = page.absolutePath ? getContentLastModified(page.absolutePath) : undefined;
 			lastModifiedByPath.set(page.url, latestDate(lastModifiedByPath.get(page.url), modified));
 		}
 	}
