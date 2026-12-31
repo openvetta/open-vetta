@@ -40,20 +40,13 @@ export type CommunityTrust = MarketplaceTrust | "unreviewed";
 /** 来源筛选：全部 / 市场条目 / 社区收录 / 随 App 分发的内置能力。只在「公开」分区生效。 */
 export type AbilityProvenanceFilter = "all" | "market" | "community" | "builtin";
 
-/** 能力列表的筛选条件；`types`、`categories` 为空表示不限，选多个时满足其一即可。 */
+/** 能力列表的筛选条件；`types` 为空表示不限类型。 */
 export interface AbilityFilter {
 	types: AbilityType[];
-	/** 市场分类的规范名。只在「公开」分区生效。 */
-	categories: string[];
 	provenance: AbilityProvenanceFilter;
 }
 
-export const EMPTY_ABILITY_FILTER: AbilityFilter = { types: [], categories: [], provenance: "all" };
-
-/** 筛选菜单里的一个分类。`count` 不受分类筛选本身影响。 */
-export interface AbilityCategoryOption extends MarketplaceCategory {
-	count: number;
-}
+export const EMPTY_ABILITY_FILTER: AbilityFilter = { types: [], provenance: "all" };
 
 /** 分组 key：无分类的条目，以及当前只有一项的分类，都归到这一组。 */
 export const ABILITY_CATEGORY_OTHER = "__other__";
@@ -246,8 +239,11 @@ export interface AbilitiesModel {
 	setFilter: (filter: AbilityFilter) => void;
 	/** 经 scope + 搜索 + 来源过滤、未按类型过滤时各 type 的数量。 */
 	typeCounts: Record<AbilityType, number>;
-	/** 当前分区里出现过的分类，多的在前；「个人」没有分类维度，恒为空。 */
-	categoryOptions: AbilityCategoryOption[];
+	/** 分类标签：「公开」里出现过的分类，多的在前；「个人」没有分类，恒为空。 */
+	categories: MarketplaceCategory[];
+	/** 选中的分类，null 为全部。 */
+	category: string | null;
+	setCategory: (category: string | null) => void;
 	/** 经 scope + 搜索 + 筛选过滤后的结果；垫底的那一组只含已显示的部分。 */
 	items: AbilityItem[];
 	loadMore: () => void;

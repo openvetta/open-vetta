@@ -2,6 +2,7 @@
  * 能力页统一模型：数据源（useAbilityData）+ 操作层（useAbilityActions）+ 搜索过滤。
  * 五种 type 共用同一份条目集合，列表页与详情页都从这里取。
  */
+import type { MarketplaceCategory } from "@preload/api";
 import { abilityUpdateCountAtom } from "@shared/store/ability-updates-atoms";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,6 @@ import { groupAbilities, groupPersonalAbilities } from "../lib/group-abilities";
 import {
 	type AbilitiesModel,
 	type AbilityBannerIcon,
-	type AbilityCategoryOption,
 	type AbilityFilter,
 	type AbilityGroup,
 	type AbilityItem,
@@ -49,6 +49,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 	const [scope, setScope] = useState<AbilityScope>(options.initialScope ?? "discover");
 	const [searchQuery, setSearchQuery] = useState(options.initialSearchQuery ?? "");
 	const [filter, setFilter] = useState<AbilityFilter>(EMPTY_ABILITY_FILTER);
+	const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 	const [limit, setLimit] = useState(INITIAL_LIMIT);
 
 	const data = useAbilityData();
@@ -140,8 +141,8 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 
 	const changeScope = useCallback((nextScope: AbilityScope) => {
 		setScope(nextScope);
-		// 「个人」没有来源与分类维度：切换分区时清掉它们，类型筛选跨分区保留。
-		setFilter((current) => ({ ...current, categories: [], provenance: "all" }));
+		// 「个人」没有来源维度：切换分区时清掉来源，类型筛选跨分区保留。
+		setFilter((current) => (current.provenance === "all" ? current : { ...current, provenance: "all" }));
 		setLimit(INITIAL_LIMIT);
 	}, []);
 	const changeSearchQuery = useCallback((value: string) => {
@@ -153,6 +154,21 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		setLimit(INITIAL_LIMIT);
 	}, []);
 
+	const changeCategory = useCallback((next: string | null) => {
+		setSelectedCategory(next);
+		setLimit(INITIAL_LIMIT);
+	}, []);
+
+	const isPersonal = scope === "mine" || scope === "personal";
+	// 不看搜索词与筛选：标签栏不能因为它们增减或换位。
+	const categories = useMemo<MarketplaceCategory[]>(
+		() => (isPersonal ? [] : listAbilityCategories(filterAbilityCatalog(allItems, { scope }))),
+		[allItems, isPersonal, scope],
+	);
+	// 分类随来源停用而消失、或切到「个人」时按全部处理；切回来仍是原来那个标签。
+	const activeCategory = categories.find(({ id }) => id === selectedCategory);
+	const category = activeCategory?.id ?? null;
+
 	// 类型计数不受类型筛选本身影响，否则勾掉一个类型后它的数量就归零、无从判断要不要再勾回来。
 	const typeCounts = useMemo(
 		() =>
@@ -160,26 +176,11 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 				filterAbilityCatalog(allItems, {
 					scope,
 					keyword: searchQuery,
-					categories: filter.categories,
+					category,
 					provenance: filter.provenance,
 				}),
 			),
-		[allItems, scope, searchQuery, filter.categories, filter.provenance],
-	);
-	const categoryOptions = useMemo<AbilityCategoryOption[]>(
-		() =>
-			scope === "mine" || scope === "personal"
-				? []
-				: listAbilityCategories(
-						filterAbilityCatalog(allItems, { scope }),
-						filterAbilityCatalog(allItems, {
-							scope,
-							keyword: searchQuery,
-							types: filter.types,
-							provenance: filter.provenance,
-						}),
-					),
-		[allItems, scope, searchQuery, filter.types, filter.provenance],
+		[allItems, scope, searchQuery, category, filter.provenance],
 	);
 
 	const catalogPage = useMemo(
@@ -188,20 +189,18 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 				scope,
 				keyword: searchQuery,
 				types: filter.types,
-				categories: filter.categories,
+				category,
 				provenance: filter.provenance,
 				limit,
 			}),
-		[allItems, scope, searchQuery, filter, limit],
+		[allItems, scope, searchQuery, filter, category, limit],
 	);
 	const { items, hiddenCount } = catalogPage;
 
 	const groups = useMemo<AbilityGroup[]>(
 		() =>
-			scope === "mine" || scope === "personal"
-				? groupPersonalAbilities(items, hiddenCount)
-				: groupAbilities(items, hiddenCount),
-		[items, hiddenCount, scope],
+			isPersonal ? groupPersonalAbilities(items, hiddenCount) : groupAbilities(items, hiddenCount, activeCategory),
+		[items, hiddenCount, isPersonal, activeCategory],
 	);
 
 	const bannerIcons = useMemo<AbilityBannerIcon[]>(
@@ -251,7 +250,9 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		filter,
 		setFilter: changeFilter,
 		typeCounts,
-		categoryOptions,
+		categories,
+		category,
+		setCategory: changeCategory,
 		items,
 		loadMore: () => setLimit((current) => current + LIMIT_STEP),
 		groups,

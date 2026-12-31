@@ -2,7 +2,6 @@ import type { MarketplaceCategory } from "@preload/api";
 import type { AbilityType } from "@shared/lib/api";
 import {
 	ABILITY_CATEGORY_CONNECTORS,
-	type AbilityCategoryOption,
 	type AbilityItem,
 	type AbilityProvenanceFilter,
 	type AbilityScope,
@@ -13,8 +12,8 @@ import { isMarketAbilityListed } from "./merge-ability-catalogs";
 export interface AbilityCatalogQuery {
 	scope: AbilityScope;
 	keyword?: string;
-	/** 市场分类的规范名，满足其一即可；为空不限。 */
-	categories?: string[];
+	/** 市场分类的规范名；为空不限。 */
+	category?: string | null;
 	types?: AbilityItem["type"][];
 	sourceIds?: string[];
 	/** 来源维度：`market` 只留市场条目，`community` 只留社区收录的，`builtin` 只留随 App 分发的内置能力；缺省不限。 */
@@ -129,14 +128,13 @@ export function getAbilityCategories(item: AbilityItem): MarketplaceCategory[] {
 export function filterAbilityCatalog(items: AbilityItem[], filter: AbilityCatalogFilter): AbilityItem[] {
 	const keyword = filter.keyword?.trim().toLowerCase() ?? "";
 	const types = filter.types?.length ? new Set(filter.types) : null;
-	const categories = filter.categories?.length ? new Set(filter.categories) : null;
 	const sourceIds = filter.sourceIds ? new Set(filter.sourceIds) : null;
 	const provenance = filter.provenance && filter.provenance !== "all" ? filter.provenance : null;
 	const isPublic = isPublicScope(filter.scope);
 	return items
 		.filter((item) => (isPublic ? isAbilityListedInDiscover(item) : isAbilityListedInPersonal(item)))
 		.filter((item) => !keyword || item.searchTerms.some((term) => term.toLowerCase().includes(keyword)))
-		.filter((item) => !categories || getAbilityCategories(item).some(({ id }) => categories.has(id)))
+		.filter((item) => !filter.category || getAbilityCategories(item).some(({ id }) => id === filter.category))
 		.filter((item) => !types || types.has(item.type))
 		.filter((item) => !sourceIds || sourceIds.has(sourceId(item)))
 		.filter((item) => !provenance || provenanceOf(item) === provenance)
@@ -153,33 +151,19 @@ export function countAbilitiesByType(items: AbilityItem[]): Record<AbilityType, 
 	return counts;
 }
 
-/**
- * 筛选菜单的分类选项：`listed` 决定列出哪些、怎么排，`matching` 只决定数量，
- * 这样改搜索词或其他筛选时选项不会消失或跳位。
- */
-export function listAbilityCategories(listed: AbilityItem[], matching: AbilityItem[]): AbilityCategoryOption[] {
-	const options = new Map<string, AbilityCategoryOption & { total: number }>();
-	for (const item of listed) {
+/** 条目里出现过的全部分类，多的在前。 */
+export function listAbilityCategories(items: AbilityItem[]): MarketplaceCategory[] {
+	const categories = new Map<string, MarketplaceCategory & { total: number }>();
+	for (const item of items) {
 		for (const { id, i18n } of getAbilityCategories(item)) {
-			const option = options.get(id);
-			if (option) {
-				option.total += 1;
-				// 不同来源可能只提供部分语言，逐语言补齐。
-				option.i18n = { ...i18n, ...option.i18n };
-			} else {
-				options.set(id, { id, i18n, total: 1, count: 0 });
-			}
+			const known = categories.get(id);
+			// 不同来源可能只提供部分语言，逐语言补齐。
+			categories.set(id, { id, i18n: { ...i18n, ...known?.i18n }, total: (known?.total ?? 0) + 1 });
 		}
 	}
-	for (const item of matching) {
-		for (const { id } of getAbilityCategories(item)) {
-			const option = options.get(id);
-			if (option) option.count += 1;
-		}
-	}
-	return [...options.values()]
+	return [...categories.values()]
 		.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id))
-		.map(({ id, i18n, count }) => ({ id, i18n, count }));
+		.map(({ id, i18n }) => ({ id, i18n }));
 }
 
 /**

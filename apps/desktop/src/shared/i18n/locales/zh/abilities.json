@@ -31,10 +31,13 @@
 	"search": {
 		"placeholder": "搜索能力"
 	},
+	"category": {
+		"label": "分类",
+		"all": "全部"
+	},
 	"filter": {
 		"trigger": "筛选",
 		"type": "类型",
-		"category": "分类",
 		"provenance": "来源",
 		"provenanceOption": {
 			"all": "全部",

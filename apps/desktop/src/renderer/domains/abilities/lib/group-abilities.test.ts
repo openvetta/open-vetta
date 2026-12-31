@@ -130,4 +130,24 @@ describe("community plugins", () => {
 		expect(groups[2]?.items.map((item) => item.slug)).toEqual(["stranger", "friend"]);
 		expect(groups[0]?.items.map((item) => item.slug)).toEqual(["ours", "design"]);
 	});
+
+	it("keeps one official group while a category is open, whatever each item's first category is", () => {
+		const design = { id: "Design", i18n: { zh: "设计", en: "Design" } };
+		const groups = groupAbilities(
+			[
+				ability("also-design", { category: "Development", categoryI18n: { zh: "开发" } }),
+				ability("builtin", { isBuiltin: true, category: "" }),
+				community("stranger", "unreviewed"),
+			],
+			7,
+			design,
+		);
+		expect(
+			groups.map(({ category, categoryI18n, hiddenCount }) => ({ category, categoryI18n, hiddenCount })),
+		).toEqual([
+			{ category: "Design", categoryI18n: design.i18n, hiddenCount: undefined },
+			{ category: ABILITY_CATEGORY_VETTA_BUILTIN, categoryI18n: undefined, hiddenCount: undefined },
+			{ category: ABILITY_GROUP_COMMUNITY, categoryI18n: undefined, hiddenCount: 7 },
+		]);
+	});
 });

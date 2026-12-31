@@ -28,6 +28,7 @@ import {
 } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
 import { AbilityCard } from "./AbilityCard";
+import { AbilityCategoryTabs } from "./AbilityCategoryTabs";
 import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMenu";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AbilityUpdatesStage } from "./AbilityUpdatesStage";
@@ -240,7 +241,6 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 								<AbilityFilterMenu
 									filter={model.filter}
 									counts={model.typeCounts}
-									categories={model.categoryOptions}
 									showProvenance={isPublic}
 									onChange={model.setFilter}
 								/>
@@ -262,11 +262,20 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 									onCreateSwarmSkill={() => {
 										// 蜂巢技能只列在「公开」的蜂巢技能栏里。
 										model.setScope("discover");
+										model.setCategory(null);
 										createSwarmSkill();
 									}}
 								/>
 							</div>
 						</div>
+
+						{model.categories.length > 0 && (
+							<AbilityCategoryTabs
+								categories={model.categories}
+								value={model.category}
+								onChange={model.setCategory}
+							/>
+						)}
 
 						{model.errors.length > 0 && (
 							<div className="flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-[12px] text-muted-foreground/70">

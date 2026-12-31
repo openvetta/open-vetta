@@ -15,40 +15,31 @@ import {
 	DropdownMenuTrigger,
 } from "@vetta-org/ui";
 import { useTranslation } from "react-i18next";
-import { resolveCategoryLabel } from "../lib/ability-presentation";
-import {
-	type AbilityCategoryOption,
-	type AbilityFilter,
-	type AbilityProvenanceFilter,
-	EMPTY_ABILITY_FILTER,
-} from "../types";
+import { type AbilityFilter, type AbilityProvenanceFilter, EMPTY_ABILITY_FILTER } from "../types";
 
 const TYPE_ORDER: AbilityType[] = ["skill", "mcp", "plugin", "bundle"];
 const PROVENANCE_ORDER: AbilityProvenanceFilter[] = ["all", "market", "community", "builtin"];
 
 /** 生效中的筛选项数；按钮用它提示「列表被筛过」，否则面板一关用户会以为能力丢了。 */
 export function countActiveAbilityFilters(filter: AbilityFilter): number {
-	return filter.types.length + filter.categories.length + (filter.provenance === "all" ? 0 : 1);
+	return filter.types.length + (filter.provenance === "all" ? 0 : 1);
 }
 
-/** 能力列表筛选：平时只是一个图标按钮，点开后按来源（单选）、类型与分类（多选）筛选；来源和分类仅「公开」有。 */
+/** 能力列表筛选：平时只是一个图标按钮，点开后按来源（仅「公开」，单选）与类型（多选）筛选。 */
 export function AbilityFilterMenu({
 	filter,
 	counts,
-	categories,
 	showProvenance,
 	onChange,
 }: {
 	filter: AbilityFilter;
 	/** 各类型在当前分区与搜索下的数量，不受类型筛选本身影响。 */
 	counts: Record<AbilityType, number>;
-	/** 可选的分类；为空时隐藏该组。 */
-	categories: AbilityCategoryOption[];
 	/** 「个人」分区没有来源维度，隐藏该组。 */
 	showProvenance: boolean;
 	onChange: (filter: AbilityFilter) => void;
 }): JSX.Element {
-	const { t, i18n } = useTranslation("abilities");
+	const { t } = useTranslation("abilities");
 	const activeCount = countActiveAbilityFilters(filter);
 
 	const toggleType = (type: AbilityType) => {
@@ -56,13 +47,6 @@ export function AbilityFilterMenu({
 			? filter.types.filter((current) => current !== type)
 			: [...filter.types, type];
 		onChange({ ...filter, types });
-	};
-
-	const toggleCategory = (id: string) => {
-		const next = filter.categories.includes(id)
-			? filter.categories.filter((current) => current !== id)
-			: [...filter.categories, id];
-		onChange({ ...filter, categories: next });
 	};
 
 	// 筛选常要连着改几项，勾选后菜单不收起。
@@ -122,22 +106,6 @@ export function AbilityFilterMenu({
 							trailing={counts[type]}
 						>
 							{t(`type.${type}`)}
-						</DropdownMenuCheckboxItem>
-					);
-				})}
-				{categories.length > 0 && <DropdownMenuLabel>{t("filter.category")}</DropdownMenuLabel>}
-				{categories.map(({ id, i18n: labels, count }) => {
-					const checked = filter.categories.includes(id);
-					return (
-						<DropdownMenuCheckboxItem
-							key={id}
-							checked={checked}
-							disabled={count === 0 && !checked}
-							onCheckedChange={() => toggleCategory(id)}
-							onSelect={keepOpen}
-							trailing={count}
-						>
-							{resolveCategoryLabel(id, labels, i18n.language)}
 						</DropdownMenuCheckboxItem>
 					);
 				})}

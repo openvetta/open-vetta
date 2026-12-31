@@ -350,11 +350,28 @@ it("groups the catalog under category headings and drops them once a search leav
 	expect(section?.textContent).toContain("Skill A");
 	expect(section?.textContent).not.toContain("Skill C");
 
+	// 分类标签：只有一项的分类也能单独看；搜索不会让标签消失，切到「个人」再回来仍是原来那个。
+	const cards = () => screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+	const tabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
+	expect(tabs()).toEqual(["All", "Documents", "Browser"]);
+	expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
+	await user.click(screen.getByRole("tab", { name: "Browser" }));
+	expect(cards()).toEqual(["Skill C"]);
+	await user.click(screen.getByRole("button", { name: "Personal" }));
+	expect(tabs()).toEqual([]);
+	await user.click(screen.getByRole("button", { name: "Public" }));
+	expect(screen.getByRole("tab", { name: "Browser" }).getAttribute("aria-selected")).toBe("true");
+	screen.getByRole("tab", { name: "Browser" }).focus();
+	await user.keyboard("{ArrowRight}");
+	expect(document.activeElement).toBe(screen.getByRole("tab", { name: "All" }));
+	expect(cards()).toHaveLength(3);
+
 	await user.type(screen.getByPlaceholderText("Search abilities"), "Skill A");
 	await waitFor(() => expect(screen.queryByRole("heading", { level: 3, name: "Skill B" })).toBeNull());
 	expect(screen.getByRole("heading", { level: 3, name: "Skill A" })).toBeTruthy();
 	expect(headings()).not.toContain("Documents");
 	expect(headings()).not.toContain("Other");
+	expect(tabs()).toEqual(["All", "Documents", "Browser"]);
 	view.unmount();
 });
 
@@ -452,14 +469,12 @@ it("filters the list by type and source through the filter menu and clears it fr
 	// 勾选后菜单不收起，可以接着选来源。
 	view.rerender(<AbilitiesPageView model={result.current} />);
 	expect(screen.getByRole("menuitemcheckbox", { name: /MCP/ }).getAttribute("aria-checked")).toBe("true");
-	await user.click(screen.getByRole("menuitemcheckbox", { name: /General/ }));
-	view.rerender(<AbilitiesPageView model={result.current} />);
 	await user.click(screen.getByRole("menuitemradio", { name: "Marketplace" }));
-	expect(result.current.filter).toEqual({ types: ["mcp"], categories: ["General"], provenance: "market" });
+	expect(result.current.filter).toEqual({ types: ["mcp"], provenance: "market" });
 	await user.keyboard("{Escape}");
 
 	act(() => result.current.setScope("mine"));
-	expect(result.current.filter).toEqual({ types: ["mcp"], categories: [], provenance: "all" });
+	expect(result.current.filter).toEqual({ types: ["mcp"], provenance: "all" });
 
 	act(() => result.current.setScope("discover"));
 	act(() => result.current.setSearchQuery("Skill"));
