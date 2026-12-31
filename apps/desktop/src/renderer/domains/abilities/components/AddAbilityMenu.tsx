@@ -29,7 +29,7 @@ export function AddAbilityMenu({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button type="button" variant="outline">
+				<Button type="button" variant="ghost">
 					<span className="icon-[solar--add-circle-linear] h-3.5 w-3.5" />
 					<span>{t("add.trigger")}</span>
 					<span className="icon-[solar--alt-arrow-down-linear] h-3 w-3 text-muted-foreground/60" />
