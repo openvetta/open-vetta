@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"type": "skill",
 	"slug": "plugin-dev",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"detail": {
 		"blocks": [
 			{
@@ -11,7 +11,7 @@
 					"template": "chat-over-canvas",
 					"canvas": "code",
 					"user_prompt": "帮我做一个 Vetta 插件，把每天的待办放进侧栏。",
-					"assistant_reply": "我先问清插件 id、要解决的问题和权限，再起工程、读最新手册、装进你的 Vetta，并用热更新迭代。"
+					"assistant_reply": "我建议放在侧边面板，先做能添加和勾选的第一版。你确认后我就开始，做好直接装进你的 Vetta。"
 				}
 			},
 			{
@@ -20,7 +20,7 @@
 				"items": [
 					{
 						"title": "先问清再动手",
-						"description": "插件 id、名称、要解决的问题和权限都先跟你确认，不替你臆测。",
+						"description": "做什么、放在哪、需要哪些权限，先跟你说清楚再开始。",
 						"icon": "solar:chat-round-dots-linear"
 					},
 					{
@@ -42,6 +42,11 @@
 						"title": "交付前自检",
 						"description": "权限、样式、错误上报和多语言逐项过一遍。",
 						"icon": "solar:clipboard-check-linear"
+					},
+					{
+						"title": "自己用、分享或发布",
+						"description": "可以只留着自己用，导出插件包发给别人，也可以发布到社区。",
+						"icon": "solar:share-linear"
 					}
 				]
 			}
@@ -55,7 +60,7 @@
 							"template": "chat-over-canvas",
 							"canvas": "code",
 							"user_prompt": "Build me a Vetta plugin that puts my daily to-dos in the sidebar.",
-							"assistant_reply": "I'll first confirm the plugin id, the problem and the permissions, then scaffold the project, read the latest manual, install it into your Vetta and iterate with hot reload."
+							"assistant_reply": "I suggest a side panel, starting with adding and checking off to-dos. Once you agree I'll build it and install it into your Vetta."
 						}
 					},
 					{
@@ -64,7 +69,7 @@
 						"items": [
 							{
 								"title": "Ask before building",
-								"description": "Plugin id, name, the problem to solve and permissions are confirmed with you first, never guessed.",
+								"description": "What it does, where it appears and which permissions it needs are agreed with you before work starts.",
 								"icon": "solar:chat-round-dots-linear"
 							},
 							{
@@ -86,6 +91,11 @@
 								"title": "Self-check before handoff",
 								"description": "Permissions, styling, error reporting and i18n are checked one by one.",
 								"icon": "solar:clipboard-check-linear"
+							},
+							{
+								"title": "Keep, share or publish",
+								"description": "Keep it to yourself, export a package to send to someone, or publish it to the community.",
+								"icon": "solar:share-linear"
 							}
 						]
 					}
