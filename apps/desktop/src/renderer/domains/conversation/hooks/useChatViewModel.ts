@@ -1,3 +1,4 @@
+import { useRemoteSessionHost } from "@shared/hooks/useRemoteSessionHost";
 import {
 	activeSessionAtom,
 	activeSessionCwdAtom,
@@ -32,7 +33,6 @@ import { selectAtom } from "jotai/utils";
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatViewModelResult } from "../components/chat-view/types";
-import { useRemoteSessionHost } from "./useRemoteSessionHost";
 
 /**
  * ChatView 只需要当前会话的 path / cwd。订阅 activeSession 整个对象会让流式期间

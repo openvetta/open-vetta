@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { NewSessionHeaderActions } from "./new-session/NewSessionHeaderActions";
 import { NewSessionPageView } from "./new-session/NewSessionPageView";
 import { useNewSessionPageModel } from "./new-session/useNewSessionPageModel";
-import { useSessionTabTitle } from "../hooks/useRemoteSessionHost";
+import { useSessionTabTitle } from "@shared/hooks/useRemoteSessionHost";
 import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 
 export function NewSessionPage(): JSX.Element {

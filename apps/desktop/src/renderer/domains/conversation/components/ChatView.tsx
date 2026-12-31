@@ -19,7 +19,7 @@ import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-run
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
 import { useChatViewModel } from "../hooks/useChatViewModel";
-import { useSessionTabTitle } from "../hooks/useRemoteSessionHost";
+import { useSessionTabTitle } from "@shared/hooks/useRemoteSessionHost";
 import { useWindowPinAction } from "../hooks/useWindowPinAction";
 import { useBottomPanelToggle } from "@domains/bottom-panel/hooks/useBottomPanelToggle";
 import { useOpenTerminal } from "@domains/bottom-panel/hooks/useOpenTerminal";

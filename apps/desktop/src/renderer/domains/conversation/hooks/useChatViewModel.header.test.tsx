@@ -19,7 +19,7 @@ vi.mock("react-i18next", () => {
 const { useChatViewModel } = await import("./useChatViewModel.js");
 const atoms = await import("@shared/store/atoms");
 const standalone = await import("@shared/store/standalone-activity-atoms");
-const { useSessionTabTitle } = await import("./useRemoteSessionHost.js");
+const { useSessionTabTitle } = await import("@shared/hooks/useRemoteSessionHost");
 
 function stubVettaWindow(): void {
 	Object.defineProperty(window, "vetta", {

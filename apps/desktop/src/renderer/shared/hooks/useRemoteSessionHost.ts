@@ -1,13 +1,17 @@
-import { useSshHost } from "@shared/hooks/useSshHost";
 import { parseProjectLocation } from "@vetta/ssh-transport/project-uri";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useSshHost } from "./useSshHost";
 
 export interface RemoteSessionHost {
+	readonly hostId: string;
 	/** 主机名；还没查到或主机已被删除时退回「远程」，不把 hostId 那串 UUID 摆给用户看。 */
 	readonly label: string;
 	/** 悬停提示：名字可以重复也可以改，连接目标才没有歧义，所以两者连同远端路径都写上。 */
 	readonly origin: string;
+	/** `user@host` 或 ssh config 别名（带非默认端口）；主机没查到时为 null。 */
+	readonly target: string | null;
+	readonly remotePath: string;
 }
 
 /** 运行目录在远程（SSH）主机上时给出主机信息，本地目录为 null。 */
@@ -21,7 +25,14 @@ export function useRemoteSessionHost(cwd: string | null | undefined): RemoteSess
 	return useMemo(() => {
 		if (!location) return null;
 		const label = host?.label ?? t("chatView.remoteBadge");
-		return { label, origin: `${host ? `${host.label} (${host.target})` : label}:${location.remotePath}` };
+		const target = host ? (host.port === undefined ? host.target : `${host.target}:${host.port}`) : null;
+		return {
+			hostId: location.hostId,
+			label,
+			origin: `${target ? `${label} (${target})` : label}:${location.remotePath}`,
+			target,
+			remotePath: location.remotePath,
+		};
 	}, [host, location, t]);
 }
 

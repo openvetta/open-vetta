@@ -134,6 +134,11 @@ describe("the project and worktree crumb before the session title", () => {
 		expect(icon.previousElementSibling?.textContent).toBe("app");
 		expect(container.textContent).toBe("app/");
 
+		await userEvent.hover(icon);
+		expect(await screen.findByText("root@10.0.0.2")).toBeDefined();
+		expect(screen.getByText("/srv/app")).toBeDefined();
+		await userEvent.unhover(icon);
+
 		rerender(<SessionHeaderCrumb cwd="/repo" inTab />);
 		expect(screen.queryByRole("img")).toBeNull();
 	});
