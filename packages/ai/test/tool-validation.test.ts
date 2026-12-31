@@ -91,4 +91,63 @@ describe("tool argument validation", () => {
 			expect(error.message).toContain("do not expose");
 		}
 	});
+
+	it("does not coerce values that already match a later union branch", () => {
+		const tool = {
+			name: "write_rows",
+			description: "Write rows",
+			parameters: Type.Object({
+				overwrite: Type.Optional(Type.Union([Type.Null(), Type.Boolean()])),
+				offset: Type.Optional(Type.Union([Type.Null(), Type.Integer()])),
+				note: Type.Optional(Type.Union([Type.Null(), Type.String()])),
+				rows: Type.Array(Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()])),
+				target: Type.Union([Type.Object({ id: Type.String() }), Type.Object({ id: Type.Integer() })]),
+			}),
+		};
+		const args = { overwrite: false, offset: 0, note: "", rows: ["5", 5, 0, false, "", null], target: { id: 7 } };
+
+		expect(
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "write_rows", arguments: args }),
+		).toEqual(args);
+	});
+
+	it("still coerces union values that match no branch, without touching the other arguments", () => {
+		const tool = {
+			name: "list",
+			description: "List items",
+			parameters: Type.Object({
+				limit: Type.Union([Type.Null(), Type.Integer()]),
+				archived: Type.Union([Type.Null(), Type.Boolean()]),
+			}),
+		};
+
+		expect(
+			validateToolArguments(tool, {
+				type: "toolCall",
+				id: "call",
+				name: "list",
+				arguments: { limit: "20", archived: false },
+			}),
+		).toEqual({ limit: 20, archived: false });
+	});
+
+	it("reports each failure of a union once", () => {
+		const tool = {
+			name: "list",
+			description: "List items",
+			parameters: Type.Object({ limit: Type.Union([Type.Null(), Type.Integer()]) }),
+		};
+
+		try {
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "list", arguments: { limit: "many" } });
+			expect.unreachable("expected validation failure");
+		} catch (error) {
+			if (!(error instanceof ToolArgumentsValidationError)) throw error;
+			expect(error.issues).toEqual([
+				{ path: "limit", message: "must be null" },
+				{ path: "limit", message: "must be integer" },
+				{ path: "limit", message: "must match a schema in anyOf" },
+			]);
+		}
+	});
 });
