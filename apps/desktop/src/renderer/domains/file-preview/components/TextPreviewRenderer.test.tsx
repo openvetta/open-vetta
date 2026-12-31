@@ -55,4 +55,22 @@ describe("TextPreviewRenderer", () => {
 		const rendered = renderPreview({ content, extension: "md", renderLargeDocuments: true });
 		expect(rendered.getByTestId("markdown")).toBeTruthy();
 	});
+
+	it.each([
+		["a rendered document", "# Title", "md", ".text-preview-content"],
+		["a huge source", huge, "ts", ".cm-scroller"],
+	])("shows the shared scrollbar for %s and thickens it near the pointer", (_name, content, extension, selector) => {
+		const { container, unmount } = renderPreview({ content, extension });
+		const scroller = container.querySelector<HTMLElement>(selector);
+		if (!scroller) throw new Error("no scroll container");
+		expect(scroller.matches(".presence-scrollbar-host .presence-scrollbar")).toBe(true);
+		vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 400));
+		const moveTo = (clientX: number) =>
+			scroller.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX, clientY: 50 }));
+		moveTo(295);
+		expect(scroller.dataset.scrollbar).toBe("active");
+		moveTo(100);
+		expect(scroller.dataset.scrollbar).toBeUndefined();
+		unmount();
+	});
 });

@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 文件编辑器与只读源码视图改用与文件树相同的滚动条：指针移进来才显示，靠近时变粗。`ScrollArea`、`ScrollFade` 的 `edges` 新增 `"none"`，不加渐隐遮罩。
 - `MarkdownPreviewView` 新增可选的 `documentHtml`：按文档渲染安全的 HTML 子集，图片随文字排列、点击放大；新增可选的 `onOpenFile`，接收文档里的相对链接。`#锚点` 链接会滚动到对应标题，链接不再导航宿主窗口。不传 `documentHtml` 时排版不变。
 
 ## [0.11.0] — 2026-12-30

@@ -13,7 +13,8 @@ export interface ScrollAreaProps extends Omit<ScrollFadeProps, "axis" | "opaqueR
 
 /**
  * 通用纵向滚动区，滚动条与会话页相同：平时是淡细线，指到轨道上变粗，指针离开应用时隐藏。
- * 还有内容没滚到的一边会渐隐（`edges`、`fadeSize` 同 `ScrollFade`），滚动条本身不跟着淡出。
+ * 还有内容没滚到的一边会渐隐（`edges`、`fadeSize` 同 `ScrollFade`），滚动条本身不跟着淡出；
+ * 长文档这类不需要渐隐的地方传 `edges="none"`。外层加 `presence-scrollbar-host` 时，指针移进来才显示滚动条。
  *
  * 高度由调用方给（如 `min-h-0 flex-1` 或 `max-h-*`）。滚动容器由别的库创建时，改用
  * `presence-scrollbar` 类名加 `attachScrollbarPresence`。

@@ -1,13 +1,13 @@
 import { resolvedThemeAtom } from "@shared/store/atoms";
+import { ScrollArea } from "@vetta-org/theme-ui/shared/ScrollArea";
 import { useAtomValue } from "jotai";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { CodePreview } from "../../activity-panel/components/previews/CodePreview";
 import { HtmlPreview } from "../../activity-panel/components/previews/HtmlPreview";
 import { MarkdownPreview } from "../../activity-panel/components/previews/MarkdownPreview";
 
 const MARKDOWN_EXTENSIONS = new Set(["md", "mdx", "markdown"]);
 const HTML_EXTENSIONS = new Set(["html", "htm", "xhtml"]);
-const SCROLL_WRAP = "text-preview-content min-h-0 flex-1 overflow-y-auto";
 
 /**
  * Markdown and HTML are parsed and laid out whole on the renderer thread. Past this size a
@@ -17,6 +17,17 @@ export const RENDERED_PREVIEW_SIZE_LIMIT = 200_000;
 
 export function isRenderedPreviewExtension(extension: string): boolean {
 	return MARKDOWN_EXTENSIONS.has(extension) || HTML_EXTENSIONS.has(extension);
+}
+
+/** Same scrollbar as the file tree: shown while the pointer is inside, thicker when it is near. */
+function PreviewScrollArea({ children }: { children: ReactNode }): JSX.Element {
+	return (
+		<div className="presence-scrollbar-host flex min-h-0 flex-1 flex-col">
+			<ScrollArea edges="none" className="text-preview-content min-h-0 flex-1">
+				{children}
+			</ScrollArea>
+		</div>
+	);
 }
 
 export function TextPreviewRenderer({
@@ -47,14 +58,14 @@ export function TextPreviewRenderer({
 	}
 	if (rendered && MARKDOWN_EXTENSIONS.has(extension)) {
 		return (
-			<div className={SCROLL_WRAP}>
+			<PreviewScrollArea>
 				<MarkdownPreview content={content} sourcePath={sourcePath} />
-			</div>
+			</PreviewScrollArea>
 		);
 	}
 	return (
-		<div className={SCROLL_WRAP}>
+		<PreviewScrollArea>
 			<CodePreview content={displayContent} extension={extension} theme={theme} />
-		</div>
+		</PreviewScrollArea>
 	);
 }

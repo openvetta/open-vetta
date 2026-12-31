@@ -24,8 +24,8 @@ export interface ScrollFadeProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 	 * stays faint behind it, so labels on the overlay remain readable. Replaces `fadeSize` at the bottom. Vertical only.
 	 */
 	bottomInset?: number;
-	/** Which edges fade while there is more content beyond them. Default `"bottom"`. */
-	edges?: "bottom" | "both";
+	/** Which edges fade while there is more content beyond them; `"none"` applies no mask. Default `"bottom"`. */
+	edges?: "bottom" | "both" | "none";
 	/** Scroll direction. `"x"` fades the right edge, and the left one with `edges="both"`. Default `"y"`. */
 	axis?: "x" | "y";
 	/** Width (px) of a strip along the right edge that never fades, e.g. the scrollbar. Vertical only. */
@@ -61,7 +61,7 @@ export function ScrollFade({
 	);
 
 	useEffect(() => {
-		if (!el) {
+		if (!el || edges === "none") {
 			setCanScrollMore(false);
 			setCanScrollBack(false);
 			return;
@@ -113,7 +113,7 @@ export function ScrollFade({
 			ro.disconnect();
 			mo.disconnect();
 		};
-	}, [el, axis]);
+	}, [el, axis, edges]);
 
 	const fadeTop = edges === "both" && canScrollBack;
 	// 不能只靠浮层自己的背景模糊：半透明窗口里模糊的结果同样半透明，盖不住底下清晰的文字，所以由内容自己淡下去。
