@@ -11,7 +11,10 @@ vi.mock("react-i18next", async (original) => ({
 }));
 
 const readFile = vi.fn(async (_path: string) => ({ content: "aW1n", encoding: "base64" as const }));
-const openExternal = vi.fn(async () => {});
+const openedSites: string[] = [];
+const openExternal = async (url: string) => {
+	openedSites.push(url);
+};
 const scrolled: Element[] = [];
 
 /** jsdom has no workers; answers every formula request with recognisable markup. */
@@ -46,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	scrolled.length = 0;
+	openedSites.length = 0;
 	vi.clearAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -117,7 +121,7 @@ describe("Markdown file preview", () => {
 		expect(scrolled.map((element) => element.textContent)).toEqual(["为什么选择 Open Vetta"]);
 
 		fireEvent.click(await screen.findByRole("img", { name: "Site" }));
-		expect(openExternal).toHaveBeenCalledWith("https://example.test");
+		expect(openedSites).toEqual(["https://example.test"]);
 
 		fireEvent.click(screen.getByRole("link", { name: "Guide" }));
 		expect(store.get(inlineFilePreviewAtom)).toEqual({ name: "guide one.md", path: "/repo/docs/guide one.md" });
