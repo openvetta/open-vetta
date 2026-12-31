@@ -4,6 +4,9 @@ import { useRef } from "react";
  * Thin drag handle for a splitter. Reports incremental deltas along the split
  * axis: `vertical` (a column divider, reports X) or `horizontal` (a row
  * divider, reports Y).
+ *
+ * A vertical handle goes between the two columns: it takes no width and reaches
+ * into the right one, since on the left it would cover that column's scrollbar.
  */
 export function SplitHandle({
 	onDrag,
@@ -37,15 +40,22 @@ export function SplitHandle({
 		window.addEventListener("pointerup", up);
 	};
 
+	if (orientation === "horizontal") {
+		return (
+			<div
+				onPointerDown={onPointerDown}
+				title={title}
+				className="absolute bottom-0 left-0 z-10 h-1 w-full cursor-row-resize bg-transparent transition-colors hover:bg-accent"
+			/>
+		);
+	}
 	return (
-		<div
-			onPointerDown={onPointerDown}
-			title={title}
-			className={
-				orientation === "vertical"
-					? "absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize bg-transparent transition-colors hover:bg-accent"
-					: "absolute bottom-0 left-0 z-10 h-1 w-full cursor-row-resize bg-transparent transition-colors hover:bg-accent"
-			}
-		/>
+		<div className="relative w-0 shrink-0">
+			<div
+				onPointerDown={onPointerDown}
+				title={title}
+				className="absolute left-0 top-0 z-10 h-full w-1 cursor-col-resize bg-transparent transition-colors hover:bg-accent"
+			/>
+		</div>
 	);
 }

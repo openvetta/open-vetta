@@ -1,4 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { ScrollArea } from "@vetta-org/theme-ui/plugin-ui";
 import { Button } from "@vetta-org/ui";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -314,8 +315,8 @@ export function GitChanges({ root, groups, onOpenCommit }: { root: string; group
 								);
 							})}
 						</div>
-						{wide && <SplitHandle onDrag={onSplitDrag} />}
 					</div>
+					{wide && <SplitHandle onDrag={onSplitDrag} />}
 					{wide && (
 						<div className="flex min-w-0 flex-1 flex-col">
 							<DiffStack
@@ -339,14 +340,16 @@ export function GitChanges({ root, groups, onOpenCommit }: { root: string; group
 				description={t("discard.description")}
 				detail={
 					actions.pendingDiscard && (
-						<ul className="max-h-32 overflow-y-auto rounded border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
+						<ScrollArea edges="none" className="max-h-32 rounded border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
+							<ul>
 							{[...actions.pendingDiscard.tracked, ...actions.pendingDiscard.untracked].slice(0, DISCARD_PREVIEW).map((path) => (
 								<li key={path} className="truncate">
 									{path}
 								</li>
 							))}
 							{discardCount > DISCARD_PREVIEW && <li className="italic">{t("discard.more", { count: discardCount - DISCARD_PREVIEW })}</li>}
-						</ul>
+							</ul>
+						</ScrollArea>
 					)
 				}
 				confirmLabel={t("discard.confirm")}

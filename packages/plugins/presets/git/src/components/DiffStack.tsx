@@ -1,4 +1,5 @@
 import { Virtualizer } from "@pierre/diffs/react";
+import { attachScrollbarPresence } from "@vetta-org/theme-ui/plugin-ui";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -52,6 +53,12 @@ export function DiffStack<T extends DiffStackItem>({
 	onActiveChangeRef.current = onActiveChange;
 
 	const scrollRoot = useCallback(() => contentRef.current?.closest<HTMLElement>(".git-diff-scroll") ?? null, []);
+
+	// The scroll element belongs to the diff library, so it gets the ScrollArea scrollbar by hand.
+	useEffect(() => {
+		const root = scrollRoot();
+		return root ? attachScrollbarPresence(root) : undefined;
+	}, [scrollRoot]);
 
 	/**
 	 * The file a jump is heading for. Diffs above it are still loading when the
@@ -162,7 +169,7 @@ export function DiffStack<T extends DiffStackItem>({
 	}, [scrollRoot, itemKeys]);
 
 	return (
-		<Virtualizer className="git-diff-scroll bg-panel min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]">
+		<Virtualizer className="git-diff-scroll presence-scrollbar presence-scrollbar-reveal bg-panel min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]">
 			<div ref={contentRef}>
 				{header}
 				{items.map((item) => (
