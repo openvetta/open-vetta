@@ -242,6 +242,11 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			return;
 		}
 		const name = providerForm.name.trim();
+		// 名称就是配置的键：重名（含预设、插件写入的）会整条覆盖原服务商，必须拦下。
+		if (Object.hasOwn(config.providers, name)) {
+			showToast({ variant: "error", message: t("providerNameExists", { name }) });
+			return;
+		}
 		await saveConfig({
 			...config,
 			providers: {
@@ -271,6 +276,10 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 
 			const nextName = providerForm.name.trim();
 			if (oldName !== nextName) {
+				if (Object.hasOwn(newProviders, nextName)) {
+					showToast({ variant: "error", message: t("providerNameExists", { name: nextName }) });
+					return;
+				}
 				delete newProviders[oldName];
 			}
 
