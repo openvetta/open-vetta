@@ -31,18 +31,15 @@ import { acquireConversationFileLock } from "./conversation-file-lock.js";
 import { FileConversationOwnershipManager } from "./conversation-ownership-lease.js";
 import { FileConversationRepository } from "./file-conversation-repository.js";
 import { nodeErrorCode } from "./node-error-code.js";
+import { FileSessionSummaryStore, type StoredSessionSummary } from "./session-summary-store.js";
 
 const CONVERSATION_FILE_SUFFIX = ".conversation.jsonl";
 const CONVERSATION_HEADER_READ_BYTES = 64 * 1024;
 const LAST_MESSAGE_PREVIEW_LENGTH = 120;
 /** 会话摘要缓存的条数上限；每条只是一份小摘要，上限只防止极端目录把内存撑大。 */
 const HISTORY_INFO_CACHE_LIMIT = 20_000;
-
-interface CachedHistoryInfo {
-	readonly mtimeMs: number;
-	readonly size: number;
-	readonly info: SessionHistoryInfo;
-}
+/** 列目录时同时读几个会话文件；全部一起读会让整个目录的内容同时占着内存。 */
+const LIST_READ_CONCURRENCY = 8;
 
 /**
  * 会话摘要（标题、首条消息、活跃时间）按文件缓存，模块级共享。
@@ -53,27 +50,42 @@ interface CachedHistoryInfo {
  * （见 runtime-desktop 的 catalogForCurrentRoots），缓存因此放在模块级而不是实例上。
  * 以 Map 的插入顺序做 LRU。
  */
-const historyInfoCache = new Map<string, CachedHistoryInfo>();
+const historyInfoCache = new Map<string, StoredSessionSummary>();
+/** 每个磁盘缓存文件里现有内容的指纹；有记录即表示已经载入过，指纹不变就不必重写。 */
+const persistedSummaries = new Map<string, string>();
 
-async function readCachedSessionHistoryInfo(sessionPath: string, fallbackCwd: string): Promise<SessionHistoryInfo> {
-	const stats = await stat(sessionPath);
+function historyInfoCacheKey(sessionPath: string, fallbackCwd: string): string {
 	// fallbackCwd 会进入结果（文件里没有 cwd 时兜底），所以也是键的一部分。
-	const key = `${resolve(sessionPath)}\0${fallbackCwd}`;
-	const cached = historyInfoCache.get(key);
-	if (cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) {
-		historyInfoCache.delete(key);
-		historyInfoCache.set(key, cached);
-		return { ...cached.info };
-	}
-	const info = await readSessionHistoryInfo(sessionPath, fallbackCwd, stats.mtimeMs);
+	return `${resolve(sessionPath)}\0${fallbackCwd}`;
+}
+
+function rememberHistoryInfo(key: string, summary: StoredSessionSummary): void {
 	historyInfoCache.delete(key);
-	historyInfoCache.set(key, { mtimeMs: stats.mtimeMs, size: stats.size, info });
+	historyInfoCache.set(key, summary);
 	while (historyInfoCache.size > HISTORY_INFO_CACHE_LIMIT) {
 		const oldest = historyInfoCache.keys().next().value;
 		if (oldest === undefined) break;
 		historyInfoCache.delete(oldest);
 	}
-	return { ...info };
+}
+
+function summariesFingerprint(summaries: readonly StoredSessionSummary[]): string {
+	return summaries
+		.map(({ mtimeMs, size, info }) => `${info.path}\0${mtimeMs}\0${size}`)
+		.sort()
+		.join("\n");
+}
+
+async function readCachedSessionSummary(sessionPath: string, fallbackCwd: string): Promise<StoredSessionSummary> {
+	const { mtimeMs, size } = await stat(sessionPath);
+	const key = historyInfoCacheKey(sessionPath, fallbackCwd);
+	const cached = historyInfoCache.get(key);
+	const summary =
+		cached && cached.mtimeMs === mtimeMs && cached.size === size
+			? cached
+			: { mtimeMs, size, info: await readSessionHistoryInfo(sessionPath, fallbackCwd, mtimeMs) };
+	rememberHistoryInfo(key, summary);
+	return summary;
 }
 
 export interface RuntimeConversationSessionRoot {
@@ -85,6 +97,8 @@ export interface FileConversationRuntimeSessionCatalogOptions {
 	readonly roots?: readonly RuntimeConversationSessionRoot[];
 	readonly ownershipManager?: ConversationOwnershipManager;
 	readonly artifactCleaner?: ConversationSessionArtifactCleaner;
+	/** 会话摘要的磁盘缓存目录，由宿主决定位置；不给就只在进程内缓存。 */
+	readonly summaryCacheDirectory?: string;
 }
 
 export interface ConversationSessionArtifactCleaner {
@@ -96,11 +110,15 @@ export class FileConversationRuntimeSessionCatalog implements RuntimeSessionCata
 	private readonly roots: readonly RuntimeConversationSessionRoot[];
 	private readonly ownershipManager: ConversationOwnershipManager;
 	private readonly artifactCleaner: ConversationSessionArtifactCleaner | undefined;
+	private readonly summaryStore: FileSessionSummaryStore | undefined;
 
 	constructor(options: FileConversationRuntimeSessionCatalogOptions = {}) {
 		this.roots = options.roots ?? [];
 		this.ownershipManager = options.ownershipManager ?? new FileConversationOwnershipManager();
 		this.artifactCleaner = options.artifactCleaner;
+		this.summaryStore = options.summaryCacheDirectory
+			? new FileSessionSummaryStore(options.summaryCacheDirectory)
+			: undefined;
 	}
 
 	async ownsSession(sessionPath: string): Promise<boolean> {
@@ -141,12 +159,8 @@ export class FileConversationRuntimeSessionCatalog implements RuntimeSessionCata
 	}
 
 	async describeSession(sessionPath: string, fallbackCwd: string): Promise<SessionHistoryInfo | undefined> {
-		if (!sessionPath.endsWith(CONVERSATION_FILE_SUFFIX)) return undefined;
-		try {
-			return await readCachedSessionHistoryInfo(sessionPath, fallbackCwd);
-		} catch {
-			return undefined;
-		}
+		const summary = await this.readSummary(sessionPath, fallbackCwd);
+		return summary && { ...summary.info };
 	}
 
 	async renameSession(sessionPath: string, name: string): Promise<void> {
@@ -225,12 +239,60 @@ export class FileConversationRuntimeSessionCatalog implements RuntimeSessionCata
 			if (nodeErrorCode(error) === "ENOENT") return [];
 			throw error;
 		}
-		const sessions = await Promise.all(
-			entries
-				.filter((entry) => entry.isFile() && entry.name.endsWith(CONVERSATION_FILE_SUFFIX))
-				.map((entry) => this.describeSession(join(sessionDir, entry.name), cwd)),
-		);
-		return sessions.filter((session): session is SessionHistoryInfo => session !== undefined);
+		await this.restoreSummaries(cwd, sessionDir);
+		const names = entries
+			.filter((entry) => entry.isFile() && entry.name.endsWith(CONVERSATION_FILE_SUFFIX))
+			.map((entry) => entry.name);
+		const summaries: StoredSessionSummary[] = [];
+		const pending = names.values();
+		const readNext = async () => {
+			for (const name of pending) {
+				const summary = await this.readSummary(join(sessionDir, name), cwd);
+				if (summary) summaries.push(summary);
+			}
+		};
+		await Promise.all(Array.from({ length: LIST_READ_CONCURRENCY }, readNext));
+		await this.persistSummaries(cwd, sessionDir, summaries);
+		return summaries.map(({ info }) => ({ ...info }));
+	}
+
+	private async readSummary(sessionPath: string, fallbackCwd: string): Promise<StoredSessionSummary | undefined> {
+		if (!sessionPath.endsWith(CONVERSATION_FILE_SUFFIX)) return undefined;
+		try {
+			return await readCachedSessionSummary(sessionPath, fallbackCwd);
+		} catch {
+			return undefined;
+		}
+	}
+
+	/** 进程内第一次列某个目录时，把上次运行存下的摘要放回缓存；是否还有效仍由逐个文件的 stat 判定。 */
+	private async restoreSummaries(cwd: string, sessionDir: string): Promise<void> {
+		if (!this.summaryStore) return;
+		const path = this.summaryStore.pathFor(sessionDir, cwd);
+		if (persistedSummaries.has(path)) return;
+		const stored = await this.summaryStore.read(path, sessionDir);
+		for (const summary of stored) {
+			const key = historyInfoCacheKey(summary.info.path, cwd);
+			if (!historyInfoCache.has(key)) rememberHistoryInfo(key, summary);
+		}
+		persistedSummaries.set(path, summariesFingerprint(stored));
+	}
+
+	private async persistSummaries(
+		cwd: string,
+		sessionDir: string,
+		summaries: readonly StoredSessionSummary[],
+	): Promise<void> {
+		if (!this.summaryStore) return;
+		const path = this.summaryStore.pathFor(sessionDir, cwd);
+		const fingerprint = summariesFingerprint(summaries);
+		if (persistedSummaries.get(path) === fingerprint) return;
+		try {
+			await this.summaryStore.write(path, summaries);
+			persistedSummaries.set(path, fingerprint);
+		} catch {
+			// 缓存只为省下次的读取；写不进去时照常返回列表，下次列目录再试。
+		}
 	}
 }
 

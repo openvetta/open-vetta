@@ -8,7 +8,10 @@ import {
 import { isSshProjectUri, normalizeProjectCwd } from "@vetta/ssh-transport";
 
 export interface DesktopRuntimeSessionCatalogOptions
-	extends Pick<FileConversationRuntimeSessionCatalogOptions, "artifactCleaner" | "ownershipManager"> {
+	extends Pick<
+		FileConversationRuntimeSessionCatalogOptions,
+		"artifactCleaner" | "ownershipManager" | "summaryCacheDirectory"
+	> {
 	readonly resolveRoots: () => readonly RuntimeConversationSessionRoot[];
 }
 
@@ -25,6 +28,7 @@ export class DesktopRuntimeSessionCatalog implements RuntimeSessionCatalog {
 		this.catalog = new FileConversationRuntimeSessionCatalog({
 			artifactCleaner: options.artifactCleaner,
 			ownershipManager: options.ownershipManager,
+			summaryCacheDirectory: options.summaryCacheDirectory,
 		});
 	}
 
@@ -69,6 +73,7 @@ export class DesktopRuntimeSessionCatalog implements RuntimeSessionCatalog {
 			roots: deduplicateRoots(this.options.resolveRoots()),
 			artifactCleaner: this.options.artifactCleaner,
 			ownershipManager: this.options.ownershipManager,
+			summaryCacheDirectory: this.options.summaryCacheDirectory,
 		});
 	}
 }

@@ -62,6 +62,7 @@ import { getModePrompt } from "../agent-modes/index.js";
 import { createDesktopAgentObservability } from "../agent-observability/composition.js";
 import { monitorSwarmWorkerSession } from "../app-monitor/app-monitor-service.js";
 import { getBrowserAutomationService } from "../browser-automation/index.js";
+import { getApplicationCacheService } from "../cache/application-cache-service.js";
 import {
 	DEFAULT_CONVERSATION_CWD,
 	DEFAULT_IM_CONVERSATION_SESSION_DIR,
@@ -193,6 +194,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 		resolveRoots: resolveDesktopRuntimeSessionRoots,
 		artifactCleaner: defaultResultArtifacts.sessionArtifactCleaner,
 		ownershipManager: conversationOwnershipManager,
+		summaryCacheDirectory: getApplicationCacheService().namespace("session-summaries").rootDir,
 	});
 	const imConversationCatalog = new PathFilteredRuntimeSessionCatalog(conversationCatalog, (sessionPath) =>
 		isSessionPathInDirectory(sessionPath, DEFAULT_IM_CONVERSATION_SESSION_DIR),
