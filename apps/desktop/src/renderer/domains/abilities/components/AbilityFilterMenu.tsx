@@ -61,7 +61,10 @@ export function AbilityFilterMenu({
 					size="sm"
 					aria-label={t("filter.trigger")}
 					title={t("filter.trigger")}
-					className={cn(activeCount > 0 ? "text-foreground" : "text-muted-foreground/60")}
+					className={cn(
+						"focus-visible:border-transparent focus-visible:text-foreground",
+						activeCount > 0 ? "text-foreground" : "text-muted-foreground/60",
+					)}
 				>
 					<span className="icon-[solar--filter-linear] h-3.5 w-3.5" />
 					{activeCount > 0 && <span className="text-[11px] tabular-nums">{activeCount}</span>}
