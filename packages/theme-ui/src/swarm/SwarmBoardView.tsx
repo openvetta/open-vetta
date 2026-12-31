@@ -1,7 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@vetta-org/ui/utils";
 import { type JSX, type MouseEvent, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ScrollFade } from "../shared/ScrollFade";
+import { ScrollArea } from "../shared/ScrollArea";
 import { PixelBee } from "./PixelBee";
 import { beeTextColor, SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
 import { SwarmMarkdown } from "./SwarmMarkdown";
@@ -187,13 +187,14 @@ function SwarmPostFeed({
 
 	return (
 		<div className="relative flex min-h-0 flex-1 flex-col">
-			<ScrollFade
+			<ScrollArea
+				revealOnHover
 				edges="both"
 				fadeSize={20}
 				onScrollRef={setScrollEl}
 				data-post-feed
 				onScroll={(event) => onScroll(event.currentTarget)}
-				className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+				className="min-h-0 flex-1 px-2 pb-3"
 				style={{ overflowAnchor: "none" }}
 			>
 				<div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
@@ -220,7 +221,7 @@ function SwarmPostFeed({
 						);
 					})}
 				</div>
-			</ScrollFade>
+			</ScrollArea>
 			{unseen > 0 ? (
 				<button
 					type="button"

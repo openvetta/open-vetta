@@ -1,5 +1,6 @@
 import { cn } from "@vetta-org/ui/utils";
 import { memo, type JSX, type ReactNode, useState } from "react";
+import { ScrollArea } from "../shared/ScrollArea";
 import { hexPath } from "./hive-geometry";
 import { PixelBee } from "./PixelBee";
 import { beeTextColor, SWARM_COORDINATOR_COLOR, SWARM_INK, swarmWorkerColor } from "./pixel-bee-data";
@@ -43,9 +44,11 @@ export const SwarmOverviewView = memo(function SwarmOverviewView({
 	const shown = worker?.id ?? SWARM_COORDINATOR_ID;
 	return (
 		<div className={cn("swarm-surface flex min-h-0 flex-1 flex-col", className)}>
-			<div
+			<ScrollArea
+				edges="none"
+				revealOnHover
 				data-swarm-overview={shown}
-				className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-[18px] pt-3 pb-4"
+				className="flex min-h-0 flex-1 flex-col gap-6 px-[18px] pt-3 pb-4"
 			>
 				{worker ? (
 					<WorkerOverview key={worker.id} worker={worker} model={model} labels={labels} onOpenWorker={onOpenWorker} />
@@ -53,7 +56,7 @@ export const SwarmOverviewView = memo(function SwarmOverviewView({
 					<WholeSwarm model={model} labels={labels} onSelectMember={onSelectMember} />
 				)}
 				<SwarmMemberStrip model={model} labels={labels} selectedId={shown} onSelect={onSelectMember} />
-			</div>
+			</ScrollArea>
 		</div>
 	);
 });
