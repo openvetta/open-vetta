@@ -18,11 +18,17 @@ vi.mock("react-i18next", () => {
 
 const { useChatViewModel } = await import("./useChatViewModel.js");
 const atoms = await import("@shared/store/atoms");
+const standalone = await import("@shared/store/standalone-activity-atoms");
+const { useSessionTabTitle } = await import("@shared/hooks/useRemoteSessionHost");
 
 function stubVettaWindow(): void {
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
+			ssh: {
+				listHosts: async () => [{ id: "host-1", label: "ubuntu", target: "root@10.0.0.2" }],
+				onHostsChanged: () => () => {},
+			},
 			terminal: { capabilities: async () => ({ localPty: true }) },
 			window: {
 				isAlwaysOnTop: async () => false,
@@ -191,5 +197,38 @@ describe("useChatViewModel 引用稳定性", () => {
 		});
 		rerender();
 		expect(store.get(atoms.promptAttachmentAtom)).toBeNull();
+	});
+});
+
+describe("远程会话的主机提示", () => {
+	it("分屏时标题旁有主机徽标；独立模式收起徽标，主机写进标签的悬停提示", async () => {
+		stubVettaWindow();
+		const store = getDefaultStore();
+		const cwd = "ssh://host-1/srv/app";
+		store.set(atoms.activeSessionAtom, makeActiveSession({ cwd }) as never);
+		store.set(standalone.standaloneActivityHostAtom, {
+			scope: "/sessions/a.jsonl",
+			workspaceId: cwd,
+			tabs: [],
+			offBar: [],
+		});
+		const { result } = renderHook(() => {
+			useChatViewModel();
+			return useSessionTabTitle("My session", cwd);
+		});
+		await vi.waitFor(() =>
+			expect(store.get(atoms.pageHeaderTitleBadgeAtom)).toMatchObject({
+				props: { label: "ubuntu", title: "ubuntu (root@10.0.0.2):/srv/app" },
+			}),
+		);
+		expect(result.current).toBe("My session\nubuntu (root@10.0.0.2):/srv/app");
+
+		act(() =>
+			store.set(
+				standalone.standaloneActivityByScopeAtom,
+				new Map([["/sessions/a.jsonl", { enabled: true, keys: [], active: null }]]),
+			),
+		);
+		expect(store.get(atoms.pageHeaderTitleBadgeAtom)).toBeNull();
 	});
 });

@@ -53,6 +53,7 @@ export type {
 	ProjectDetailAutomation,
 	ProjectDetailPageViewLabels,
 	ProjectDetailPageViewProps,
+	ProjectDetailRemoteHost,
 	ProjectDetailSaveStatus,
 } from "./ProjectDetailPageView";
 export { ProjectDetailPageView } from "./ProjectDetailPageView";

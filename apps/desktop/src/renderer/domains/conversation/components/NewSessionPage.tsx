@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { NewSessionHeaderActions } from "./new-session/NewSessionHeaderActions";
 import { NewSessionPageView } from "./new-session/NewSessionPageView";
 import { useNewSessionPageModel } from "./new-session/useNewSessionPageModel";
+import { useSessionTabTitle } from "@shared/hooks/useRemoteSessionHost";
 import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 
 export function NewSessionPage(): JSX.Element {
@@ -64,16 +65,17 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 	}, [headerActions, setHeaderRightSlot]);
 
 	const crumbCwd = model.activityPanelCwd;
+	const tabTitle = useSessionTabTitle(contextLabel, crumbCwd);
 	useEffect(() => {
 		setHeaderLeftSlot(
 			<StandaloneTabs
-				sessionTitle={contextLabel}
+				sessionTitle={tabTitle}
 				sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />}
 				sessionLabel={t("standalone.newSession")}
 			/>,
 		);
 		return () => setHeaderLeftSlot(null);
-	}, [contextLabel, crumbCwd, setHeaderLeftSlot, t]);
+	}, [crumbCwd, tabTitle, setHeaderLeftSlot, t]);
 
 	// 沉浸式顶栏：背景从窗口第一像素铺到边缘，与会话页一致。
 	useEffect(() => {

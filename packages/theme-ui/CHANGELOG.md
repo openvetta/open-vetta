@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `ProjectDetailPageView` 新增可选的 `remote`：远程项目在标题下显示主机名、连接目标与连接状态，路径改为纯文本。不传时不变。
 - 文件编辑器与只读源码视图改用与文件树相同的滚动条：指针移进来才显示，靠近时变粗。`ScrollArea`、`ScrollFade` 的 `edges` 新增 `"none"`，不加渐隐遮罩；`ScrollArea` 新增 `revealOnHover`，指针移进来才显示滚动条。
 - 蜂群面板的概览与留言板改用 `ScrollArea`：指针移进来才显示滚动条，靠近时变粗。
 - `./plugin-ui` 新增 `ScrollArea` 与 `attachScrollbarPresence`，插件面板可以用与宿主相同的滚动条。运行时随 Desktop 0.6.83 起提供。

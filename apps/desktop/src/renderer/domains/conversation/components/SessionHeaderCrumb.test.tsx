@@ -65,6 +65,10 @@ function mockApi(
 					return result;
 				},
 			},
+			ssh: {
+				listHosts: async () => [{ id: "host-1", label: "ubuntu", target: "root@10.0.0.2" }],
+				onHostsChanged: () => () => {},
+			},
 			shell: { showItemInFolder: async () => undefined },
 		},
 	});
@@ -121,6 +125,22 @@ describe("the project and worktree crumb before the session title", () => {
 		expect(await screen.findByText("worktreeBadge.apply")).toBeDefined();
 		expect(container.textContent).toBe("web/vetta/abc/");
 		expect(screen.queryByRole("button", { name: "web" })).toBeNull();
+	});
+
+	it("inside the chat tab, marks a remote project with an icon named after its host", async () => {
+		mockApi();
+		const { container, rerender } = render(<SessionHeaderCrumb cwd="ssh://host-1/srv/app" inTab />);
+		const icon = await screen.findByRole("img", { name: "ubuntu" });
+		expect(icon.previousElementSibling?.textContent).toBe("app");
+		expect(container.textContent).toBe("app/");
+
+		await userEvent.hover(icon);
+		expect(await screen.findByText("root@10.0.0.2")).toBeDefined();
+		expect(screen.getByText("/srv/app")).toBeDefined();
+		await userEvent.unhover(icon);
+
+		rerender(<SessionHeaderCrumb cwd="/repo" inTab />);
+		expect(screen.queryByRole("img")).toBeNull();
 	});
 
 	it("inside the chat tab, leaves out the default project so it does not read Chat / Chat", async () => {

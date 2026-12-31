@@ -1,4 +1,4 @@
-import type { SshHost } from "@vetta/ssh-transport";
+import type { SshConnectionStatus, SshHost } from "@vetta/ssh-transport";
 import { useEffect, useState } from "react";
 
 /**
@@ -40,4 +40,29 @@ export function useSshHosts(enabled = true): { hosts: readonly SshHost[]; loaded
 	}, [enabled]);
 
 	return state;
+}
+
+/** 主机的连接状态，随后台连接变化刷新；没有 hostId 或还没问到时为 null。只读状态，不会主动去连。 */
+export function useSshHostStatus(hostId: string | null | undefined): SshConnectionStatus | null {
+	const [state, setState] = useState<{ hostId: string; status: SshConnectionStatus } | null>(null);
+
+	useEffect(() => {
+		if (!hostId) return;
+		let settled = false;
+		const off = window.vetta.ssh.onHostStatusChanged((event) => {
+			if (event.hostId !== hostId) return;
+			settled = true;
+			setState(event);
+		});
+		void window.vetta.ssh.getHostStatus(hostId).then((status) => {
+			// 查询期间已收到更新的广播时，以广播为准。
+			if (!settled) setState({ hostId, status });
+		});
+		return () => {
+			settled = true;
+			off();
+		};
+	}, [hostId]);
+
+	return state && state.hostId === hostId ? state.status : null;
 }

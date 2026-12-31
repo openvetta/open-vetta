@@ -86,6 +86,25 @@ describe("Project detail header actions", () => {
 });
 
 describe("Project detail", () => {
+	it("names the host of a remote project and shows its path as plain text", () => {
+		let opened = 0;
+		renderView({
+			cwd: "/srv/app",
+			remote: {
+				label: "ubuntu", target: "root@10.0.0.2", status: { tone: "connected", label: "Connected" },
+				openTitle: "Manage hosts", onOpen: () => { opened += 1; },
+			},
+		});
+		const header = container.querySelector("header");
+		expect(header?.textContent).toContain("Connected");
+		expect(header?.querySelector('[title="/srv/app"]')?.tagName).toBe("SPAN");
+		expect(header?.querySelector('button[title="Folder"]')).toBeNull();
+		const host = header?.querySelector<HTMLButtonElement>('button[title="Manage hosts"]');
+		expect(host?.textContent).toBe("ubunturoot@10.0.0.2");
+		act(() => host?.click());
+		expect(opened).toBe(1);
+	});
+
 	it("fades the bottom edge only while more content is below", () => {
 		const heights = { scrollHeight: 900, clientHeight: 400 };
 		const spies = (Object.keys(heights) as (keyof typeof heights)[]).map((key) =>

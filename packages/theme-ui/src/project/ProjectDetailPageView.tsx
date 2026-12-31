@@ -53,6 +53,25 @@ export interface ProjectDetailAutomation {
 	running: boolean;
 }
 
+/** 远程（SSH / WSL）项目所在的主机。 */
+export interface ProjectDetailRemoteHost {
+	label: string;
+	/** 连接目标，如 `user@host:2222`；与主机名相同或未知时不传。 */
+	target?: string | null;
+	/** 连接状态；还没查到时不传。 */
+	status?: { tone: "connected" | "connecting" | "unreachable" | "idle"; label: string } | null;
+	/** 点主机名打开主机设置。 */
+	openTitle: string;
+	onOpen: () => void;
+}
+
+const REMOTE_STATUS_DOT = {
+	connected: "bg-emerald-500",
+	connecting: "bg-amber-400",
+	unreachable: "bg-destructive",
+	idle: "bg-muted-foreground/40",
+} as const;
+
 export interface ProjectDetailPageViewProps {
 	/** Host ActivityPanel. */
 	activityPanel: ReactNode;
@@ -70,7 +89,10 @@ export interface ProjectDetailPageViewProps {
 	runningSessionCount: number;
 	runningTaskCount: number;
 	createdAtLabel: string | null;
+	/** 显示用的路径；远程项目传远端路径。 */
 	cwd: string;
+	/** 远程项目传入：标题下多一行主机信息，路径不再是「在文件夹中显示」的按钮。 */
+	remote?: ProjectDetailRemoteHost | null;
 	displayName: string;
 	editorFocused: boolean;
 	isDirty: boolean;
@@ -107,6 +129,7 @@ export function ProjectDetailPageView({
 	content,
 	createdAtLabel,
 	cwd,
+	remote,
 	displayName,
 	editorFocused,
 	isDirty,
@@ -186,15 +209,46 @@ export function ProjectDetailPageView({
 								</AnimatePresence>
 							</div>
 
-							<button
-								type="button"
-								onClick={onShowInFolder}
-								title={labels.showInFolderTitle}
-								className="group inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-0.5 py-0.5 font-mono text-[11px] text-muted-foreground/55 transition-colors hover:bg-accent/60 hover:text-foreground"
-							>
-								<span className="icon-[solar--folder-open-linear] h-3 w-3 shrink-0 opacity-70 group-hover:opacity-100" />
-								<span className="min-w-0 truncate">{cwd}</span>
-							</button>
+							{remote ? (
+								<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-muted-foreground">
+									<button
+										type="button"
+										onClick={remote.onOpen}
+										title={remote.openTitle}
+										className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-0.5 py-0.5 transition-colors hover:bg-accent/60 hover:text-foreground"
+									>
+										<span aria-hidden className="icon-[solar--server-2-linear] h-3.5 w-3.5 shrink-0 text-primary" />
+										<span className="min-w-0 truncate font-medium text-foreground">{remote.label}</span>
+										{remote.target ? <span className="min-w-0 truncate">{remote.target}</span> : null}
+									</button>
+									{remote.status ? (
+										<span className="inline-flex shrink-0 items-center gap-1.5">
+											<span
+												aria-hidden
+												className={cn("h-1.5 w-1.5 rounded-full", REMOTE_STATUS_DOT[remote.status.tone])}
+											/>
+											{remote.status.label}
+										</span>
+									) : null}
+									<span
+										title={cwd}
+										className="inline-flex max-w-full min-w-0 select-text items-center gap-1.5 font-mono text-[11px] text-muted-foreground/70"
+									>
+										<span aria-hidden className="icon-[solar--folder-open-linear] h-3 w-3 shrink-0 opacity-70" />
+										<span className="min-w-0 truncate">{cwd}</span>
+									</span>
+								</div>
+							) : (
+								<button
+									type="button"
+									onClick={onShowInFolder}
+									title={labels.showInFolderTitle}
+									className="group inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-0.5 py-0.5 font-mono text-[11px] text-muted-foreground/55 transition-colors hover:bg-accent/60 hover:text-foreground"
+								>
+									<span className="icon-[solar--folder-open-linear] h-3 w-3 shrink-0 opacity-70 group-hover:opacity-100" />
+									<span className="min-w-0 truncate">{cwd}</span>
+								</button>
+							)}
 						</header>
 
 						{metrics.length > 0 && (

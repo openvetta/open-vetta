@@ -24,7 +24,10 @@ const headerActions = vi.hoisted(() => ({
 	onToggleActivity: () => performed.push("toggle panel"),
 }));
 
-vi.mock("@tanstack/react-router", () => ({ useParams: () => ({ cwd: "%2Fproject" }) }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => () => {},
+	useParams: () => ({ cwd: "%2Fproject" }),
+}));
 vi.mock("@shared/app-shell/session-open-context", () => ({ useOpenProjectSession: () => vi.fn() }));
 vi.mock("@shared/workspace/active-session-runtime", () => ({ useActiveSessionRuntimeIds: () => [] }));
 vi.mock("@domains/activity-panel/components/ActivityPanel", () => ({ ActivityPanel: () => <aside /> }));

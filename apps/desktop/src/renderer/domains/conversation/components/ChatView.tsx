@@ -19,6 +19,7 @@ import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-run
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
 import { useChatViewModel } from "../hooks/useChatViewModel";
+import { useSessionTabTitle } from "@shared/hooks/useRemoteSessionHost";
 import { useWindowPinAction } from "../hooks/useWindowPinAction";
 import { useBottomPanelToggle } from "@domains/bottom-panel/hooks/useBottomPanelToggle";
 import { useOpenTerminal } from "@domains/bottom-panel/hooks/useOpenTerminal";
@@ -194,16 +195,16 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 
 	// 标题前挂「项目 / 分支 /」：顶栏右侧已经挤满按钮，会话在哪个项目、哪个 worktree 跟标题放一起读。
 	const crumbCwd = model.cwd ?? null;
-	const sessionTitle = model.exportTitle;
+	const tabTitle = useSessionTabTitle(model.exportTitle, crumbCwd);
 	useEffect(() => {
 		setHeaderLeftSlot(
 			<>
 				{standaloneMode ? null : <SessionHeaderCrumb cwd={crumbCwd} />}
-				<StandaloneTabs sessionTitle={sessionTitle} sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />} />
+				<StandaloneTabs sessionTitle={tabTitle} sessionCrumb={<SessionHeaderCrumb cwd={crumbCwd} inTab />} />
 			</>,
 		);
 		return () => setHeaderLeftSlot(null);
-	}, [crumbCwd, sessionTitle, setHeaderLeftSlot, standaloneMode]);
+	}, [crumbCwd, tabTitle, setHeaderLeftSlot, standaloneMode]);
 
 	// 独立模式下，顶栏第一个标签写「项目 / 分支 / 对话」，不再单独画标题。
 	useEffect(() => {

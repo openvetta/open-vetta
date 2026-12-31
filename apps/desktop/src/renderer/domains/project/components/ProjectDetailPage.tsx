@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { pageHeaderImmersiveAtom, pageHeaderRightSlotAtom } from "@shared/store/atoms";
 import { BatchQueueStatus } from "./BatchQueueStatus";
 import { useProjectDetailPageModel } from "../hooks/useProjectDetailPageModel";
+import { useProjectRemoteHost } from "../hooks/useProjectRemoteHost";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import { useParams } from "@tanstack/react-router";
@@ -32,6 +33,7 @@ function ProjectDetailPageContent(): JSX.Element {
 	const setHeaderRightSlot = useSetAtom(pageHeaderRightSlotAtom);
 	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
 	const { headerActions } = model;
+	const remote = useProjectRemoteHost(model.decodedCwd);
 
 	// 按钮组放进全局页头而不是主栏：活动面板打开时它留在面板上方，不会被挤走。
 	useEffect(() => {
@@ -73,7 +75,8 @@ function ProjectDetailPageContent(): JSX.Element {
 			}
 			content={model.content}
 			createdAtLabel={model.createdAtLabel}
-			cwd={model.cwd}
+			cwd={remote?.remotePath ?? model.cwd}
+			remote={remote}
 			displayName={model.displayName}
 			editorFocused={model.editorFocused}
 			isDirty={model.isDirty}

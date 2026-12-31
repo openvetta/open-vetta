@@ -9,8 +9,10 @@ import {
 	projectsAtom,
 } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
+import { Tooltip } from "@vetta-org/ui/tooltip";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
+import { useRemoteSessionHost } from "@shared/hooks/useRemoteSessionHost";
 import { useSessionWorktree, WorktreeBadge } from "./WorktreeBadge";
 
 /**
@@ -19,6 +21,8 @@ import { useSessionWorktree, WorktreeBadge } from "./WorktreeBadge";
  *
  * `inTab`：放在独立模式的会话标签里。项目名是标签的一部分，点击切回对话而不是离开会话页；
  * 「对话」项目不写项目名，免得读成「对话 / 对话」。窄屏时整段不显示。分支菜单照常可用。
+ * 远程项目在项目名后面加一个服务器图标；悬停图标弹出主机名、连接目标与远端路径；
+ * 窄屏图标收起时，标签自己的悬停提示里也有（见 useSessionTabTitle）。
  */
 export function SessionHeaderCrumb({
 	cwd,
@@ -28,6 +32,7 @@ export function SessionHeaderCrumb({
 	readonly inTab?: boolean;
 }): JSX.Element | null {
 	const { t } = useTranslation("chat");
+	const remoteHost = useRemoteSessionHost(inTab ? cwd : null);
 	const { worktree, refresh } = useSessionWorktree(cwd);
 	const projects = useAtomValue(projectsAtom);
 	const defaultCwd = useAtomValue(defaultConversationCwdAtom);
@@ -76,6 +81,29 @@ export function SessionHeaderCrumb({
 							{projectName}
 						</span>
 					)}
+					{remoteHost ? (
+						<Tooltip
+							delay={100}
+							content={
+								<span className="flex min-w-0 flex-col gap-0.5">
+									<span className="font-medium">{remoteHost.label}</span>
+									{remoteHost.target ? (
+										<span className="break-all text-muted-foreground">{remoteHost.target}</span>
+									) : null}
+									<span className="break-all text-muted-foreground">{remoteHost.remotePath}</span>
+								</span>
+							}
+						>
+							{/* 标签的点击范围盖住整格，图标要浮在它上面才能悬停；上下左右多留几像素好对准。 */}
+							<span
+								role="img"
+								aria-label={remoteHost.label}
+								className="pointer-events-auto relative z-10 -my-1.5 -mr-1.5 -ml-2 flex shrink-0 p-1.5 text-primary"
+							>
+								<span aria-hidden className="icon-[solar--server-2-linear] h-3.5 w-3.5" />
+							</span>
+						</Tooltip>
+					) : null}
 					<Slash />
 				</>
 			) : null}
