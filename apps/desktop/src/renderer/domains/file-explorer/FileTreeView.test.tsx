@@ -268,3 +268,42 @@ describe("FileTreeView keyboard focus", () => {
 		expect(onSelectEntry).not.toHaveBeenCalled();
 	});
 });
+
+describe("FileTreeView drop target", () => {
+	const dir = (path: string): FileExplorerEntry => ({ ...file(path), isDirectory: true });
+	const dropped = [new File(["x"], "a.ts")];
+	const dataTransfer = { types: ["Files"], files: dropped, getData: () => "", dropEffect: "none" };
+	const row = (path: string): HTMLElement => {
+		const element = document.querySelector<HTMLElement>(`[data-file-path="${path}"]`);
+		if (!element) throw new Error(`row ${path} is not mounted`);
+		return element;
+	};
+	const nested = () => ({
+		cache: new Map([
+			["/proj", [dir("/proj/src"), file("/proj/top.ts")]],
+			["/proj/src", [file("/proj/src/a.ts")]],
+		]),
+		expandedDirs: new Set(["/proj/src"]),
+	});
+
+	it("放在子文件夹的文件行上，落进它所在的文件夹而不是项目根目录", () => {
+		const onExternalDrop = vi.fn();
+		render(<FileTreeView {...makeProps({ ...nested(), onExternalDrop })} />);
+
+		fireEvent.dragOver(row("/proj/src/a.ts"), { dataTransfer });
+		expect(row("/proj/src").className).toContain("ring-primary/20");
+		expect(row("/proj/src/a.ts").className).not.toContain("ring-primary/20");
+
+		fireEvent.drop(row("/proj/src/a.ts"), { dataTransfer });
+		expect(onExternalDrop).toHaveBeenCalledTimes(1);
+		expect(onExternalDrop).toHaveBeenCalledWith(dropped, "/proj/src");
+		expect(row("/proj/src").className).not.toContain("ring-primary/20");
+	});
+
+	it("放在空白处才落到项目根目录", () => {
+		const onExternalDrop = vi.fn();
+		render(<FileTreeView {...makeProps({ ...nested(), onExternalDrop })} />);
+		fireEvent.drop(screen.getByRole("tree"), { dataTransfer });
+		expect(onExternalDrop).toHaveBeenCalledWith(dropped, "/proj");
+	});
+});

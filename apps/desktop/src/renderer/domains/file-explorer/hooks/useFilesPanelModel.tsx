@@ -53,7 +53,7 @@ import { FileTree } from "../components/FileTree";
 import { FileExplorerSettings } from "../components/FileExplorerSettings";
 import { type FileExplorerClipboard, resolvePasteDirectory } from "../services/clipboard";
 import { resolveCreateParentDirectory } from "../services/create-entry";
-import { isProjectInternalDrop } from "../services/file-drop";
+import { isProjectInternalDrop, selectMovablePaths } from "../services/file-drop";
 import { sortFileExplorerActions } from "../services/plugin-contributions";
 import { cacheAppFileDragIcons } from "../services/rasterize-app-file-icon";
 import { useFileExplorerSelection } from "./useFileExplorerSelection";
@@ -357,7 +357,7 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 	const onFileMove = useCallback(
 		(srcPaths: readonly string[], destDir: string) => {
 			void (async () => {
-				for (const srcPath of srcPaths) {
+				for (const srcPath of selectMovablePaths(srcPaths, destDir)) {
 					try {
 						await moveEntry(srcPath, destDir);
 					} catch (err: unknown) {

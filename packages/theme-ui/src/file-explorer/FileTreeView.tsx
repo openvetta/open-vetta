@@ -137,7 +137,9 @@ export function FileTreeView({
 	const virtuosoRef = useRef<VirtuosoHandle>(null);
 	const treeId = useId();
 	const rowsRef = useRef<readonly FileTreeRow[]>([]);
-	const [rootDragOver, setRootDragOver] = useState(false);
+	/** Where a drop would land right now; the matching row (or the whole tree for the root) lights up. */
+	const [dropDirectory, setDropDirectory] = useState<string | null>(null);
+	const rootDragOver = dropDirectory === rootDir;
 	const rows = useMemo(
 		() => buildFileTreeRows({ rootDir, cache, expandedDirs, creatingEntry }),
 		[rootDir, cache, expandedDirs, creatingEntry],
@@ -271,16 +273,16 @@ export function FileTreeView({
 		if (!internal && !types.includes("Files")) return;
 		event.preventDefault();
 		event.dataTransfer.dropEffect = internal ? "move" : "copy";
-		setRootDragOver(true);
+		setDropDirectory(rootDir);
 	}
 
 	function handleRootDragLeave(event: DragEvent): void {
 		if (!isDragLeavingElement(event)) return;
-		setRootDragOver(false);
+		setDropDirectory(null);
 	}
 
 	function handleRootDrop(event: DragEvent): void {
-		setRootDragOver(false);
+		setDropDirectory(null);
 		event.preventDefault();
 		const sourceRaw = event.dataTransfer.getData("application/vetta-path");
 		if (sourceRaw) {
@@ -341,6 +343,8 @@ export function FileTreeView({
 				onRenameValueChange={handleRenameValueChange}
 				decoration={getDecoration?.(row.entry)}
 				dragEntries={dragEntries}
+				isDropTarget={row.entry.isDirectory && dropDirectory === row.entry.path}
+				onDropTargetChange={setDropDirectory}
 				onToggleDir={onToggleDir}
 				onSelectEntry={onSelectEntry}
 				onContextMenu={onContextMenu}
