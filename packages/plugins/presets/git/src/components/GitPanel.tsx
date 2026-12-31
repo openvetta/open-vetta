@@ -148,15 +148,18 @@ export function GitPanel(): JSX.Element {
 
 	return (
 		<div data-layout={layout} className="git-panel flex h-full flex-col bg-panel">
-			<div className="@container shrink-0">
-				<div className="flex h-11 items-center gap-2 px-2">
+			<div className="shrink-0">
+				{/* 右侧操作按剩下的宽度逐级收起（见 BranchBar、GitActions）；只剩图标也放不下时才换到第二行。 */}
+				<div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5">
 					{state.kind === "ready" ? (
 						<>
 							<SegmentedControl items={viewItems} value={activeView} onChange={switchView} className="git-tabs" />
-							<ButtonGroup blur={false} className="ml-auto">
-								<BranchBar root={state.root} />
-								<GitActions root={state.root} onRefresh={handleRefresh} />
-							</ButtonGroup>
+							<div className="@container/actions flex min-w-0 flex-1 basis-[104px] justify-end">
+								<ButtonGroup blur={false} className="min-w-0 max-w-full">
+									<BranchBar root={state.root} />
+									<GitActions root={state.root} onRefresh={handleRefresh} />
+								</ButtonGroup>
+							</div>
 						</>
 					) : (
 						<>

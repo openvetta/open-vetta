@@ -142,8 +142,8 @@ export function GitActions({ root, onRefresh }: { root: string; onRefresh: () =>
 				icon={<SyncIcon className={`size-3.5 ${busy ? "animate-spin" : ""}`} />}
 				label={
 					<span className="flex items-center gap-1.5 tabular-nums">
-						{/* 窄面板里只留图标和数字。 */}
-						<span className="@max-[520px]:hidden">{t("action.syncLabel")}</span>
+						{/* 变窄时先收文字，再收数字；数字在菜单里还有。 */}
+						<span className="@max-[300px]/actions:hidden">{t("action.syncLabel")}</span>
 						{ab && ab.behind > 0 && <span className="text-sky-500">↓{ab.behind}</span>}
 						{ab && ab.ahead > 0 && <span className="text-[var(--git-added)]">↑{ab.ahead}</span>}
 					</span>
@@ -152,7 +152,7 @@ export function GitActions({ root, onRefresh }: { root: string; onRefresh: () =>
 				title={t("action.sync")}
 				aria-label={t("action.sync")}
 				onClick={handleSync}
-				className="px-2.5 text-[12px]"
+				className="px-2.5 text-[12px] @max-[164px]/actions:[&>span]:hidden"
 			/>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>

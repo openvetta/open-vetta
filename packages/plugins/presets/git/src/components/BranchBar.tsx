@@ -85,10 +85,11 @@ export function BranchBar({ root }: { root: string }): JSX.Element {
 				<DropdownMenuTrigger asChild>
 					<ButtonGroupItem
 						icon={<BranchIcon className="size-3.5" />}
-						label={<span className="block max-w-[140px] truncate @max-[520px]:max-w-[72px]">{branch ?? t("branch.detached")}</span>}
+						label={<span className="block max-w-[140px] truncate">{branch ?? t("branch.detached")}</span>}
 						disabled={busy}
-						title={t("branch.switch")}
-						className="px-2.5 text-[12px]"
+						// 名字会被截断或收起，悬停时要看得到全名。
+						title={branch ? `${t("branch.switch")} · ${branch}` : t("branch.switch")}
+						className="min-w-0 shrink px-2.5 text-[12px] [&>span]:min-w-0 @max-[190px]/actions:shrink-0 @max-[190px]/actions:[&>span]:hidden"
 					/>
 				</DropdownMenuTrigger>
 				<BranchMenuContent

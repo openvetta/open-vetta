@@ -28,7 +28,7 @@ function setup() {
 /** 用键盘打开菜单：Radix 的指针事件在 jsdom 里跑不稳。 */
 async function openMenu(): Promise<void> {
 	await screen.findByRole("button", { name: /dev/ });
-	fireEvent.keyDown(screen.getByTitle("branch.switch"), { key: "Enter" });
+	fireEvent.keyDown(screen.getByTitle(/^branch\.switch/), { key: "Enter" });
 	await screen.findByRole("menu");
 }
 
@@ -76,7 +76,7 @@ describe("branch switcher", () => {
 		});
 		render(<BranchBar root="/repo" />);
 		// 空仓库：git 报得出分支名，但一条分支也列不出来。
-		await waitFor(() => expect(screen.getByTitle("branch.switch").textContent).toBe("main"));
+		await waitFor(() => expect(screen.getByTitle(/^branch\.switch/).textContent).toBe("main"));
 	});
 
 	it("checks out the picked branch and refreshes", async () => {
