@@ -309,24 +309,27 @@ describe("FileTreeView drop target", () => {
 });
 
 describe("FileTreeView drag start", () => {
-	it("快速点击时手抖不算拖拽，按住一会儿再拖才开始", () => {
+	it("点击时手抖不算拖拽；移动得够远就立刻开始，不用先按住", () => {
 		const onNativeDragStart = vi.fn();
-		const now = vi.spyOn(performance, "now");
 		render(<FileTreeView {...makeProps({ onNativeDragStart })} />);
 		const row = document.querySelector<HTMLElement>('[data-file-path="/proj/f-0.ts"]');
 		if (!row) throw new Error("row is not mounted");
+		// jsdom 没有 PointerEvent，用同名的 MouseEvent 才带得上坐标和按键。
+		const point = (target: Element | Window, type: string, clientX: number, clientY: number) =>
+			fireEvent(target, new MouseEvent(type, { bubbles: true, buttons: 1, clientX, clientY }));
 
-		now.mockReturnValue(1000);
-		fireEvent.pointerDown(row);
-		now.mockReturnValue(1080);
-		// 返回 false 表示拖拽被取消，浏览器随后照常派发点击。
+		point(row, "pointerdown", 50, 10);
+		// 返回 false 表示浏览器自己的拖拽被取消，随后照常派发点击。
 		expect(fireEvent.dragStart(row)).toBe(false);
+		point(window, "pointermove", 55, 14);
+		fireEvent.pointerUp(window);
+		point(window, "pointermove", 200, 200);
 		expect(onNativeDragStart).not.toHaveBeenCalled();
 
-		now.mockReturnValue(2000);
-		fireEvent.pointerDown(row);
-		now.mockReturnValue(2250);
-		fireEvent.dragStart(row);
+		point(row, "pointerdown", 50, 10);
+		point(window, "pointermove", 50, 40);
+		point(window, "pointermove", 50, 80);
+		expect(onNativeDragStart).toHaveBeenCalledTimes(1);
 		expect(onNativeDragStart).toHaveBeenCalledWith(["/proj/f-0.ts"]);
 	});
 });
