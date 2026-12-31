@@ -6,9 +6,13 @@ import { bannerRows } from "../lib/banner-picks";
 import type { AbilityBannerIcon } from "../types";
 import { AbilityIcon } from "./AbilityIcon";
 
+/** 靠近横幅边缘的图标渐隐，避免被硬切一刀。 */
+const WALL_FADE =
+	"linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent), linear-gradient(to left, transparent, #000 56px)";
+
 /**
  * 能力市场顶部横幅：一块平底，左边一句说明，右边是市场里真实能力的图标墙，点图标进详情。
- * 上下两行被横幅边缘裁掉一截，中间一行错开半格。不加渐变、描边、投影，也不轮播。
+ * 图标墙铺到横幅边缘并在上、下、右三边渐隐，中间一行错开半格。底色不加渐变、描边、投影，也不轮播。
  * 能力图标多为 128px 位图，只按小尺寸用，放大会糊。
  */
 export function AbilitiesBanner({ icons }: { icons: AbilityBannerIcon[] }): JSX.Element {
@@ -27,7 +31,10 @@ export function AbilitiesBanner({ icons }: { icons: AbilityBannerIcon[] }): JSX.
 				<p className="text-[20px] font-semibold tracking-tight text-foreground">{t("banner.title")}</p>
 				<p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{t("banner.description")}</p>
 			</div>
-			<div className="flex shrink-0 flex-col items-end gap-2.5 pr-2.5">
+			<div
+				style={{ maskImage: WALL_FADE, maskComposite: "intersect" }}
+				className="flex h-full shrink-0 flex-col items-end justify-center gap-2.5 overflow-hidden pr-2.5"
+			>
 				{rows.map((row, index) => (
 					<div key={index} className={cn("flex gap-2.5", index === 1 && "translate-x-[29px]")}>
 						{row.map((item) => (
