@@ -152,6 +152,11 @@
 		margin-block: 0;
 	}
 
+	/* Narrow screens scroll the table sideways instead of squeezing a column to one character per line. */
+	.docs-home-body table {
+		min-width: 36rem;
+	}
+
 	.docs-article-body {
 		counter-reset: docs-section;
 	}
