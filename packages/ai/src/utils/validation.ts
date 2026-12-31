@@ -244,20 +244,36 @@ function withExactBranchesFirst(schema: unknown): unknown {
 	);
 	const branches = (schema as Record<string, unknown>).anyOf;
 	return Array.isArray(branches) && Array.isArray(mapped.anyOf)
-		? { ...mapped, anyOf: [...branches.map(withExactTypes), ...mapped.anyOf] }
+		? {
+				...mapped,
+				anyOf: [...branches.filter((branch) => !hasIdentifier(branch)).map(withExactTypes), ...mapped.anyOf],
+			}
 		: mapped;
 }
 
 function withExactTypes(schema: unknown): unknown {
 	if (Array.isArray(schema)) return schema.map(withExactTypes);
 	if (!schema || typeof schema !== "object") return schema;
+	const nullable = (schema as Record<string, unknown>).nullable === true;
 	return Object.fromEntries(
-		Object.entries(schema).map(([key, value]) =>
-			// A property that happens to be called "type" holds a schema object, not a type name.
-			key === "type" && (typeof value === "string" || Array.isArray(value))
-				? [EXACT_TYPE_KEYWORD, value]
-				: [key, withExactTypes(value)],
-		),
+		Object.entries(schema)
+			// Ajv rejects `nullable` without `type`, so the exact type list carries null instead.
+			.filter(([key, value]) => key !== "nullable" || typeof value !== "boolean")
+			.map(([key, value]) =>
+				// A property that happens to be called "type" holds a schema object, not a type name.
+				key === "type" && (typeof value === "string" || Array.isArray(value))
+					? [EXACT_TYPE_KEYWORD, nullable ? [value, "null"].flat() : value]
+					: [key, withExactTypes(value)],
+			),
+	);
+}
+
+/** Ajv refuses to compile the same identifier twice, so a branch that declares one cannot be repeated. */
+function hasIdentifier(schema: unknown): boolean {
+	if (Array.isArray(schema)) return schema.some(hasIdentifier);
+	if (!schema || typeof schema !== "object") return false;
+	return Object.entries(schema).some(([key, value]) =>
+		typeof value === "string" ? key === "$id" || key === "$anchor" || key === "$dynamicAnchor" : hasIdentifier(value),
 	);
 }
 

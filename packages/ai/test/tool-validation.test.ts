@@ -150,4 +150,49 @@ describe("tool argument validation", () => {
 			]);
 		}
 	});
+
+	it("accepts nullable union branches and keeps null, matching values and coercion", () => {
+		const tool = {
+			name: "update",
+			description: "Update",
+			parameters: Type.Unsafe({
+				type: "object",
+				properties: {
+					values: {
+						type: "array",
+						items: { anyOf: [{ type: "string", nullable: true }, { type: "number" }] },
+					},
+					filter: {
+						anyOf: [
+							{ type: "boolean" },
+							{ type: "object", properties: { nullable: { type: "integer", nullable: true } } },
+						],
+					},
+				},
+			}),
+		};
+		const validate = (args: Record<string, unknown>) =>
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "update", arguments: args });
+
+		expect(validate({ values: [5, "5", null], filter: { nullable: null } })).toEqual({
+			values: [5, "5", null],
+			filter: { nullable: null },
+		});
+		expect(validate({ filter: { nullable: "7" } })).toEqual({ filter: { nullable: 7 } });
+	});
+
+	it.each(["$id", "$anchor"])("accepts union branches that declare %s", (keyword) => {
+		const tool = {
+			name: "update",
+			description: "Update",
+			parameters: Type.Unsafe({
+				type: "object",
+				properties: { value: { anyOf: [{ [keyword]: "text", type: "string" }, { type: "number" }] } },
+			}),
+		};
+
+		expect(
+			validateToolArguments(tool, { type: "toolCall", id: "call", name: "update", arguments: { value: 5 } }),
+		).toEqual({ value: 5 });
+	});
 });
