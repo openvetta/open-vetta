@@ -39,6 +39,6 @@ export function proxy(request: NextRequest): NextResponse {
 
 export const config = {
 	matcher: [
-		"/((?!api|_next|images|llms(?:\\.txt|-full\\.txt)?|opengraph-image|twitter-image|robots\\.txt|sitemap\\.xml|favicon\\.svg|favicon\\.ico).*)",
+		"/((?!api|_next|images|llms(?:\\.txt|-full\\.txt)?|opengraph-image|twitter-image|robots\\.txt|sitemap\\.xml|favicon\\.svg|favicon\\.ico|[0-9a-f]{32}\\.txt$).*)",
 	],
 };

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { docsI18n } from "../lib/i18n";
 import { createMarkdownResponse } from "../lib/markdown-response";
 import { buildSearchIndex } from "../lib/search-index";
-import { proxy } from "../proxy";
+import { proxy, config as proxyConfig } from "../proxy";
 
 const origin = "https://docs.openvetta.com";
 
@@ -49,6 +49,12 @@ describe("proxy", () => {
 			expect(response.headers.get("location")).toBe(`${origin}/product/models/`);
 			expect(response.cookies.get("FD_LOCALE")?.value).toBe(language);
 		}
+	});
+
+	it("does not intercept IndexNow root verification text files", () => {
+		const pattern = new RegExp(`^${proxyConfig.matcher[0]}$`);
+		expect(pattern.test("/1410fb477a6030e6f0a1a278374c9de6.txt")).toBe(false);
+		expect(pattern.test("/product/models/")).toBe(true);
 	});
 });
 

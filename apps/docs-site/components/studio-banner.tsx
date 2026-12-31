@@ -10,7 +10,7 @@ export function StudioBanner({ language = "zh" }: { language?: DocsLanguage }) {
 		>
 			<img
 				src="/images/vetta-app-icon.webp"
-				alt=""
+				alt="Vetta"
 				width="40"
 				height="40"
 				className="size-[2.4rem] rounded-full border border-fd-border bg-vetta-binding object-cover"
