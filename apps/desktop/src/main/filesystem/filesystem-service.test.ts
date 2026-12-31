@@ -9,6 +9,7 @@ import {
 	createFilesystemEntry,
 	deleteFilesystemPath,
 	listFilesystemFilesRecursive,
+	moveFilesystemPath,
 	readEditableTextFile,
 	readFilesystemBinaryFile,
 	readTextPreviewFile,
@@ -35,6 +36,35 @@ describe("deleteFilesystemPath", () => {
 		await expect(deleteFilesystemPath(child)).resolves.toBeUndefined();
 		await expect(stat(projectRoot)).resolves.toBeDefined();
 		await expect(stat(child)).rejects.toMatchObject({ code: "ENOENT" });
+	});
+});
+
+describe("moveFilesystemPath", () => {
+	let projectRoot = "";
+
+	beforeEach(async () => {
+		projectRoot = await mkdtemp(join(tmpdir(), "vetta-move-path-"));
+		allowProjectRoot(projectRoot);
+		await mkdir(join(projectRoot, "src"));
+		await writeFile(join(projectRoot, "src", "index.ts"), "nested", "utf8");
+	});
+
+	afterEach(async () => {
+		if (projectRoot) await rm(projectRoot, { recursive: true, force: true });
+	});
+
+	it("moves a file into the target folder", async () => {
+		await moveFilesystemPath(join(projectRoot, "src", "index.ts"), projectRoot);
+		expect(await readFile(join(projectRoot, "index.ts"), "utf8")).toBe("nested");
+	});
+
+	it("refuses to overwrite an entry with the same name and keeps both files", async () => {
+		await writeFile(join(projectRoot, "index.ts"), "root", "utf8");
+		await expect(moveFilesystemPath(join(projectRoot, "src", "index.ts"), projectRoot)).rejects.toThrow(
+			FILE_EXPLORER_ENTRY_EXISTS_ERROR,
+		);
+		expect(await readFile(join(projectRoot, "index.ts"), "utf8")).toBe("root");
+		expect(await readFile(join(projectRoot, "src", "index.ts"), "utf8")).toBe("nested");
 	});
 });
 

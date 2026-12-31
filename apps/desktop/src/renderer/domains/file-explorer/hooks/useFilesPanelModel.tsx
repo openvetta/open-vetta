@@ -65,6 +65,12 @@ function isEditableEventTarget(target: EventTarget | null): boolean {
 	return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
 }
 
+function moveErrorKey(error: unknown) {
+	return String(error).includes(FILE_EXPLORER_ENTRY_EXISTS_ERROR)
+		? "fileExplorer.moveAlreadyExists"
+		: "fileExplorer.moveFailed";
+}
+
 export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 	const { t } = useTranslation("chat");
 	const {
@@ -310,7 +316,7 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 		function handleMove(e: Event) {
 			const { srcPath, destDir } = (e as CustomEvent).detail as { srcPath: string; destDir: string };
 			void moveEntry(srcPath, destDir).catch((err: unknown) => {
-				setErrorToast(err instanceof Error ? err.message : t("fileExplorer.moveFailed"));
+				setErrorToast(t(moveErrorKey(err)));
 			});
 		}
 		window.addEventListener("vetta:file-move", handleMove);
@@ -361,7 +367,7 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 					try {
 						await moveEntry(srcPath, destDir);
 					} catch (err: unknown) {
-						setErrorToast(err instanceof Error ? err.message : t("fileExplorer.moveFailed"));
+						setErrorToast(t(moveErrorKey(err)));
 						break;
 					}
 				}

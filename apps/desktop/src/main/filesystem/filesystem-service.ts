@@ -437,6 +437,9 @@ export async function moveFilesystemPath(sourcePath: string, destinationDirector
 	assertFilesystemPathWithinProject(destinationDirectory);
 	const resolvedSource = resolve(sourcePath);
 	const resolvedDestination = join(resolve(destinationDirectory), basename(resolvedSource));
+	if (resolvedDestination === resolvedSource) return;
+	// rename 会静默覆盖同名文件，被覆盖的内容找不回来；与远程项目一致，已存在就拒绝。
+	if (await lstat(resolvedDestination).catch(() => null)) throw new Error(FILE_EXPLORER_ENTRY_EXISTS_ERROR);
 	try {
 		await rename(resolvedSource, resolvedDestination);
 	} catch (error: unknown) {
