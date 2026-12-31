@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { defaultConversationCwdAtom } from "@shared/store/project-atoms";
 import { CapabilitiesTour } from "@shared/tour";
 import { prefillGitHubBuildChat } from "../lib/github-build-request";
+import { preparePluginChat, prepareSkillChat } from "../lib/plugin-creation-request";
 import { useAtomValue } from "jotai";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
 import {
@@ -30,6 +31,7 @@ import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMen
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AbilityUpdatesStage } from "./AbilityUpdatesStage";
 import { AddAbilityMenu } from "./AddAbilityMenu";
+import { CreatePluginStage } from "./CreatePluginStage";
 import { GitHubInstallStage } from "./GitHubInstallStage";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 import { SwarmSkillCard } from "./swarm/SwarmSkillCard";
@@ -75,12 +77,15 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
 	const [gitHubStageOpen, setGitHubStageOpen] = useState(false);
+	const [createPluginStageOpen, setCreatePluginStageOpen] = useState(false);
 	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const [swarmStage, setSwarmStage] = useState<SwarmSkillStageTarget | null>(null);
 	const [swarmExpanded, setSwarmExpanded] = useState(false);
 	// 蜂巢技能组只露两行，其余折叠；列数跟着卡片网格的断点走。
 	const swarmVisibleCount = SWARM_GROUP_ROWS * useAbilityGridColumns();
 	const navigate = useNavigate();
+	const openConversation = (): void =>
+		void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
 	const createSwarmSkill = (): void =>
 		setSwarmStage({
 			kind: "create",
@@ -233,6 +238,10 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 									showProvenance={isPublic}
 									onChange={model.setFilter}
 								/>
+								<Button type="button" variant="outline" onClick={() => setCreatePluginStageOpen(true)}>
+									<span aria-hidden className="icon-[solar--magic-stick-3-linear] h-3.5 w-3.5" />
+									{t("createPlugin.title")}
+								</Button>
 								<AddAbilityMenu
 									importing={model.importing}
 									onInstallFromGitHub={() => setGitHubStageOpen(true)}
@@ -369,6 +378,28 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 
 			{model.batchUpdate.open ? <AbilityUpdatesStage model={model.batchUpdate} /> : null}
 			<AbilityMcpDialogs mcp={model.mcp} />
+			{createPluginStageOpen ? (
+				<CreatePluginStage
+					onClose={() => setCreatePluginStageOpen(false)}
+					onStart={(idea) => {
+						const start = (projects: Parameters<typeof preparePluginChat>[2]): void => {
+							setCreatePluginStageOpen(false);
+							preparePluginChat(conversationCwd, idea, projects);
+							openConversation();
+						};
+						window.vetta.config.get().then(
+							(config) => start([...config.projects, ...config.archivedProjects]),
+							// 读不到项目列表只影响避开重名，不拦着用户开始。
+							() => start([]),
+						);
+					}}
+					onCreateSkill={(idea) => {
+						setCreatePluginStageOpen(false);
+						prepareSkillChat(conversationCwd, idea);
+						openConversation();
+					}}
+				/>
+			) : null}
 			{gitHubStageOpen ? (
 				<GitHubInstallStage
 					onClose={() => setGitHubStageOpen(false)}
@@ -382,7 +413,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 					onBuild={(request) => {
 						setGitHubStageOpen(false);
 						prefillGitHubBuildChat(conversationCwd, request);
-						void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
+						openConversation();
 					}}
 				/>
 			) : null}

@@ -129,6 +129,25 @@
 		"createSwarmSkill": "新建蜂巢技能",
 		"createSwarmSkillHint": "写一份派工蜂的打法，在输入框里用 / 调用"
 	},
+	"createPlugin": {
+		"title": "制作我的插件",
+		"description": "说说你想要的功能，不用会写代码。Vetta 会在新对话里和你确认细节，做好后直接装进来。",
+		"idea": "你的想法",
+		"placeholder": "你想让 Vetta 多做点什么？",
+		"examplesTitle": "没想好？从一个例子开始",
+		"examples": {
+			"panel": { "idea": "在侧边放一份待办，能添加和勾选", "place": "侧边面板" },
+			"page": { "idea": "做一个番茄钟，记录我每天专注了多久", "place": "一整页，在侧栏有自己的入口" },
+			"card": { "idea": "把对话里的数据画成可以切换的图表", "place": "对话里的卡片" },
+			"preview": { "idea": "打开字幕文件时，按时间轴显示内容", "place": "文件预览" }
+		},
+		"start": "开始制作",
+		"docs": "查看开发文档",
+		"skillHint": "只想教 Vetta 一套做事方法，不需要新界面？做成技能更简单。",
+		"createSkill": "改为制作技能",
+		"pluginPrompt": "@skill:plugin-dev 帮我做一个 Vetta 插件：",
+		"skillPrompt": "@skill:create-skill 帮我做一个技能："
+	},
 	"github": {
 		"title": "从 GitHub 安装",
 		"hint": "粘贴仓库地址，Vetta 会找出里面能安装的插件和技能。检测只读取文件，不会运行其中的代码。",
