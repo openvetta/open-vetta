@@ -3,6 +3,191 @@
   "byNo": {
     "1": [
       {
+        "hash": "58e9cac98faad7f9a9e4149d26ede3d154e3ca60",
+        "date": "2026-12-31",
+        "subject": "chore(release): 合并 dev 发布 v0.6.84"
+      },
+      {
+        "hash": "f74fdc0b80ab68283f4813ce19038ee298d24e19",
+        "date": "2026-12-31",
+        "subject": "docs(release): 定稿 v0.6.84 的双语发布说明"
+      },
+      {
+        "hash": "05574fe654a43f813e089131026e075e7da57276",
+        "date": "2026-12-31",
+        "subject": "test(abilities): 跳转断言改为检查最终停留的页面"
+      },
+      {
+        "hash": "833a59fec4a9acf211a3fc826fdfdb31b3006013",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力页去掉大标题，内容在顶栏标签下面渐隐"
+      },
+      {
+        "hash": "77970b63dd8902da9ab20940805c97a03cd29bbc",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力页的操作按钮移到窗口顶栏右侧，与分类标签同行"
+      },
+      {
+        "hash": "5f1bc4a774c9b766b262feac13d280410f26ff80",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 分类标签改到窗口顶栏左侧"
+      },
+      {
+        "hash": "fd38a92a416b0932676550b496334aa2c9df227b",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 分类标签移到窗口顶栏右侧，外观与独立模式一致"
+      },
+      {
+        "hash": "5f6d5a3c5fc26e8dd70baefce5ee43254ac6678b",
+        "date": "2026-12-31",
+        "subject": "refactor(theme-ui): 顶栏标签的样式抽成共用"
+      },
+      {
+        "hash": "d6298bf8a09693646479865f0fa0a93e041f6445",
+        "date": "2026-12-31",
+        "subject": "feat(abilities): 能力市场新增分类标签栏"
+      },
+      {
+        "hash": "6840729bb54a44974fdc5ac064eb5d4e582f2b3b",
+        "date": "2026-12-31",
+        "subject": "feat(activity-panel): 从对话点开文件时默认收起文件树"
+      },
+      {
+        "hash": "28709d53e8c690127f1534525fe37be0b7dec1bd",
+        "date": "2026-12-31",
+        "subject": "fix(activity-panel): 点开文件预览不再把面板拉满、挤掉侧边栏"
+      },
+      {
+        "hash": "490797a372e5cbcdab4ddd67cac8c3223f454b11",
+        "date": "2026-12-31",
+        "subject": "feat(plugin-sdk): 插件清单可以声明分类"
+      },
+      {
+        "hash": "70e036930a9406b5212cf117cdd69702ae495b2d",
+        "date": "2026-12-31",
+        "subject": "feat(abilities): 能力页可以按分类筛选，详情页显示插件分类"
+      },
+      {
+        "hash": "1895c960f4c189140bfb07f82fea74db23541b1a",
+        "date": "2026-12-31",
+        "subject": "chore(vetta-ui-design): 版本升到 0.8.12"
+      },
+      {
+        "hash": "414f7a788a5a2a28cabdbb5b66883ff81f92c2fe",
+        "date": "2026-12-31",
+        "subject": "style(vetta-ui-design): 交互模式顶部加上与画布一致的渐隐"
+      },
+      {
+        "hash": "a34f68cde3d8d9cab0a37be9b009aea74dca2c0a",
+        "date": "2026-12-31",
+        "subject": "chore(vetta-ui-design): 版本升到 0.8.11"
+      },
+      {
+        "hash": "35d5ef47936c0a04f79b00f7006c4cdd46b45a29",
+        "date": "2026-12-31",
+        "subject": "fix(vetta-ui-design): 切换设计和交互时顶部按钮不再上下跳动"
+      },
+      {
+        "hash": "b0dcb0fb0bfdbd50c3c3a5ced87787f3f1e66d92",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 「制作我的插件」去掉卡片，想法直接写在页面上"
+      },
+      {
+        "hash": "4973f8f5d61b999e6896bf33952ea98709d49790",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力市场横幅边缘的图标改为渐隐"
+      },
+      {
+        "hash": "f21a95974ac3789c93fd7975aafee060295e4d3f",
+        "date": "2026-12-31",
+        "subject": "fix(abilities): 关闭添加和筛选菜单后按钮不再留下边框"
+      },
+      {
+        "hash": "c2978d02a518ba3f7176a4876d1df30ffdfb4ba7",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 「添加能力」改为无边框的轻按钮"
+      },
+      {
+        "hash": "97db6d368e91cfe0e231d06634c1a4bdf78b22a2",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力市场顶部横幅改为一句说明加能力图标墙"
+      },
+      {
+        "hash": "01e8d10873f4b2cce5c58b57f5f341f169078412",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 「制作我的插件」改为标题栏里的轻按钮"
+      },
+      {
+        "hash": "57d62b158a47f4c2d38902bb0d48f25ea678c210",
+        "date": "2026-12-31",
+        "subject": "fix(skill-presets): 发布中文名插件时仓库名改用插件 ID"
+      },
+      {
+        "hash": "14c05270b82066b5954fb80f342afd67149d7b73",
+        "date": "2026-12-31",
+        "subject": "feat(abilities): 制作插件时可以起名，项目按名字区分"
+      },
+      {
+        "hash": "57aa92756dc255da45e38f11ae1576fd417a985b",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力市场顶部推荐位改为大字介绍加名称目录"
+      },
+      {
+        "hash": "2a99dac0d32b936a16cdd8ad70c5170c4f31f1df",
+        "date": "2026-12-31",
+        "subject": "feat(abilities): 能力页新增「制作我的插件」入口"
+      },
+      {
+        "hash": "d7363f12a33cea133608d5b33bd5a2e158a8e8bc",
+        "date": "2026-12-31",
+        "subject": "feat(skill-presets): 制作插件技能补上导出与发布，不懂代码也能用"
+      },
+      {
+        "hash": "5c9e6e8a86d73f25b5d4987b109c71d686c03de2",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力详情「其他」改为标签在上、内容在下的左对齐"
+      },
+      {
+        "hash": "d400cfae10b5f964d74e8b313364404ddc650ee0",
+        "date": "2026-12-31",
+        "subject": "style(abilities): 能力详情页尾的「其他」改为设置分组样式"
+      },
+      {
+        "hash": "92dfe3146510ed1d6771a05aed691b8c8b31e00d",
+        "date": "2026-12-31",
+        "subject": "fix(abilities): 能力详情示例对话的长文本不再露出气泡底部"
+      },
+      {
+        "hash": "8162f39f2e74e943e688a92bb09ba459821d89b3",
+        "date": "2026-12-31",
+        "subject": "perf(sessions): 重启后展开会话多的项目不再等几秒"
+      },
+      {
+        "hash": "8c355c9488851723ece1f442142aa264e9125792",
+        "date": "2026-12-31",
+        "subject": "feat(models): 本地服务商支持复制为新的服务商"
+      },
+      {
+        "hash": "579460cf4ac670593a3b27e51a723388a4349632",
+        "date": "2026-12-31",
+        "subject": "test(models): 重名校验改为断言最终配置和提示"
+      },
+      {
+        "hash": "49a585ec141eb75ec02654bd0cd6bb4f825a4899",
+        "date": "2026-12-31",
+        "subject": "fix(models): 服务商重名时提示换名，不再覆盖已有配置"
+      },
+      {
+        "hash": "368f7c0b794849345d9cd20c45b63508a07f0f07",
+        "date": "2026-12-31",
+        "subject": "chore(release): 桌面端版本推进到 0.6.84"
+      },
+      {
+        "hash": "daf819cf66affaa7a5078588f7e255998b5952e9",
+        "date": "2026-12-31",
+        "subject": "docs(release): v0.6.83 标记为已发布"
+      },
+      {
         "hash": "39ca283c08c2578cc367ff05a7933fbec7dd87c1",
         "date": "2026-12-31",
         "subject": "chore(release): 合并 dev 发布 v0.6.83"
@@ -316,191 +501,6 @@
         "hash": "2ec911372be2d9d6cb3569a694efffed3aee28c5",
         "date": "2026-12-30",
         "subject": "chore(vetta-ui-design): 版本升到 0.8.8"
-      },
-      {
-        "hash": "9a6120775d4c9dfab9f141a4919c0a3e47b654c8",
-        "date": "2026-12-30",
-        "subject": "feat(plugin-sdk): 独立模式的悬浮输入框由面板自己声明"
-      },
-      {
-        "hash": "7b09752c40c221d4448b20d04cb1f7e73210c68e",
-        "date": "2026-12-30",
-        "subject": "feat(conversation): 一段界面可以绑定指定的会话"
-      },
-      {
-        "hash": "61e36d651c0d4877f4955ec642bedfccca417f1b",
-        "date": "2026-12-30",
-        "subject": "refactor(conversation): 输入编辑器与消息流归属按对话登记"
-      },
-      {
-        "hash": "915a2d91acb48fc44e8ab524b3c7f605a5e271bd",
-        "date": "2026-12-30",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.7"
-      },
-      {
-        "hash": "e007f49b300a86299b74f75e2af01202c78e2bbc",
-        "date": "2026-12-30",
-        "subject": "style(ui-design): 独立模式的画布工具栏移到右侧并简化"
-      },
-      {
-        "hash": "d4bfbfc764902e9b1c43d3d7d388a936ebb38e06",
-        "date": "2026-12-30",
-        "subject": "refactor(conversation): 草稿、发送与流式事件读写所在对话的 store"
-      },
-      {
-        "hash": "8bd5071398373b5f3178b4db9de70f0aaeed4afd",
-        "date": "2026-12-30",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.6"
-      },
-      {
-        "hash": "2ca2fe2ee7e05d1056abbec6680c6f92d12fa458",
-        "date": "2026-12-30",
-        "subject": "feat(ui-design): 独立模式下画布工具栏竖排到左侧"
-      },
-      {
-        "hash": "58443ce7c975c613d6f2ac691e20b7aea7176341",
-        "date": "2026-12-30",
-        "subject": "fix(ui-design): 画布上的面板可以用滚轮滚动"
-      },
-      {
-        "hash": "7f92d237ec6a875184b560777196cb230feb8b28",
-        "date": "2026-12-30",
-        "subject": "style(ui-design): 画布工具栏和尺寸面板去掉边框"
-      },
-      {
-        "hash": "659ed1102441dabd416a7560dd2df9eb3dfb329e",
-        "date": "2026-12-30",
-        "subject": "feat(conversation): 独立模式下在面板里直接和 agent 对话"
-      },
-      {
-        "hash": "2cbd4a94c85ca2e4020deb009dd48caa434a5f78",
-        "date": "2026-12-30",
-        "subject": "style(browser): 浏览器没打开网页时改为透明背景"
-      },
-      {
-        "hash": "1eadfe084843007ade11eb85487e74601b520493",
-        "date": "2026-12-30",
-        "subject": "fix(activity-panel): 独立模式当前标签的投影被裁出直角"
-      },
-      {
-        "hash": "4d288bdcc1aaa315388dd19b8cdc073d41b9c032",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 独立模式的当前标签改用 GlassButton 的样子"
-      },
-      {
-        "hash": "758bb36a29cb7d2448d52868b1f008037b725c62",
-        "date": "2026-12-30",
-        "subject": "chore(plugin-git): 版本升到 0.12.7"
-      },
-      {
-        "hash": "95675d9b7a5d47912f2fae2f6bb98bd21eda7a14",
-        "date": "2026-12-30",
-        "subject": "style(plugin-git): 独立模式下面板与页面同底色，最近提交改为分组卡片"
-      },
-      {
-        "hash": "55255213217bd99de93beda13cec304d30c71952",
-        "date": "2026-12-30",
-        "subject": "fix(plugin-git): 点最近提交直接打开该提交的详情"
-      },
-      {
-        "hash": "6a8b66d2f5f4a46afa78e25abbbd6c7ce78b6a61",
-        "date": "2026-12-30",
-        "subject": "test(theme-ui): 文件面板用例改为断言结果"
-      },
-      {
-        "hash": "71207f358db5ce97f5dfaa4cbab3d05f8dd394e2",
-        "date": "2026-12-30",
-        "subject": "style(file-preview): 精简预览顶栏"
-      },
-      {
-        "hash": "629e318f88ef0ec4454cccba8e449d8c0787190d",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 文件面板在分屏与独立模式下各用一套布局"
-      },
-      {
-        "hash": "aac37487013e2bc53fbaf263942d2e89b1e95d67",
-        "date": "2026-12-30",
-        "subject": "style(file-explorer): 目录树滚动条只在指针移上去时显示"
-      },
-      {
-        "hash": "b99d77cb2d9abf177da5752384a80c094549c4ab",
-        "date": "2026-12-30",
-        "subject": "chore(activity-panel): 撤出误提交的文件面板排版改动"
-      },
-      {
-        "hash": "00e7e965106a2247e713a557231b742bf85a3337",
-        "date": "2026-12-30",
-        "subject": "feat(plugin-sdk): 活动面板标签卡能知道自己处于分栏、独立模式还是浮窗"
-      },
-      {
-        "hash": "24cea7e753d3c62f7acd1d542cc0304207c0b722",
-        "date": "2026-12-30",
-        "subject": "style(file-preview): 文件预览改为无边框圆角卡片"
-      },
-      {
-        "hash": "f6e649e01a7a56e8ca4cb88432836743b2e7fe9d",
-        "date": "2026-12-30",
-        "subject": "style(file-explorer): 目录树去掉标题，操作按钮改为底部悬浮"
-      },
-      {
-        "hash": "0a45d5d1a799fe6686a03658985be7743c501975",
-        "date": "2026-12-30",
-        "subject": "fix(markdown): 表头和代码块在不同底色上都能与内容分开"
-      },
-      {
-        "hash": "9422b3b6f594a86a31e9e55e6d980494c25fc4b6",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 独立模式的内容与顶栏之间留出空隙"
-      },
-      {
-        "hash": "e63167ce938634a58e599b63db3c0b33836668d3",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 独立模式的标签与顶栏按钮组等高"
-      },
-      {
-        "hash": "bfda611e5da78e0883c7ba94feabf08263dfc260",
-        "date": "2026-12-30",
-        "subject": "fix(app-shell): 独立模式下右上角按钮没有及时收进「更多」"
-      },
-      {
-        "hash": "177da5fa3840c59ea764cbfb62f60295cd5787c0",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 独立模式的标签可拖拽排序，放不下时横向滚动"
-      },
-      {
-        "hash": "660ad70e3100755c0a2c6bdf1b1b182d9d95b8f7",
-        "date": "2026-12-30",
-        "subject": "refactor(app-shell): 顶栏左侧内容可以报出完整宽度，让右侧按钮提前收起"
-      },
-      {
-        "hash": "3a4aa6572a2feac3de7bc1a830d5c8b34b733862",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 独立模式的标签改成幽灵样式"
-      },
-      {
-        "hash": "5566201ea2796dfba5bdc5e370fa9818072a2ab8",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 独立模式的第一个标签写「项目 / 分支 / 对话」"
-      },
-      {
-        "hash": "6bec4741eabac3441a74f1db452ed6df09f296b3",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 独立模式的标签改成一条玻璃胶囊"
-      },
-      {
-        "hash": "8bba6a87cf4325f66d3fc5b0435691ab18d5a8a4",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 独立模式去掉标签下面的分割线"
-      },
-      {
-        "hash": "d05a45eba5ec295adb5bdeccd418da21b4d3a1c2",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 独立模式改为整个会话页的两种布局切换"
-      },
-      {
-        "hash": "02af1b93fbbb710bf9f22e2ddf0d4a3586ffc7b5",
-        "date": "2026-12-30",
-        "subject": "chore: 合并 dev 的 README 更新"
       }
     ],
     "2": [
