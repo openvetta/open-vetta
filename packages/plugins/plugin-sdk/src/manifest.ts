@@ -657,6 +657,7 @@ export function parsePluginManifest(raw: unknown): PluginManifest {
 		commands: commands.length > 0 ? commands : undefined,
 		description: raw.description,
 		author: raw.author,
+		categories: raw.categories?.map(trimString),
 		icon:
 			icon === undefined || isPluginPassthroughIconRef(icon)
 				? icon

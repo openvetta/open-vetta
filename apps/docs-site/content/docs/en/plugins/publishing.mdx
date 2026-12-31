@@ -46,6 +46,16 @@ Plugins stay in your own repository. There is no pull request to Vetta: add a to
   </Step>
 </Steps>
 
+## Choose categories
+
+Add categories to `plugin.json` so that people can find your plugin with the filter on the **Abilities** page:
+
+```json
+{ "categories": ["Design"] }
+```
+
+Choose up to 2 from the [list of categories](https://github.com/openvetta/vetta-community/blob/main/plugins/categories.json). Other names are ignored and the plugin is still listed. Changing them needs a new version.
+
 ## Publish an update
 
 Raise `version`, commit, and push the new tag. Users see the update and decide when to install it. A published version cannot be replaced: changed content needs a new version.
