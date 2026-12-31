@@ -285,9 +285,16 @@ describe("FileTreeView drop target", () => {
 		]),
 		expandedDirs: new Set(["/proj/src"]),
 	});
+	const recordDrops = () => {
+		const drops: { files: File[]; dir: string }[] = [];
+		const onExternalDrop = (files: readonly File[], dir: string): void => {
+			drops.push({ files: [...files], dir });
+		};
+		return { drops, onExternalDrop };
+	};
 
 	it("放在子文件夹的文件行上，落进它所在的文件夹而不是项目根目录", () => {
-		const onExternalDrop = vi.fn();
+		const { drops, onExternalDrop } = recordDrops();
 		render(<FileTreeView {...makeProps({ ...nested(), onExternalDrop })} />);
 
 		fireEvent.dragOver(row("/proj/src/a.ts"), { dataTransfer });
@@ -295,22 +302,24 @@ describe("FileTreeView drop target", () => {
 		expect(row("/proj/src/a.ts").className).not.toContain("ring-primary/20");
 
 		fireEvent.drop(row("/proj/src/a.ts"), { dataTransfer });
-		expect(onExternalDrop).toHaveBeenCalledTimes(1);
-		expect(onExternalDrop).toHaveBeenCalledWith(dropped, "/proj/src");
+		expect(drops).toEqual([{ files: dropped, dir: "/proj/src" }]);
 		expect(row("/proj/src").className).not.toContain("ring-primary/20");
 	});
 
 	it("放在空白处才落到项目根目录", () => {
-		const onExternalDrop = vi.fn();
+		const { drops, onExternalDrop } = recordDrops();
 		render(<FileTreeView {...makeProps({ ...nested(), onExternalDrop })} />);
 		fireEvent.drop(screen.getByRole("tree"), { dataTransfer });
-		expect(onExternalDrop).toHaveBeenCalledWith(dropped, "/proj");
+		expect(drops).toEqual([{ files: dropped, dir: "/proj" }]);
 	});
 });
 
 describe("FileTreeView drag start", () => {
 	it("点击时手抖不算拖拽；移动得够远就立刻开始，不用先按住", () => {
-		const onNativeDragStart = vi.fn();
+		const drags: string[][] = [];
+		const onNativeDragStart = (paths: readonly string[]): void => {
+			drags.push([...paths]);
+		};
 		render(<FileTreeView {...makeProps({ onNativeDragStart })} />);
 		const row = document.querySelector<HTMLElement>('[data-file-path="/proj/f-0.ts"]');
 		if (!row) throw new Error("row is not mounted");
@@ -324,12 +333,11 @@ describe("FileTreeView drag start", () => {
 		point(window, "pointermove", 55, 14);
 		fireEvent.pointerUp(window);
 		point(window, "pointermove", 200, 200);
-		expect(onNativeDragStart).not.toHaveBeenCalled();
+		expect(drags).toEqual([]);
 
 		point(row, "pointerdown", 50, 10);
 		point(window, "pointermove", 50, 40);
 		point(window, "pointermove", 50, 80);
-		expect(onNativeDragStart).toHaveBeenCalledTimes(1);
-		expect(onNativeDragStart).toHaveBeenCalledWith(["/proj/f-0.ts"]);
+		expect(drags).toEqual([["/proj/f-0.ts"]]);
 	});
 });
