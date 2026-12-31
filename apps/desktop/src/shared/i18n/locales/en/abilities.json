@@ -132,18 +132,21 @@
 		"description": "Describe what you want. No coding needed: Vetta settles the details with you in a new chat, then installs the finished plugin.",
 		"idea": "Your idea",
 		"placeholder": "What else would you like Vetta to do?",
+		"name": "Name",
+		"namePlaceholder": "Give it a name (optional)",
 		"examplesTitle": "Not sure yet? Start from an example",
 		"examples": {
-			"panel": { "idea": "Keep a to-do list at the side that I can add to and check off", "place": "Side panel" },
-			"page": { "idea": "Make a focus timer that records how long I focus each day", "place": "A full page with its own sidebar entry" },
-			"card": { "idea": "Turn data in the chat into charts I can switch between", "place": "A card in the chat" },
-			"preview": { "idea": "Show subtitle files on a timeline when I open them", "place": "File preview" }
+			"panel": { "name": "To-dos", "idea": "Keep a to-do list at the side that I can add to and check off", "place": "Side panel" },
+			"page": { "name": "Focus Timer", "idea": "Make a focus timer that records how long I focus each day", "place": "A full page with its own sidebar entry" },
+			"card": { "name": "Data Charts", "idea": "Turn data in the chat into charts I can switch between", "place": "A card in the chat" },
+			"preview": { "name": "Subtitle Preview", "idea": "Show subtitle files on a timeline when I open them", "place": "File preview" }
 		},
 		"start": "Start making",
 		"docs": "Read the developer docs",
 		"skillHint": "Only want to teach Vetta a way of working, with no new interface? A skill is simpler.",
 		"createSkill": "Make a skill instead",
 		"pluginPrompt": "@skill:plugin-dev Make me a Vetta plugin: ",
+		"namePrompt": "Name: ",
 		"skillPrompt": "@skill:create-skill Make me a skill: "
 	},
 	"github": {

@@ -1,8 +1,9 @@
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
-import { Button, cn, TEXTAREA_FILL_CLASS } from "@vetta-org/ui";
+import { Button, cn, INPUT_FILL_CLASS, Input, TEXTAREA_FILL_CLASS } from "@vetta-org/ui";
 import { Dialog } from "radix-ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { PluginRequest } from "../lib/plugin-creation-request";
 
 /** 文档站按浏览器语言给中文或英文，地址不带语言前缀。 */
 export const PLUGIN_DOCS_URL = "https://docs.openvetta.com/plugins/overview/";
@@ -21,13 +22,14 @@ export function CreatePluginStage({
 	onCreateSkill,
 	onClose,
 }: {
-	onStart: (idea: string) => void;
+	onStart: (request: PluginRequest) => void;
 	onCreateSkill: (idea: string) => void;
 	onClose: () => void;
 }): JSX.Element {
 	const { t } = useTranslation(["abilities", "common"]);
 	const ideaRef = useRef<HTMLTextAreaElement>(null);
 	const [idea, setIdea] = useState("");
+	const [name, setName] = useState("");
 
 	return (
 		<Dialog.Root
@@ -55,6 +57,15 @@ export function CreatePluginStage({
 								"h-28 resize-none bg-background px-3 py-2.5 text-[13px] leading-relaxed dark:bg-background/60",
 							)}
 						/>
+						<Input
+							aria-label={t("createPlugin.name")}
+							placeholder={t("createPlugin.namePlaceholder")}
+							maxLength={40}
+							autoComplete="off"
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+							className={cn(INPUT_FILL_CLASS, "mt-2 h-9 bg-background px-3 text-[13px] md:text-[13px] dark:bg-background/60")}
+						/>
 						<p className="mt-5 px-3 text-[12px] text-muted-foreground">{t("createPlugin.examplesTitle")}</p>
 						<ul className="mt-1.5 flex flex-col">
 							{EXAMPLES.map(({ key, icon }) => (
@@ -63,6 +74,7 @@ export function CreatePluginStage({
 										type="button"
 										onClick={() => {
 											setIdea(t(`createPlugin.examples.${key}.idea`));
+											setName(t(`createPlugin.examples.${key}.name`));
 											ideaRef.current?.focus();
 										}}
 										className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring"
@@ -87,7 +99,7 @@ export function CreatePluginStage({
 				<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
 					{t("createPlugin.description")}
 				</Dialog.Description>
-				<Button variant="primary" className="mt-7 w-full" disabled={!idea.trim()} onClick={() => onStart(idea)}>
+				<Button variant="primary" className="mt-7 w-full" disabled={!idea.trim()} onClick={() => onStart({ idea, name })}>
 					{t("createPlugin.start")}
 				</Button>
 				<Button

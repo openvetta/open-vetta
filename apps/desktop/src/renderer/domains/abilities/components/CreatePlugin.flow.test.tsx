@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testin
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useNewSessionProjectSelection } from "../../conversation/components/new-session/project-selector/useNewSessionProjectSelection";
-import { nextPluginProjectName } from "../lib/plugin-creation-request";
+import { nextPluginProjectName, pluginProjectName } from "../lib/plugin-creation-request";
 import { type AbilitiesModel, EMPTY_ABILITY_FILTER } from "../types";
 
 const navigate = vi.fn();
@@ -63,8 +63,8 @@ afterEach(cleanup);
 describe("制作我的插件", () => {
 	it("选一个例子改几个字，开始后进入预填好、带独立项目的新对话", async () => {
 		readConfig = async () => ({
-			projects: [{ path: "/w/my-plugin", name: "改过名的插件" }],
-			archivedProjects: [{ path: "/w/other", name: "My-Plugin-2" }],
+			projects: [{ path: "/w/番茄钟", name: "改过名的插件" }],
+			archivedProjects: [{ path: "/w/other", name: "番茄钟-2" }],
 		});
 		openStage();
 		const start = screen.getByRole("button", { name: "开始制作" }) as HTMLButtonElement;
@@ -73,6 +73,7 @@ describe("制作我的插件", () => {
 		fireEvent.click(screen.getByRole("button", { name: /番茄钟/ }));
 		const idea = screen.getByRole("textbox", { name: "你的想法" }) as HTMLTextAreaElement;
 		expect(idea.value).toContain("番茄钟");
+		expect((screen.getByRole("textbox", { name: "名称" }) as HTMLInputElement).value).toBe("番茄钟");
 		fireEvent.change(idea, { target: { value: "做一个番茄钟，25 分钟一轮" } });
 		fireEvent.click(start);
 
@@ -83,13 +84,23 @@ describe("制作我的插件", () => {
 			}),
 		);
 		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(draft()).toBe("@skill:plugin-dev 帮我做一个 Vetta 插件：做一个番茄钟，25 分钟一轮");
+		expect(draft()).toBe("@skill:plugin-dev 帮我做一个 Vetta 插件：做一个番茄钟，25 分钟一轮\n名称：番茄钟");
 
 		const page = renderHook(() => useNewSessionProjectSelection(CWD));
-		expect(page.result.current.selection).toEqual({ kind: "pending-create", name: "my-plugin-3" });
+		expect(page.result.current.selection).toEqual({ kind: "pending-create", name: "番茄钟-3" });
 		page.unmount();
 		// 只生效一次：之后再开新对话不该还带着它。
 		expect(renderHook(() => useNewSessionProjectSelection(CWD)).result.current.selection).toBeNull();
+	});
+
+	it("名称里的符号原样告诉 Agent，只在项目名里去掉", async () => {
+		openStage();
+		fireEvent.change(screen.getByRole("textbox", { name: "你的想法" }), { target: { value: "算折扣" } });
+		fireEvent.change(screen.getByRole("textbox", { name: "名称" }), { target: { value: "打折 50%?" } });
+		fireEvent.click(screen.getByRole("button", { name: "开始制作" }));
+		await waitFor(() => expect(navigate).toHaveBeenCalled());
+		expect(draft()).toBe("@skill:plugin-dev 帮我做一个 Vetta 插件：算折扣\n名称：打折 50%?");
+		expect(store.get(newSessionProjectRequestAtom)?.name).toBe("打折 50");
 	});
 
 	it("读不到项目列表也能开始，没发出的草稿保留在后面", async () => {
@@ -115,7 +126,22 @@ describe("制作我的插件", () => {
 });
 
 describe("nextPluginProjectName", () => {
-	it("没有占用时用基础名", () => {
-		expect(nextPluginProjectName([{ path: "C:\\work\\demo" }])).toBe("my-plugin");
+	it("没起名时用默认名，重名不分大小写", () => {
+		expect(nextPluginProjectName("", [{ path: "C:\\work\\demo" }])).toBe("my-plugin");
+		expect(nextPluginProjectName("Focus Timer", [{ path: "C:\\work\\focus timer" }])).toBe("Focus Timer-2");
+	});
+});
+
+describe("pluginProjectName", () => {
+	it.each([
+		["番茄 钟", "番茄 钟"],
+		["C# 助手", "C 助手"],
+		["a/b\\c", "a b c"],
+		["  ../隐藏. ", "隐藏"],
+		["🍅", "my-plugin"],
+		["---", "my-plugin"],
+		["CON", "my-plugin"],
+	])("%j → %j", (name, expected) => {
+		expect(pluginProjectName(name)).toBe(expected);
 	});
 });

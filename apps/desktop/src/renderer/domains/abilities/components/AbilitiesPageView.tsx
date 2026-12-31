@@ -381,10 +381,10 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 			{createPluginStageOpen ? (
 				<CreatePluginStage
 					onClose={() => setCreatePluginStageOpen(false)}
-					onStart={(idea) => {
+					onStart={(request) => {
 						const start = (projects: Parameters<typeof preparePluginChat>[2]): void => {
 							setCreatePluginStageOpen(false);
-							preparePluginChat(conversationCwd, idea, projects);
+							preparePluginChat(conversationCwd, request, projects);
 							openConversation();
 						};
 						window.vetta.config.get().then(

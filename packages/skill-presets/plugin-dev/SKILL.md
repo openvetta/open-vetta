@@ -27,7 +27,7 @@ Then settle the first version in **one** short message. Ask only what the reques
 | --- | --- |
 | What it does | Restate it in a sentence or two and cut it to the smallest version worth using. Ask if the request is vague |
 | Where it appears | Suggest one place: a full page with its own sidebar entry, a side panel, a header button, a button by the input box, a card in the chat, a bottom panel, or a tool only the agent uses |
-| Display name and `id` | Propose both. The id is lowercase letters, digits and hyphens, does not start with `vetta-`, and cannot change after publishing |
+| Display name and `id` | Use the name exactly as the user gave it, symbols included, and propose only the id; propose both if there is no name. The id is lowercase letters, digits and hyphens, does not start with `vetta-`, and cannot change after publishing |
 | Access it needs | One plain sentence each, such as "reads files in the current project, to list your to-dos" |
 
 Wait for the user to agree before scaffolding. Then run, in the current directory if it is empty, otherwise in a new subdirectory:
