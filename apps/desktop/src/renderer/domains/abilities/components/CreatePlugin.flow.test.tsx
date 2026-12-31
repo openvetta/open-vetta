@@ -13,8 +13,13 @@ import { useNewSessionProjectSelection } from "../../conversation/components/new
 import { nextPluginProjectName, pluginProjectName } from "../lib/plugin-creation-request";
 import { type AbilitiesModel, EMPTY_ABILITY_FILTER } from "../types";
 
-const navigate = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+/** 用户当前停在哪个页面；null 表示还在能力页。 */
+let location: unknown = null;
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (target: unknown) => {
+		location = target;
+	},
+}));
 vi.mock("./AbilitiesBanner", () => ({ AbilitiesBanner: () => null }));
 vi.mock("./AbilityMcpDialogs", () => ({ AbilityMcpDialogs: () => null }));
 vi.mock("@shared/tour", () => ({ CapabilitiesTour: () => null }));
@@ -23,6 +28,7 @@ const { AbilitiesPageView } = await import("./AbilitiesPageView");
 const { PageHeaderSlots } = await import("./page-header-slots.test-support");
 
 const CWD = "/home/u/conversation";
+const NEW_SESSION_PAGE = { to: "/new-session/$cwd", params: { cwd: encodeURIComponent(CWD) } };
 const store = getDefaultStore();
 let readConfig: () => Promise<unknown>;
 
@@ -56,7 +62,7 @@ function openStage(): void {
 beforeEach(async () => {
 	initI18n();
 	await i18n.changeLanguage("zh");
-	navigate.mockClear();
+	location = null;
 	store.set(defaultConversationCwdAtom, CWD);
 	store.set(newSessionProjectRequestAtom, null);
 	prefillNewSessionInputDraft(CWD, "");
@@ -85,12 +91,7 @@ describe("制作我的插件", () => {
 		fireEvent.change(idea, { target: { value: "做一个番茄钟，25 分钟一轮" } });
 		fireEvent.click(start);
 
-		await waitFor(() =>
-			expect(navigate).toHaveBeenCalledWith({
-				to: "/new-session/$cwd",
-				params: { cwd: encodeURIComponent(CWD) },
-			}),
-		);
+		await waitFor(() => expect(location).toEqual(NEW_SESSION_PAGE));
 		expect(screen.queryByRole("dialog")).toBeNull();
 		expect(draft()).toBe("@skill:plugin-dev 帮我做一个 Vetta 插件：做一个番茄钟，25 分钟一轮\n名称：番茄钟");
 
@@ -106,7 +107,7 @@ describe("制作我的插件", () => {
 		fireEvent.change(screen.getByRole("textbox", { name: "你的想法" }), { target: { value: "算折扣" } });
 		fireEvent.change(screen.getByRole("textbox", { name: "名称" }), { target: { value: "打折 50%?" } });
 		fireEvent.click(screen.getByRole("button", { name: "开始制作" }));
-		await waitFor(() => expect(navigate).toHaveBeenCalled());
+		await waitFor(() => expect(location).toEqual(NEW_SESSION_PAGE));
 		expect(draft()).toBe("@skill:plugin-dev 帮我做一个 Vetta 插件：算折扣\n名称：打折 50%?");
 		expect(store.get(newSessionProjectRequestAtom)?.name).toBe("打折 50");
 	});
@@ -119,7 +120,7 @@ describe("制作我的插件", () => {
 		openStage();
 		fireEvent.change(screen.getByRole("textbox", { name: "你的想法" }), { target: { value: "待办" } });
 		fireEvent.click(screen.getByRole("button", { name: "开始制作" }));
-		await waitFor(() => expect(navigate).toHaveBeenCalled());
+		await waitFor(() => expect(location).toEqual(NEW_SESSION_PAGE));
 		expect(draft()).toBe("@skill:plugin-dev 帮我做一个 Vetta 插件：待办\n\n写到一半的话");
 	});
 
@@ -127,7 +128,7 @@ describe("制作我的插件", () => {
 		openStage();
 		fireEvent.change(screen.getByRole("textbox", { name: "你的想法" }), { target: { value: "写周报" } });
 		fireEvent.click(screen.getByRole("button", { name: "改为制作技能" }));
-		expect(navigate).toHaveBeenCalled();
+		expect(location).toEqual(NEW_SESSION_PAGE);
 		expect(draft()).toBe("@skill:create-skill 帮我做一个技能：写周报");
 		expect(store.get(newSessionProjectRequestAtom)).toBeNull();
 	});
