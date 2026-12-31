@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import contentDates from "./content-dates.generated.json";
 
-
 let shallowRepository: boolean | undefined;
 
 function isShallowRepository(): boolean {
