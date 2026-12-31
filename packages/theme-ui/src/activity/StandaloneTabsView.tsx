@@ -1,9 +1,15 @@
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
-import { glassButtonSurfaceClass } from "@vetta-org/ui/glass-button";
 import { cn } from "@vetta-org/ui/utils";
 import { type JSX, type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { useHeaderCrowded } from "../app-shell/header-crowding";
+import {
+	TAB_BUTTON_CLASS,
+	TAB_DIVIDER_CLASS,
+	TAB_SHELL_CLASS,
+	tabStripFade,
+	tabSurface,
+} from "../shared/header-tab-style";
 import { type HiddenTabEntryView, TabMenuItem } from "./PluginTabPickerView";
 import { tabShift, useTabStripReorder, useTabStripScroll } from "./use-tab-strip";
 
@@ -53,38 +59,9 @@ function TabIcon({ icon }: { readonly icon: ReactNode }): JSX.Element {
 	);
 }
 
-/**
- * 标签是幽灵态的 ButtonGroup：没有容器底，当前标签是一颗 GlassButton 的样子，其余悬停才有底色，相邻标签之间一条细竖线。
- * 当前标签两侧不画线，底色已经把它和邻居分开。用 ::after 是因为幽灵态会关掉子项的 ::before。
- * 一格里有「切换」和「关闭」两个按钮，ButtonGroupItem 只能是单个按钮，所以格子自己画同一套状态。
- */
-const TAB_SHELL_CLASS = "group/tab relative flex shrink-0 rounded-full transition-colors";
-
-/** 标签底：当前标签用 GlassButton 的材质（顶栏底是纯色，不需要模糊；标签条会裁剪，不要外投影），其余平时没有底。 */
-function tabSurface(active: boolean): {
-	readonly className: string;
-	readonly "data-active"?: true;
-	readonly "data-slot"?: string;
-	readonly "data-variant"?: string;
-} {
-	if (!active) return { className: "hover:bg-foreground/[0.07]" };
-	return {
-		className: glassButtonSurfaceClass({ blur: false, elevated: false }),
-		"data-active": true,
-		"data-slot": "glass-button",
-		"data-variant": "glass",
-	};
-}
-
-const TAB_DIVIDER_CLASS =
-	"after:pointer-events-none after:absolute after:top-1/2 after:-left-[4.5px] after:h-3.5 after:w-px after:-translate-y-1/2 after:bg-foreground/15";
 /** 拖起来的标签浮在别的标签上面，底色必须不透明。投影要小：标签条上下只留 8px，大投影会被裁出直角。 */
 const TAB_DRAGGING_CLASS =
 	"z-10 cursor-grabbing bg-[color-mix(in_srgb,var(--foreground)_14%,var(--background))] shadow-sm transition-none";
-
-/** 32px：与旁边玻璃按钮组的外框等高（28px 按钮加上下各 2px 内边距）；幽灵组的内边距看不见，一律去掉。 */
-const TAB_BUTTON_CLASS =
-	"flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-selected:text-foreground";
 
 /**
  * 放不下时在右缘渐隐，不加省略号。渐隐区是文字后的 0.75rem 留白，用负边距借按钮的右内边距，不撑宽标签。
@@ -240,14 +217,7 @@ export function StandaloneTabsView({
 						// 上下多留 8px 再用负边距收回：拖起来的标签有阴影，不能被滚动容器裁掉。
 						"no-scrollbar -my-2 flex min-w-0 items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain py-2",
 						tabs.length > 0 && "pl-2",
-						// 还能往那边滚时，那一端渐隐。
-						overflow.start &&
-							overflow.end &&
-							"[mask-image:linear-gradient(to_right,transparent,#000_1.25rem,#000_calc(100%-1.25rem),transparent)]",
-						overflow.start && !overflow.end && "[mask-image:linear-gradient(to_right,transparent,#000_1.25rem)]",
-						!overflow.start &&
-							overflow.end &&
-							"[mask-image:linear-gradient(to_right,#000_calc(100%-1.25rem),transparent)]",
+						tabStripFade(overflow),
 					)}
 				>
 					{tabs.map((tab, index) => (
