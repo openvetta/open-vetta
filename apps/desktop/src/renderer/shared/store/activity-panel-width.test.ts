@@ -183,6 +183,39 @@ describe("临时宽度（标签卡内部切换模式）", () => {
 	});
 });
 
+describe("点开文件预览的宽度", () => {
+	const SIDEBAR = 260;
+	beforeEach(() => {
+		installStorage();
+	});
+
+	it.each([
+		["窗口够宽：用适中的宽度，不拉满", 1920, 720],
+		["窗口一般：缩小面板，给侧边栏留位", 1280, 1280 - SIDEBAR - 352],
+		["窗口很窄：仍保证预览能显示", 1000, 520],
+	])("%s", async (_name, windowWidth, expected) => {
+		setWindowWidth(windowWidth);
+		const { atoms, store, width } = await panel("file");
+		store.set(atoms.widenActivityTabForPreviewAtom, { tab: "file", sidebarWidth: SIDEBAR });
+		expect(width()).toBe(expected);
+		store.set(atoms.setActivityTabTransientWidthAtom, { tab: "file", width: null });
+		expect(width()).toBe(360);
+	});
+
+	it("预览中用户拖过宽度后，再点别的文件沿用用户的宽度", async () => {
+		setWindowWidth(1920);
+		const { atoms, store, width, drag } = await panel("file");
+		const open = () => store.set(atoms.widenActivityTabForPreviewAtom, { tab: "file", sidebarWidth: SIDEBAR });
+		open();
+		drag(900);
+		open();
+		expect(width()).toBe(900);
+		drag(400);
+		open();
+		expect(width()).toBe(720);
+	});
+});
+
 describe("窗口尺寸与阈值", () => {
 	beforeEach(() => {
 		installStorage();

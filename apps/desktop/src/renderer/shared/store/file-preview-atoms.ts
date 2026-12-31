@@ -5,7 +5,9 @@ import {
 	activityPanelWidthAtom,
 	activityPanelWidthTabAtom,
 	setActivityTabTransientWidthAtom,
+	widenActivityTabForPreviewAtom,
 } from "./activity-atoms";
+import { sidebarWidthAtom } from "./project-atoms";
 
 export type FilePreviewKind = "image" | "file";
 
@@ -105,12 +107,12 @@ export const inlineFilePreviewContextReadonlyAtom = atom(
 const FILE_TAB_KEY = "file";
 
 /**
- * 主动点开文件预览：给文件卡一个「拉满」的临时宽度，再写入预览上下文。
- * 文件树点击 / 聊天附件卡片等「显式」入口走这里——会把面板拉宽以展示预览。
+ * 主动点开文件预览：把文件卡撑到适中的临时宽度，再写入预览上下文。
+ * 文件树点击 / 聊天附件卡片等「显式」入口走这里——会把面板拉宽以展示预览，但尽量不挤掉侧边栏。
  * 临时宽度只属于文件卡、不落盘，不会改用户给面板定的宽度。
  */
-export const openInlineFilePreviewAtom = atom(null, (_get, set, value: FilePreviewItem | FilePreviewContext) => {
-	set(setActivityTabTransientWidthAtom, { tab: FILE_TAB_KEY, width: "max" });
+export const openInlineFilePreviewAtom = atom(null, (get, set, value: FilePreviewItem | FilePreviewContext) => {
+	set(widenActivityTabForPreviewAtom, { tab: FILE_TAB_KEY, sidebarWidth: get(sidebarWidthAtom) });
 	set(inlineFilePreviewAtom, value);
 });
 
