@@ -271,6 +271,13 @@
 		"gotIt": "Got it"
 	},
 	"detail": {
+		"remote": {
+			"connected": "Connected",
+			"connecting": "Connecting",
+			"unreachable": "Unreachable",
+			"disconnected": "Not connected",
+			"openSettings": "Manage SSH hosts"
+		},
 		"typeBatch": "Batch Task",
 		"showInFinder": "Reveal in Finder",
 		"showInExplorer": "Show in Explorer",

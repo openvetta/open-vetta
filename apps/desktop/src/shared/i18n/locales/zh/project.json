@@ -271,6 +271,13 @@
 		"gotIt": "知道了"
 	},
 	"detail": {
+		"remote": {
+			"connected": "已连接",
+			"connecting": "连接中",
+			"unreachable": "连接不上",
+			"disconnected": "未连接",
+			"openSettings": "管理 SSH 主机"
+		},
 		"typeBatch": "批量任务",
 		"showInFinder": "在 Finder 中显示",
 		"showInExplorer": "在资源管理器中显示",
