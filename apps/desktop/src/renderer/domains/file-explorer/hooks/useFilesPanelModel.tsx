@@ -57,6 +57,7 @@ import { isProjectInternalDrop } from "../services/file-drop";
 import { sortFileExplorerActions } from "../services/plugin-contributions";
 import { cacheAppFileDragIcons } from "../services/rasterize-app-file-icon";
 import { useFileExplorerSelection } from "./useFileExplorerSelection";
+import { moveErrorKey, useFileMoves } from "./useFileMoves";
 import { useFileTree } from "./useFileTree";
 
 function isEditableEventTarget(target: EventTarget | null): boolean {
@@ -310,7 +311,7 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 		function handleMove(e: Event) {
 			const { srcPath, destDir } = (e as CustomEvent).detail as { srcPath: string; destDir: string };
 			void moveEntry(srcPath, destDir).catch((err: unknown) => {
-				setErrorToast(err instanceof Error ? err.message : t("fileExplorer.moveFailed"));
+				setErrorToast(t(moveErrorKey(err)));
 			});
 		}
 		window.addEventListener("vetta:file-move", handleMove);
@@ -354,20 +355,10 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 		[setContextMenu],
 	);
 
+	const moveFiles = useFileMoves({ moveEntry, onError: setErrorToast });
 	const onFileMove = useCallback(
-		(srcPaths: readonly string[], destDir: string) => {
-			void (async () => {
-				for (const srcPath of srcPaths) {
-					try {
-						await moveEntry(srcPath, destDir);
-					} catch (err: unknown) {
-						setErrorToast(err instanceof Error ? err.message : t("fileExplorer.moveFailed"));
-						break;
-					}
-				}
-			})();
-		},
-		[moveEntry, t],
+		(srcPaths: readonly string[], destDir: string) => void moveFiles(srcPaths, destDir),
+		[moveFiles],
 	);
 
 	const onExternalDrop = useCallback(

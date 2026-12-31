@@ -268,3 +268,76 @@ describe("FileTreeView keyboard focus", () => {
 		expect(onSelectEntry).not.toHaveBeenCalled();
 	});
 });
+
+describe("FileTreeView drop target", () => {
+	const dir = (path: string): FileExplorerEntry => ({ ...file(path), isDirectory: true });
+	const dropped = [new File(["x"], "a.ts")];
+	const dataTransfer = { types: ["Files"], files: dropped, getData: () => "", dropEffect: "none" };
+	const row = (path: string): HTMLElement => {
+		const element = document.querySelector<HTMLElement>(`[data-file-path="${path}"]`);
+		if (!element) throw new Error(`row ${path} is not mounted`);
+		return element;
+	};
+	const nested = () => ({
+		cache: new Map([
+			["/proj", [dir("/proj/src"), file("/proj/top.ts")]],
+			["/proj/src", [file("/proj/src/a.ts")]],
+		]),
+		expandedDirs: new Set(["/proj/src"]),
+	});
+	const recordDrops = () => {
+		const drops: { files: File[]; dir: string }[] = [];
+		const onExternalDrop = (files: readonly File[], dir: string): void => {
+			drops.push({ files: [...files], dir });
+		};
+		return { drops, onExternalDrop };
+	};
+
+	it("放在子文件夹的文件行上，落进它所在的文件夹而不是项目根目录", () => {
+		const { drops, onExternalDrop } = recordDrops();
+		render(<FileTreeView {...makeProps({ ...nested(), onExternalDrop })} />);
+
+		fireEvent.dragOver(row("/proj/src/a.ts"), { dataTransfer });
+		expect(row("/proj/src").className).toContain("ring-primary/20");
+		expect(row("/proj/src/a.ts").className).not.toContain("ring-primary/20");
+
+		fireEvent.drop(row("/proj/src/a.ts"), { dataTransfer });
+		expect(drops).toEqual([{ files: dropped, dir: "/proj/src" }]);
+		expect(row("/proj/src").className).not.toContain("ring-primary/20");
+	});
+
+	it("放在空白处才落到项目根目录", () => {
+		const { drops, onExternalDrop } = recordDrops();
+		render(<FileTreeView {...makeProps({ ...nested(), onExternalDrop })} />);
+		fireEvent.drop(screen.getByRole("tree"), { dataTransfer });
+		expect(drops).toEqual([{ files: dropped, dir: "/proj" }]);
+	});
+});
+
+describe("FileTreeView drag start", () => {
+	it("点击时手抖不算拖拽；移动得够远就立刻开始，不用先按住", () => {
+		const drags: string[][] = [];
+		const onNativeDragStart = (paths: readonly string[]): void => {
+			drags.push([...paths]);
+		};
+		render(<FileTreeView {...makeProps({ onNativeDragStart })} />);
+		const row = document.querySelector<HTMLElement>('[data-file-path="/proj/f-0.ts"]');
+		if (!row) throw new Error("row is not mounted");
+		// jsdom 没有 PointerEvent，用同名的 MouseEvent 才带得上坐标和按键。
+		const point = (target: Element | Window, type: string, clientX: number, clientY: number) =>
+			fireEvent(target, new MouseEvent(type, { bubbles: true, buttons: 1, clientX, clientY }));
+
+		point(row, "pointerdown", 50, 10);
+		// 返回 false 表示浏览器自己的拖拽被取消，随后照常派发点击。
+		expect(fireEvent.dragStart(row)).toBe(false);
+		point(window, "pointermove", 55, 14);
+		fireEvent.pointerUp(window);
+		point(window, "pointermove", 200, 200);
+		expect(drags).toEqual([]);
+
+		point(row, "pointerdown", 50, 10);
+		point(window, "pointermove", 50, 40);
+		point(window, "pointermove", 50, 80);
+		expect(drags).toEqual([["/proj/f-0.ts"]]);
+	});
+});

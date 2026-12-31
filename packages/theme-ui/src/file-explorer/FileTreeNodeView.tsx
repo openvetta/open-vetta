@@ -1,6 +1,6 @@
 import { cn } from "@vetta-org/ui/utils";
 import { useEffect, useRef, useState, type JSX } from "react";
-import { FILE_TREE_NODE_DROP_CLASS, isDragLeavingElement } from "./drag-target";
+import { FILE_TREE_NODE_DROP_CLASS } from "./drag-target";
 import { getFileIcon } from "./fileIcons";
 import { useFileIconThemeId } from "../shared/FileIconThemeContext";
 import { beginNativeFileDrag } from "./nativeFileDrag";
@@ -12,6 +12,8 @@ import type {
 } from "./types";
 
 const DRAG_MIME = "application/vetta-path";
+/** Pointer travel (px) that turns a press into a drag; Chromium's own ~4px fires on a wobbly click. */
+const DRAG_START_DISTANCE = 10;
 const DECORATION_COLORS = {
 	foreground: "text-foreground",
 	muted: "text-muted-foreground",
@@ -44,7 +46,11 @@ export interface FileTreeNodeViewProps {
 	onContextMenu: (entry: FileExplorerEntry, x: number, y: number) => void;
 	onRenameSubmit: (oldPath: string, newName: string) => void;
 	onRenameCancel: () => void;
-	/** Called when path(s) are dropped onto this directory node. */
+	/** This directory is where a drop would land right now. */
+	isDropTarget?: boolean;
+	/** Reports the directory a drop on this row lands in: the row itself, or a file's parent. */
+	onDropTargetChange?: (directory: string | null) => void;
+	/** Called when path(s) are dropped onto this row; `destDir` is a file row's parent directory. */
 	onFileMove: (srcPaths: readonly string[], destDir: string) => void;
 	onExternalDrop: (files: readonly File[], destDir: string) => void;
 	onNativeDragStart: (paths: readonly string[]) => void;
@@ -111,6 +117,8 @@ export function FileTreeNodeView({
 	onRenameValueChange,
 	decoration,
 	dragEntries,
+	isDropTarget = false,
+	onDropTargetChange,
 	onToggleDir,
 	onSelectEntry,
 	onContextMenu,
@@ -121,7 +129,9 @@ export function FileTreeNodeView({
 	onNativeDragStart,
 	onPrefetchNativeDragIcons,
 }: FileTreeNodeViewProps): JSX.Element {
-	const [dragOver, setDragOver] = useState(false);
+	// A file row stands for its folder. Letting the drop bubble to the tree would send the file to
+	// the project root, even when it was released on its own row.
+	const dropDirectory = entry.isDirectory ? entry.path : pathDirname(entry.path);
 	const [localRenameValue, setLocalRenameValue] = useState(entry.name);
 	const renameValue = draftValue ?? localRenameValue;
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -191,51 +201,62 @@ export function FileTreeNodeView({
 		return [{ path: entry.path, name: entry.name, isDirectory: entry.isDirectory }];
 	}
 
-	function handlePointerDown(): void {
+	function handlePointerDown(e: React.PointerEvent): void {
 		onPrefetchNativeDragIcons?.(resolveDragEntries());
+		if (isRenaming || e.button !== 0) return;
+		const { clientX, clientY } = e;
+		const paths = resolveDragEntries().map((item) => item.path);
+		const press = new AbortController();
+		const release = (): void => press.abort();
+		// On window: a quick drag leaves the row before it has travelled far enough.
+		window.addEventListener(
+			"pointermove",
+			(move) => {
+				if ((move.buttons & 1) === 0) return release();
+				if (Math.hypot(move.clientX - clientX, move.clientY - clientY) < DRAG_START_DISTANCE) return;
+				release();
+				// Electron native drag; in-window drops arrive as Files.
+				beginNativeFileDrag(move, paths, onNativeDragStart);
+			},
+			{ signal: press.signal },
+		);
+		window.addEventListener("pointerup", release, { signal: press.signal });
+		window.addEventListener("pointercancel", release, { signal: press.signal });
 	}
 
 	function handleDragStart(e: React.DragEvent) {
-		const paths = resolveDragEntries().map((item) => item.path);
-		// Electron native drag cancels the HTML drag; in-window drops arrive as Files.
-		beginNativeFileDrag(e, paths, onNativeDragStart);
+		// The drag starts from pointermove instead. Chromium keeps sending pointer events and the click
+		// after a cancelled dragstart, so a wobbly click still opens the row.
+		e.preventDefault();
 	}
 
 	function handleDragOver(e: React.DragEvent) {
-		if (!entry.isDirectory) return;
 		const types = Array.from(e.dataTransfer.types);
 		const internal = types.includes(DRAG_MIME);
 		if (!internal && !types.includes("Files")) return;
 		e.preventDefault();
 		e.stopPropagation();
 		e.dataTransfer.dropEffect = internal ? "move" : "copy";
-		setDragOver(true);
-	}
-
-	function handleDragLeave(e: React.DragEvent) {
-		// Icon / label children fire leave when the pointer crosses them.
-		if (!isDragLeavingElement(e)) return;
-		setDragOver(false);
+		onDropTargetChange?.(dropDirectory);
 	}
 
 	function handleDrop(e: React.DragEvent) {
-		setDragOver(false);
-		if (!entry.isDirectory) return;
+		onDropTargetChange?.(null);
 		const raw = e.dataTransfer.getData(DRAG_MIME);
 		e.preventDefault();
 		e.stopPropagation();
 		if (raw) {
 			const srcPaths = parseInternalDragPaths(raw);
 			const valid = srcPaths.filter((srcPath) => {
-				if (isSubPath(entry.path, srcPath)) return false;
+				if (isSubPath(dropDirectory, srcPath)) return false;
 				const srcParent = pathDirname(srcPath);
-				return srcParent !== entry.path;
+				return srcParent !== dropDirectory;
 			});
-			if (valid.length > 0) onFileMove(valid, entry.path);
+			if (valid.length > 0) onFileMove(valid, dropDirectory);
 			return;
 		}
 		const files = Array.from(e.dataTransfer.files);
-		if (files.length > 0) onExternalDrop(files, entry.path);
+		if (files.length > 0) onExternalDrop(files, dropDirectory);
 	}
 
 	return (
@@ -250,13 +271,12 @@ export function FileTreeNodeView({
 			onPointerDown={handlePointerDown}
 			onDragStart={handleDragStart}
 			onDragOver={handleDragOver}
-			onDragLeave={handleDragLeave}
 			onDrop={handleDrop}
 			className={cn(
 				// 左侧留白与右侧滚动条槽（10px）等宽，底色左右边距才对称。
 				"ml-2.5 flex items-center gap-1.5 rounded-md px-1.5 py-[3px] text-[12px] cursor-default select-none transition-colors",
 				isSelected && !isRenaming ? "bg-accent text-foreground" : "text-foreground hover:bg-accent/50",
-				dragOver && FILE_TREE_NODE_DROP_CLASS,
+				isDropTarget && FILE_TREE_NODE_DROP_CLASS,
 			)}
 			style={{ paddingLeft: `${depth * 16 + 6}px` }}
 			title={decoration?.tooltip}
