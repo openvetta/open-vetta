@@ -240,6 +240,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 								<AbilityFilterMenu
 									filter={model.filter}
 									counts={model.typeCounts}
+									categories={model.categoryOptions}
 									showProvenance={isPublic}
 									onChange={model.setFilter}
 								/>

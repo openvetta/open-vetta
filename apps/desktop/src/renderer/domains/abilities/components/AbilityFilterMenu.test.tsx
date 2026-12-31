@@ -5,8 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AbilityFilter, EMPTY_ABILITY_FILTER } from "../types";
 import { AbilityFilterMenu } from "./AbilityFilterMenu";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "zh" } }) }));
 
+const CATEGORIES = [
+	{ id: "Development", i18n: { zh: "开发", en: "Development" }, count: 5 },
+	{ id: "Design", i18n: { zh: "设计", en: "Design" }, count: 0 },
+];
 const COUNTS = { skill: 7, mcp: 4, plugin: 26, bundle: 3 };
 
 function Harness({ onChange }: { onChange: (filter: AbilityFilter) => void }) {
@@ -15,6 +19,7 @@ function Harness({ onChange }: { onChange: (filter: AbilityFilter) => void }) {
 		<AbilityFilterMenu
 			filter={filter}
 			counts={COUNTS}
+			categories={CATEGORIES}
 			showProvenance
 			onChange={(next) => {
 				onChange(next);
@@ -47,6 +52,14 @@ describe("AbilityFilterMenu", () => {
 		expect(source("market").hasAttribute("aria-pressed")).toBe(false);
 		// 按平台把玻璃画成扁平的样式靠这个标记匹配，不能被单选组盖掉。
 		expect(source("market").closest('[data-slot="button-group"][data-variant="glass"]')).not.toBeNull();
+	});
+
+	it("picks categories by their translated name", () => {
+		const onChange = openMenu();
+		fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /开发/ }));
+		expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_ABILITY_FILTER, categories: ["Development"] });
+		expect(screen.getByRole("button", { name: "filter.trigger", hidden: true }).textContent).toBe("1");
+		expect(screen.getByRole("menuitemcheckbox", { name: /设计/ }).getAttribute("aria-disabled")).toBe("true");
 	});
 
 	it("keeps showing a type's count once it is checked", () => {

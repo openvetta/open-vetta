@@ -274,6 +274,7 @@ function toOpenMarketplaceAbility(
 		icon: ability.icon,
 		category: ability.category,
 		categoryI18n: ability.categoryI18n,
+		...(ability.categories ? { categories: ability.categories } : {}),
 		tags: ability.tags,
 		config,
 		detail: { ...ability.detail, meta },

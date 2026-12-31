@@ -247,6 +247,14 @@ const DESCRIPTIONS = [
 	"Fork of an abandoned plugin with a few fixes, updated for the latest version of Vetta and tested on macOS only.",
 ];
 
+const PREVIEW_CATEGORIES = [
+	{ id: "Development", i18n: { zh: "开发", en: "Development" } },
+	{ id: "Design", i18n: { zh: "设计", en: "Design" } },
+	{ id: "Productivity", i18n: { zh: "效率", en: "Productivity" } },
+	{ id: "Documents", i18n: { zh: "文档", en: "Documents" } },
+	{ id: "Research", i18n: { zh: "研究", en: "Research" } },
+];
+
 export function createMessyPlugins(total: number, sourceId: string, repository: string): OpenMarketplaceAbility[] {
 	return Array.from({ length: total }, (_, index) => {
 		const sample = SAMPLES[index] ?? fillerSample(index);
@@ -262,6 +270,8 @@ export function createMessyPlugins(total: number, sourceId: string, repository: 
 			author: sample.author,
 			icon: sample.icon ?? "",
 			category: "",
+			// 有的不写，有的写一个或两个。
+			categories: PREVIEW_CATEGORIES.slice(index % 6, (index % 6) + (index % 3)),
 			tags: [],
 			config: {
 				api_version: "^2.0.0",

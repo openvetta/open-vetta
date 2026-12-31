@@ -33,6 +33,7 @@ const model = {
 	allItems: [],
 	errors: [],
 	typeCounts: {},
+	categoryOptions: [],
 	bannerIcons: [],
 	searchQuery: "",
 	batchUpdate: { availableCount: 0, phase: "idle", open: false, rows: [], finishedCount: 0 },

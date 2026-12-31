@@ -12,6 +12,7 @@ import {
 	countAbilitiesByType,
 	filterAbilityCatalog,
 	isAbilityListedInDiscover,
+	listAbilityCategories,
 	queryAbilityCatalog,
 } from "../lib/ability-catalog-query";
 import { localizeMarketAbility } from "../lib/ability-presentation";
@@ -21,6 +22,7 @@ import { groupAbilities, groupPersonalAbilities } from "../lib/group-abilities";
 import {
 	type AbilitiesModel,
 	type AbilityBannerIcon,
+	type AbilityCategoryOption,
 	type AbilityFilter,
 	type AbilityGroup,
 	type AbilityItem,
@@ -138,8 +140,8 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 
 	const changeScope = useCallback((nextScope: AbilityScope) => {
 		setScope(nextScope);
-		// 「个人」没有来源维度：切换分区时清掉来源，类型筛选跨分区保留。
-		setFilter((current) => (current.provenance === "all" ? current : { ...current, provenance: "all" }));
+		// 「个人」没有来源与分类维度：切换分区时清掉它们，类型筛选跨分区保留。
+		setFilter((current) => ({ ...current, categories: [], provenance: "all" }));
 		setLimit(INITIAL_LIMIT);
 	}, []);
 	const changeSearchQuery = useCallback((value: string) => {
@@ -155,9 +157,29 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 	const typeCounts = useMemo(
 		() =>
 			countAbilitiesByType(
-				filterAbilityCatalog(allItems, { scope, keyword: searchQuery, provenance: filter.provenance }),
+				filterAbilityCatalog(allItems, {
+					scope,
+					keyword: searchQuery,
+					categories: filter.categories,
+					provenance: filter.provenance,
+				}),
 			),
-		[allItems, scope, searchQuery, filter.provenance],
+		[allItems, scope, searchQuery, filter.categories, filter.provenance],
+	);
+	const categoryOptions = useMemo<AbilityCategoryOption[]>(
+		() =>
+			scope === "mine" || scope === "personal"
+				? []
+				: listAbilityCategories(
+						filterAbilityCatalog(allItems, { scope }),
+						filterAbilityCatalog(allItems, {
+							scope,
+							keyword: searchQuery,
+							types: filter.types,
+							provenance: filter.provenance,
+						}),
+					),
+		[allItems, scope, searchQuery, filter.types, filter.provenance],
 	);
 
 	const catalogPage = useMemo(
@@ -166,6 +188,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 				scope,
 				keyword: searchQuery,
 				types: filter.types,
+				categories: filter.categories,
 				provenance: filter.provenance,
 				limit,
 			}),
@@ -228,6 +251,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		filter,
 		setFilter: changeFilter,
 		typeCounts,
+		categoryOptions,
 		items,
 		loadMore: () => setLimit((current) => current + LIMIT_STEP),
 		groups,

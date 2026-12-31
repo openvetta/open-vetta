@@ -1,5 +1,6 @@
 import type {
 	GitHubMarketplaceOrigin,
+	MarketplaceCategory,
 	MarketplaceTrust,
 	OpenMarketplaceAbility,
 	OpenMarketplaceSourceSnapshot,
@@ -12,6 +13,7 @@ export type OpenCatalogMarketAbility = MarketAbility & {
 	origin: GitHubMarketplaceOrigin;
 	configVersion: number;
 	trust?: MarketplaceTrust;
+	categories?: MarketplaceCategory[];
 	catalogSource: Extract<AbilityCatalogSource, { kind: "github" }>;
 };
 
@@ -44,6 +46,7 @@ function toMarketAbility(
 		origin: ability.origin,
 		configVersion: ability.configVersion,
 		...(ability.trust ? { trust: ability.trust } : {}),
+		...(ability.categories ? { categories: ability.categories } : {}),
 		catalogSource: {
 			kind: "github",
 			id: snapshot.sourceId,
@@ -97,6 +100,11 @@ export function getOpenCatalogOrigin(ability: MarketAbility): GitHubMarketplaceO
 export function getCommunityTrust(ability: MarketAbility): CommunityTrust | undefined {
 	const { catalogSource, trust } = ability as Partial<OpenCatalogMarketAbility>;
 	return catalogSource?.community ? (trust ?? "unreviewed") : undefined;
+}
+
+/** 目录给出的全部分类；只有允许多个分类的目录才有。 */
+export function getCatalogCategories(ability: MarketAbility): MarketplaceCategory[] | undefined {
+	return (ability as Partial<OpenCatalogMarketAbility>).categories;
 }
 
 /** Catalog membership enables installation; independent listing only controls discovery. */

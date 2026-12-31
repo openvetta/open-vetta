@@ -1,11 +1,20 @@
+import type { MarketplaceCategory } from "@preload/api";
 import type { AbilityType } from "@shared/lib/api";
-import type { AbilityItem, AbilityProvenanceFilter, AbilityScope, PluginAbility } from "../types";
+import {
+	ABILITY_CATEGORY_CONNECTORS,
+	type AbilityCategoryOption,
+	type AbilityItem,
+	type AbilityProvenanceFilter,
+	type AbilityScope,
+	type PluginAbility,
+} from "../types";
 import { isMarketAbilityListed } from "./merge-ability-catalogs";
 
 export interface AbilityCatalogQuery {
 	scope: AbilityScope;
 	keyword?: string;
-	category?: string;
+	/** 市场分类的规范名，满足其一即可；为空不限。 */
+	categories?: string[];
 	types?: AbilityItem["type"][];
 	sourceIds?: string[];
 	/** 来源维度：`market` 只留市场条目，`community` 只留社区收录的，`builtin` 只留随 App 分发的内置能力；缺省不限。 */
@@ -109,17 +118,25 @@ function provenanceOf(item: AbilityItem): Exclude<AbilityProvenanceFilter, "all"
 	return isCommunityAbility(item) ? "community" : "market";
 }
 
+/** 条目的市场分类。连接器那一组是客户端合成的，不算分类。 */
+export function getAbilityCategories(item: AbilityItem): MarketplaceCategory[] {
+	if (item.categories) return item.categories;
+	if (!item.category || item.category === ABILITY_CATEGORY_CONNECTORS) return [];
+	return [{ id: item.category, i18n: item.categoryI18n }];
+}
+
 /** 按分区、关键词与各筛选维度过滤并排序，不分页。 */
 export function filterAbilityCatalog(items: AbilityItem[], filter: AbilityCatalogFilter): AbilityItem[] {
 	const keyword = filter.keyword?.trim().toLowerCase() ?? "";
 	const types = filter.types?.length ? new Set(filter.types) : null;
+	const categories = filter.categories?.length ? new Set(filter.categories) : null;
 	const sourceIds = filter.sourceIds ? new Set(filter.sourceIds) : null;
 	const provenance = filter.provenance && filter.provenance !== "all" ? filter.provenance : null;
 	const isPublic = isPublicScope(filter.scope);
 	return items
 		.filter((item) => (isPublic ? isAbilityListedInDiscover(item) : isAbilityListedInPersonal(item)))
 		.filter((item) => !keyword || item.searchTerms.some((term) => term.toLowerCase().includes(keyword)))
-		.filter((item) => !filter.category || item.category === filter.category)
+		.filter((item) => !categories || getAbilityCategories(item).some(({ id }) => categories.has(id)))
 		.filter((item) => !types || types.has(item.type))
 		.filter((item) => !sourceIds || sourceIds.has(sourceId(item)))
 		.filter((item) => !provenance || provenanceOf(item) === provenance)
@@ -134,6 +151,35 @@ export function countAbilitiesByType(items: AbilityItem[]): Record<AbilityType, 
 	const counts: Record<AbilityType, number> = { skill: 0, mcp: 0, plugin: 0, bundle: 0 };
 	for (const item of items) counts[item.type] += 1;
 	return counts;
+}
+
+/**
+ * 筛选菜单的分类选项：`listed` 决定列出哪些、怎么排，`matching` 只决定数量，
+ * 这样改搜索词或其他筛选时选项不会消失或跳位。
+ */
+export function listAbilityCategories(listed: AbilityItem[], matching: AbilityItem[]): AbilityCategoryOption[] {
+	const options = new Map<string, AbilityCategoryOption & { total: number }>();
+	for (const item of listed) {
+		for (const { id, i18n } of getAbilityCategories(item)) {
+			const option = options.get(id);
+			if (option) {
+				option.total += 1;
+				// 不同来源可能只提供部分语言，逐语言补齐。
+				option.i18n = { ...i18n, ...option.i18n };
+			} else {
+				options.set(id, { id, i18n, total: 1, count: 0 });
+			}
+		}
+	}
+	for (const item of matching) {
+		for (const { id } of getAbilityCategories(item)) {
+			const option = options.get(id);
+			if (option) option.count += 1;
+		}
+	}
+	return [...options.values()]
+		.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id))
+		.map(({ id, i18n, count }) => ({ id, i18n, count }));
 }
 
 /**

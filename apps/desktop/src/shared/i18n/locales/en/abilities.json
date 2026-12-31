@@ -34,6 +34,7 @@
 	"filter": {
 		"trigger": "Filter",
 		"type": "Type",
+		"category": "Category",
 		"provenance": "Source",
 		"provenanceOption": {
 			"all": "All",

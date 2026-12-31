@@ -452,12 +452,14 @@ it("filters the list by type and source through the filter menu and clears it fr
 	// 勾选后菜单不收起，可以接着选来源。
 	view.rerender(<AbilitiesPageView model={result.current} />);
 	expect(screen.getByRole("menuitemcheckbox", { name: /MCP/ }).getAttribute("aria-checked")).toBe("true");
+	await user.click(screen.getByRole("menuitemcheckbox", { name: /General/ }));
+	view.rerender(<AbilitiesPageView model={result.current} />);
 	await user.click(screen.getByRole("menuitemradio", { name: "Marketplace" }));
-	expect(result.current.filter).toEqual({ types: ["mcp"], provenance: "market" });
+	expect(result.current.filter).toEqual({ types: ["mcp"], categories: ["General"], provenance: "market" });
 	await user.keyboard("{Escape}");
 
 	act(() => result.current.setScope("mine"));
-	expect(result.current.filter).toEqual({ types: ["mcp"], provenance: "all" });
+	expect(result.current.filter).toEqual({ types: ["mcp"], categories: [], provenance: "all" });
 
 	act(() => result.current.setScope("discover"));
 	act(() => result.current.setSearchQuery("Skill"));

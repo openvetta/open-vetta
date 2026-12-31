@@ -34,6 +34,7 @@
 	"filter": {
 		"trigger": "筛选",
 		"type": "类型",
+		"category": "分类",
 		"provenance": "来源",
 		"provenanceOption": {
 			"all": "全部",
