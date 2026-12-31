@@ -141,8 +141,8 @@
 			"preview": { "name": "Subtitle Preview", "idea": "Show subtitle files on a timeline when I open them", "place": "File preview" }
 		},
 		"start": "Start making",
-		"docs": "Read the developer docs",
-		"skillHint": "Only want to teach Vetta a way of working, with no new interface? A skill is simpler.",
+		"docs": "Developer docs",
+		"skillHint": "Only want to teach Vetta a way of working?",
 		"createSkill": "Make a skill instead",
 		"pluginPrompt": "@skill:plugin-dev Make me a Vetta plugin: ",
 		"namePrompt": "Name: ",

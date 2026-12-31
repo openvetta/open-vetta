@@ -1,20 +1,43 @@
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
-import { Button, cn, INPUT_FILL_CLASS, Input, TEXTAREA_FILL_CLASS } from "@vetta-org/ui";
+import { Button, cn } from "@vetta-org/ui";
 import { Dialog } from "radix-ui";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PluginRequest } from "../lib/plugin-creation-request";
 
 /** 文档站按浏览器语言给中文或英文，地址不带语言前缀。 */
 export const PLUGIN_DOCS_URL = "https://docs.openvetta.com/plugins/overview/";
 
-/** 每个例子对应一个能放插件的位置，用户顺便知道插件可以出现在哪。 */
+/** 每个例子对应一个能放插件的位置；`area` 是它在缩略窗口里的 [x, y, 宽, 高]。 */
 const EXAMPLES = [
-	{ key: "panel", icon: "icon-[solar--sidebar-minimalistic-linear]" },
-	{ key: "page", icon: "icon-[solar--window-frame-linear]" },
-	{ key: "card", icon: "icon-[solar--chart-2-linear]" },
-	{ key: "preview", icon: "icon-[solar--file-text-linear]" },
+	{ key: "page", area: [14, 3, 31, 26] },
+	{ key: "panel", area: [32, 3, 13, 26] },
+	{ key: "card", area: [18, 12, 18, 9] },
+	{ key: "preview", area: [22, 3, 23, 26] },
 ] as const;
+
+/** 缩略的 Vetta 窗口，点亮插件会出现的那一块。 */
+function PlacementGlyph({ area: [x, y, width, height], active }: { area: (typeof EXAMPLES)[number]["area"]; active: boolean }): JSX.Element {
+	return (
+		<svg aria-hidden viewBox="0 0 48 32" className="mt-0.5 h-8 w-12 shrink-0">
+			<rect width="48" height="32" rx="5" className="fill-foreground/[0.07]" />
+			{[6, 10, 14].map((top) => (
+				<rect key={top} x="4" y={top} width="6" height="1.5" rx="0.75" className="fill-foreground/20" />
+			))}
+			<rect
+				x={x}
+				y={y}
+				width={width}
+				height={height}
+				rx="2.5"
+				className={cn(
+					"transition-colors duration-200",
+					active ? "fill-primary" : "fill-foreground/20 group-hover:fill-primary group-focus-visible:fill-primary",
+				)}
+			/>
+		</svg>
+	);
+}
 
 /** 收下一句想法，交给新对话里的 Agent 去做；这里不问 ID、权限之类的细节。 */
 export function CreatePluginStage({
@@ -28,6 +51,7 @@ export function CreatePluginStage({
 }): JSX.Element {
 	const { t } = useTranslation(["abilities", "common"]);
 	const ideaRef = useRef<HTMLTextAreaElement>(null);
+	const nameId = useId();
 	const [idea, setIdea] = useState("");
 	const [name, setName] = useState("");
 
@@ -45,75 +69,93 @@ export function CreatePluginStage({
 					ideaRef.current?.focus();
 				}}
 				artwork={
-					<div className="flex w-[min(520px,calc(100vw-64px))] flex-col rounded-[22px] bg-muted p-5 dark:bg-white/[0.05]">
+					<div className="w-[min(600px,calc(100vw-64px))]">
+						<Dialog.Title className="text-[13px] font-medium text-foreground">{t("createPlugin.title")}</Dialog.Title>
+						<Dialog.Description className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+							{t("createPlugin.description")}
+						</Dialog.Description>
+
+						{/* 想法就是这一页的标题：直接写在舞台上，不套输入框。 */}
 						<textarea
 							ref={ideaRef}
+							rows={2}
 							aria-label={t("createPlugin.idea")}
 							placeholder={t("createPlugin.placeholder")}
 							value={idea}
 							onChange={(event) => setIdea(event.target.value)}
-							className={cn(
-								TEXTAREA_FILL_CLASS,
-								"h-28 resize-none bg-background px-3 py-2.5 text-[13px] leading-relaxed dark:bg-background/60",
-							)}
+							className="mt-10 block field-sizing-content max-h-[35vh] min-h-[2lh] w-full resize-none bg-transparent text-[28px] leading-[1.35] font-semibold tracking-tight text-foreground caret-primary outline-none placeholder:text-muted-foreground/35"
 						/>
-						<Input
-							aria-label={t("createPlugin.name")}
-							placeholder={t("createPlugin.namePlaceholder")}
-							maxLength={40}
-							autoComplete="off"
-							value={name}
-							onChange={(event) => setName(event.target.value)}
-							className={cn(INPUT_FILL_CLASS, "mt-2 h-9 bg-background px-3 text-[13px] md:text-[13px] dark:bg-background/60")}
-						/>
-						<p className="mt-5 px-3 text-[12px] text-muted-foreground">{t("createPlugin.examplesTitle")}</p>
-						<ul className="mt-1.5 flex flex-col">
-							{EXAMPLES.map(({ key, icon }) => (
-								<li key={key}>
-									<button
-										type="button"
-										onClick={() => {
-											setIdea(t(`createPlugin.examples.${key}.idea`));
-											setName(t(`createPlugin.examples.${key}.name`));
-											ideaRef.current?.focus();
-										}}
-										className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring"
-									>
-										<span aria-hidden className={cn(icon, "h-4.5 w-4.5 shrink-0 text-muted-foreground")} />
-										<span className="min-w-0">
-											<span className="block text-[13px] text-foreground">{t(`createPlugin.examples.${key}.idea`)}</span>
-											<span className="mt-0.5 block text-[11px] text-muted-foreground/70">
-												{t(`createPlugin.examples.${key}.place`)}
+						<div className="mt-3 flex items-center gap-3">
+							<label htmlFor={nameId} className="shrink-0 text-[13px] text-muted-foreground">
+								{t("createPlugin.name")}
+							</label>
+							<input
+								id={nameId}
+								type="text"
+								placeholder={t("createPlugin.namePlaceholder")}
+								maxLength={40}
+								autoComplete="off"
+								value={name}
+								onChange={(event) => setName(event.target.value)}
+								className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-foreground caret-primary outline-none placeholder:text-muted-foreground/50"
+							/>
+							<Button variant="primary" disabled={!idea.trim()} onClick={() => onStart({ idea, name })}>
+								{t("createPlugin.start")}
+							</Button>
+						</div>
+
+						<p className="mt-14 text-[12px] text-muted-foreground/70">{t("createPlugin.examplesTitle")}</p>
+						<ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 min-[640px]:grid-cols-2">
+							{EXAMPLES.map(({ key, area }) => {
+								const example = t(`createPlugin.examples.${key}.idea`);
+								return (
+									<li key={key}>
+										<button
+											type="button"
+											onClick={() => {
+												setIdea(example);
+												setName(t(`createPlugin.examples.${key}.name`));
+												ideaRef.current?.focus();
+											}}
+											className="group flex w-full items-start gap-3.5 text-left outline-none"
+										>
+											<PlacementGlyph area={area} active={idea === example} />
+											<span className="min-w-0">
+												<span
+													className={cn(
+														"block text-[13px] leading-snug transition-colors group-hover:text-foreground group-focus-visible:text-foreground",
+														idea === example ? "text-foreground" : "text-foreground/75",
+													)}
+												>
+													{example}
+												</span>
+												<span className="mt-1 block text-[11px] text-muted-foreground/70">
+													{t(`createPlugin.examples.${key}.place`)}
+												</span>
 											</span>
-										</span>
-									</button>
-								</li>
-							))}
+										</button>
+									</li>
+								);
+							})}
 						</ul>
+
+						<div className="mt-12 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] leading-relaxed text-muted-foreground/70">
+							<p>{t("createPlugin.skillHint")}</p>
+							<Button variant="link" size="xs" className="h-auto px-0" onClick={() => onCreateSkill(idea)}>
+								{t("createPlugin.createSkill")}
+							</Button>
+							<Button
+								variant="link"
+								size="xs"
+								className="ml-auto h-auto px-0 text-muted-foreground hover:text-foreground"
+								onClick={() => void window.vetta.shell.openExternal(PLUGIN_DOCS_URL)}
+							>
+								{t("createPlugin.docs")}
+							</Button>
+						</div>
 					</div>
 				}
-			>
-				<Dialog.Title className="text-[20px] font-semibold tracking-tight text-foreground">
-					{t("createPlugin.title")}
-				</Dialog.Title>
-				<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-					{t("createPlugin.description")}
-				</Dialog.Description>
-				<Button variant="primary" className="mt-7 w-full" disabled={!idea.trim()} onClick={() => onStart({ idea, name })}>
-					{t("createPlugin.start")}
-				</Button>
-				<Button
-					variant="ghost"
-					className="mt-2 w-full"
-					onClick={() => void window.vetta.shell.openExternal(PLUGIN_DOCS_URL)}
-				>
-					{t("createPlugin.docs")}
-				</Button>
-				<p className="mt-6 text-[12px] leading-relaxed text-muted-foreground/70">{t("createPlugin.skillHint")}</p>
-				<Button variant="link" size="xs" className="mt-1 self-start px-0" onClick={() => onCreateSkill(idea)}>
-					{t("createPlugin.createSkill")}
-				</Button>
-			</StageDialogContent>
+			/>
 		</Dialog.Root>
 	);
 }

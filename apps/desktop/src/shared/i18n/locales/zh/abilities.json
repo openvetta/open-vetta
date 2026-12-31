@@ -141,8 +141,8 @@
 			"preview": { "name": "字幕预览", "idea": "打开字幕文件时，按时间轴显示内容", "place": "文件预览" }
 		},
 		"start": "开始制作",
-		"docs": "查看开发文档",
-		"skillHint": "只想教 Vetta 一套做事方法，不需要新界面？做成技能更简单。",
+		"docs": "开发文档",
+		"skillHint": "只想教 Vetta 一套做事方法？",
 		"createSkill": "改为制作技能",
 		"pluginPrompt": "@skill:plugin-dev 帮我做一个 Vetta 插件：",
 		"namePrompt": "名称：",
