@@ -2,7 +2,8 @@ import type { AbilityMetaEntry, AbilityMetaKey } from "@shared/lib/api";
 import { cn } from "@vetta-org/ui";
 import { useTranslation } from "react-i18next";
 import type { AbilitiesModel, AbilityItem } from "../../types";
-import { DETAIL_LABEL } from "./ability-detail-surface";
+import { AbilityMetaLink, AbilityMetaRow } from "./AbilityMetaRow";
+import { DETAIL_FILL, DETAIL_LABEL } from "./ability-detail-surface";
 import { AbilitySourceMetaRow, AbilitySourceRelations } from "./AbilitySourceMeta";
 
 /** 预置键 → i18n label key。未知键当作自定义条目处理（服务端已白名单校验，这里只是渲染兜底）。 */
@@ -31,26 +32,17 @@ export function AbilityMetaList({
 
 	return (
 		<section>
-			<div className={cn("mb-2", DETAIL_LABEL)}>{t("meta.title")}</div>
-			<dl className="flex flex-col text-[12px]">
+			<div className={cn("mb-3", DETAIL_LABEL)}>{t("meta.title")}</div>
+			<dl className={cn("overflow-hidden", DETAIL_FILL)}>
 				{entries.map((entry, index) => (
-					<div
+					<AbilityMetaRow
 						key={`${entry.key ?? entry.label ?? ""}-${index}`}
-						className="flex items-start gap-3 py-1.5"
+						label={entry.key && entry.key in META_LABEL_KEYS ? t(META_LABEL_KEYS[entry.key]) : (entry.label ?? "")}
 					>
-						<dt className="w-20 shrink-0 text-muted-foreground">
-							{entry.key && entry.key in META_LABEL_KEYS
-								? t(META_LABEL_KEYS[entry.key])
-								: (entry.label ?? "")}
-						</dt>
-						<dd className="min-w-0 flex-1 break-words text-foreground/80">
-							<MetaValue value={entry.value} />
-						</dd>
-					</div>
+						<MetaValue value={entry.value} />
+					</AbilityMetaRow>
 				))}
-				<div className="py-1.5">
-					<AbilitySourceMetaRow item={item} />
-				</div>
+				<AbilitySourceMetaRow item={item} />
 			</dl>
 			<AbilitySourceRelations item={item} model={model} />
 		</section>
@@ -63,14 +55,5 @@ function MetaValue({ value }: { value: string }): JSX.Element {
 	if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
 		return <span>{trimmed}</span>;
 	}
-	return (
-		<a
-			href={trimmed}
-			target="_blank"
-			rel="noreferrer"
-			className="text-primary underline-offset-2 hover:underline"
-		>
-			{trimmed}
-		</a>
-	);
+	return <AbilityMetaLink href={trimmed} />;
 }

@@ -1,4 +1,5 @@
-/** 详情面板只用留白、字号和平铺色块分层：不画线、不描边、不用渐变。 */
+/** 详情面板只用留白、字号和平铺色块分层：不画线、不描边、不用渐变。
+ * 唯一例外是页尾元信息，沿用设置分组的行分隔线。 */
 
 export const DETAIL_SECTION_TITLE = "text-[15px] font-semibold tracking-tight text-foreground";
 
