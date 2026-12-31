@@ -206,7 +206,8 @@ export function InteractionView({ port, session, active, entry = null, trailingS
 				className="pointer-events-none absolute inset-0"
 				style={{ backgroundImage: stageGlow(themePrimary ?? "var(--primary)") }}
 			/>
-			<div className="relative z-10 flex shrink-0 items-center gap-2 px-3 py-2">
+			{/* 上边距与画布右上角按钮组的 top: 12 一致，切换设计 / 交互时开关不会上下跳；下边距相应减小，舞台高度不变。 */}
+			<div className="relative z-10 flex shrink-0 items-center gap-2 px-3 pt-3 pb-1">
 				<InteractionToolbar
 					path={path}
 					canBack={nav?.canBack === true}
