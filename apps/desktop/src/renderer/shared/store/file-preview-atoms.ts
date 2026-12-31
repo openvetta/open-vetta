@@ -116,6 +116,18 @@ export const openInlineFilePreviewAtom = atom(null, (get, set, value: FilePrevie
 	set(inlineFilePreviewAtom, value);
 });
 
+/** 内嵌预览旁的目录树是否收起；预览关闭后由文件卡复位。 */
+export const inlineFilePreviewTreeCollapsedAtom = atom(false);
+
+/**
+ * 从对话里呼出文件预览：用户要看的是这个文件，目录树默认收起。
+ * 预览已经开着时不动目录树，保留用户当下的展开 / 收起选择。
+ */
+export const openInlineFilePreviewFromChatAtom = atom(null, (get, set, value: FilePreviewItem) => {
+	if (get(inlineFilePreviewContextAtom) === null) set(inlineFilePreviewTreeCollapsedAtom, true);
+	set(openInlineFilePreviewAtom, value);
+});
+
 /**
  * 关闭内嵌预览：清空预览上下文，撤掉文件卡的临时宽度（面板自然回到点开前的宽度）。
  * 关闭按钮、切走文件 tab、切换 session 都走这里，保证不残留「拉宽」形态。

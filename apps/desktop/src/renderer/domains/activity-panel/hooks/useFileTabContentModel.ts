@@ -8,6 +8,7 @@ import {
 	type FilePreviewItem,
 	inlineFilePreviewAtom,
 	inlineFilePreviewContextReadonlyAtom,
+	inlineFilePreviewTreeCollapsedAtom,
 } from "@shared/store/atoms";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
@@ -71,8 +72,8 @@ export function useFileTabContentModel(): FileTabContentModel {
 		setTreeWidth((currentWidth) => Math.max(TREE_MIN_WIDTH, Math.min(TREE_MAX_WIDTH, currentWidth + delta)));
 	}, []);
 
-	const [treeCollapsed, setTreeCollapsed] = useState(false);
-	const toggleTree = useCallback(() => setTreeCollapsed((collapsed) => !collapsed), []);
+	const [treeCollapsed, setTreeCollapsed] = useAtom(inlineFilePreviewTreeCollapsedAtom);
+	const toggleTree = useCallback(() => setTreeCollapsed((collapsed) => !collapsed), [setTreeCollapsed]);
 	const locate = useCallback(
 		(item: FilePreviewItem) => {
 			if (!item.path) return;
@@ -88,11 +89,13 @@ export function useFileTabContentModel(): FileTabContentModel {
 			setTreeCollapsed(false);
 			void waitForCommittedPaint().then(run);
 		},
-		[treeCollapsed],
+		[treeCollapsed, setTreeCollapsed],
 	);
+	// 只看预览是否关闭，不看宽度：从对话呼出时面板可能晚一拍才撑开，不能把刚收起的目录树又展开。
+	const previewClosed = previewCtx === null;
 	useEffect(() => {
-		if (!showPreview) setTreeCollapsed(false);
-	}, [showPreview]);
+		if (previewClosed) setTreeCollapsed(false);
+	}, [previewClosed, setTreeCollapsed]);
 
 	// 文件 tab 离场时收起预览。不能在卸载清理里直接关：从关闭态点开聊天里的文件时，预览
 	// 在 tab 挂载前就已写入，挂载后若紧接一次卸载再挂载（StrictMode 的双调用、面板子树重挂），

@@ -6,7 +6,7 @@ import {
 	activityPanelOpenAtom,
 	filePreviewAtom,
 	openActivityTabAtom,
-	openInlineFilePreviewAtom,
+	openInlineFilePreviewFromChatAtom,
 } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
 import { selectAtom } from "jotai/utils";
@@ -24,7 +24,7 @@ export function useOpenFilePreview(
 	preferInlinePreview = true,
 ): (path: string) => void {
 	const setFilePreview = useSetAtom(filePreviewAtom);
-	const openInlineFilePreview = useSetAtom(openInlineFilePreviewAtom);
+	const openInlineFilePreview = useSetAtom(openInlineFilePreviewFromChatAtom);
 	const setActivityPanelOpen = useSetAtom(activityPanelOpenAtom);
 	const openActivityTab = useSetAtom(openActivityTabAtom);
 	const narrow = useNarrowScreen();
