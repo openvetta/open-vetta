@@ -10,6 +10,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(
 	new Blob([workerSource], { type: "text/javascript" }),
 );
 
+// 中日韩 PDF 常引用预定义字符映射（如 GBK-EUC-H）；读不到这些文件时 pdf.js 会直接漏画对应文字。
+// 构建时由 copy-pdf-cmaps.ts 复制到 dist/assets/cmaps/，与打包后的代码同目录。
+const cMapUrl = new URL("./cmaps/", import.meta.url).toString();
+
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 3;
 const SCALE_STEP = 0.25;
@@ -85,7 +89,7 @@ export function PdfPreview({ file }: PluginFilePreviewProps): JSX.Element {
 		setScale(1);
 		renderedScaleRef.current = 0;
 		autoFitRef.current = true;
-		const task = pdfjsLib.getDocument({ url: file.getUrl() });
+		const task = pdfjsLib.getDocument({ url: file.getUrl(), cMapUrl, cMapPacked: true });
 		void task.promise
 			.then(async (pdf) => {
 				if (cancelled) {

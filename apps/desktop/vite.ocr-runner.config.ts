@@ -15,15 +15,17 @@ const ortDistDir = dirname(ortEntryPath);
 
 const pdfjsEntryPath = require.resolve("pdfjs-dist");
 const pdfjsBuildDir = resolve(dirname(pdfjsEntryPath), "../build");
+const pdfjsCMapsDir = resolve(dirname(pdfjsEntryPath), "../cmaps");
 
 const ocrModelsDir = resolve(process.cwd(), "resources/ocr-models");
 const outDir = resolve(process.cwd(), "dist/ocr-runner");
 const requiredOrtFiles = new Set(["ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"]);
 
 // The OCR runner is a standalone hidden-window page loaded via file:// in
-// CLI mode. Three sets of files must be reachable as stable relative URLs:
+// CLI mode. Four sets of files must be reachable as stable relative URLs:
 //   - onnxruntime-web wasm/mjs   -> ./ort/
 //   - pdfjs-dist worker          -> ./pdf/pdf.worker.min.mjs
+//   - pdfjs-dist character maps  -> ./pdf/cmaps/
 //   - PP-OCRv5 models + dict     -> ./ocr-models/
 // We hand-roll a tiny copy plugin (instead of vite-plugin-static-copy)
 // because the latter preserves absolute source paths under `dest/` when
@@ -62,6 +64,7 @@ function copyOcrRunnerAssets(): Plugin {
 			const pdfOut = join(outDir, "pdf");
 			mkdirSync(pdfOut, { recursive: true });
 			cpSync(join(pdfjsBuildDir, "pdf.worker.min.mjs"), join(pdfOut, "pdf.worker.min.mjs"));
+			cpSync(pdfjsCMapsDir, join(pdfOut, "cmaps"), { recursive: true });
 
 			const modelsOut = join(outDir, "ocr-models");
 			mkdirSync(modelsOut, { recursive: true });
