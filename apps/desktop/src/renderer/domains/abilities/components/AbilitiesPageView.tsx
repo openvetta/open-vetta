@@ -1,3 +1,4 @@
+import { SettingsAiAssistButtonView } from "@vetta-org/theme-ui/settings";
 import { SegmentedControl } from "@vetta-org/theme-ui/shared";
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -185,6 +186,10 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 									)}
 								</Button>
 							) : null}
+							<SettingsAiAssistButtonView
+								label={t("createPlugin.title")}
+								onClick={() => setCreatePluginStageOpen(true)}
+							/>
 							<Button variant="ghost" size="sm" onClick={() => setSourcesDialogOpen(true)}>
 								<span className="icon-[mdi--github] h-3.5 w-3.5" />
 								{t("sources.trigger")}
@@ -238,10 +243,6 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 									showProvenance={isPublic}
 									onChange={model.setFilter}
 								/>
-								<Button type="button" variant="outline" onClick={() => setCreatePluginStageOpen(true)}>
-									<span aria-hidden className="icon-[solar--magic-stick-3-linear] h-3.5 w-3.5" />
-									{t("createPlugin.title")}
-								</Button>
 								<AddAbilityMenu
 									importing={model.importing}
 									onInstallFromGitHub={() => setGitHubStageOpen(true)}
