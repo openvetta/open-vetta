@@ -53,22 +53,17 @@ import { FileTree } from "../components/FileTree";
 import { FileExplorerSettings } from "../components/FileExplorerSettings";
 import { type FileExplorerClipboard, resolvePasteDirectory } from "../services/clipboard";
 import { resolveCreateParentDirectory } from "../services/create-entry";
-import { isProjectInternalDrop, selectMovablePaths } from "../services/file-drop";
+import { isProjectInternalDrop } from "../services/file-drop";
 import { sortFileExplorerActions } from "../services/plugin-contributions";
 import { cacheAppFileDragIcons } from "../services/rasterize-app-file-icon";
 import { useFileExplorerSelection } from "./useFileExplorerSelection";
+import { moveErrorKey, useFileMoves } from "./useFileMoves";
 import { useFileTree } from "./useFileTree";
 
 function isEditableEventTarget(target: EventTarget | null): boolean {
 	if (!(target instanceof HTMLElement)) return false;
 	const tag = target.tagName;
 	return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
-}
-
-function moveErrorKey(error: unknown) {
-	return String(error).includes(FILE_EXPLORER_ENTRY_EXISTS_ERROR)
-		? "fileExplorer.moveAlreadyExists"
-		: "fileExplorer.moveFailed";
 }
 
 export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
@@ -360,20 +355,10 @@ export function useFilesPanelModel(cwd?: string | null): FilesPanelViewProps {
 		[setContextMenu],
 	);
 
+	const moveFiles = useFileMoves({ moveEntry, onError: setErrorToast });
 	const onFileMove = useCallback(
-		(srcPaths: readonly string[], destDir: string) => {
-			void (async () => {
-				for (const srcPath of selectMovablePaths(srcPaths, destDir)) {
-					try {
-						await moveEntry(srcPath, destDir);
-					} catch (err: unknown) {
-						setErrorToast(t(moveErrorKey(err)));
-						break;
-					}
-				}
-			})();
-		},
-		[moveEntry, t],
+		(srcPaths: readonly string[], destDir: string) => void moveFiles(srcPaths, destDir),
+		[moveFiles],
 	);
 
 	const onExternalDrop = useCallback(
