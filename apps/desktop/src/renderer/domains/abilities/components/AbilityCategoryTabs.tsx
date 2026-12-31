@@ -6,7 +6,7 @@ import { resolveCategoryLabel } from "../lib/ability-presentation";
 /** 规范名不会是空串，拿来当「全部」的 key。 */
 const ALL = "";
 
-/** 顶栏右侧的分类标签；没有分类（如「个人」分区）时不显示。 */
+/** 顶栏左侧的分类标签；没有分类（如「个人」分区）时不显示。 */
 export function AbilityCategoryTabs({
 	categories,
 	value,

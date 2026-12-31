@@ -19,8 +19,8 @@ export interface HeaderTabsViewProps<T extends string> {
 }
 
 /**
- * 页面自己的顶栏标签，放进页头右侧，外观同活动面板独立模式。只切换，不能关闭或排序。
- * `data-header-shrink` 让页头右侧可以被压窄，放不下时标签横向滚动。
+ * 页面自己的顶栏标签，放进页头左侧，外观同活动面板独立模式。只切换，不能关闭或排序。
+ * 放不下时标签横向滚动；页头右侧不会被压窄，放在那边会撑出窗口。
  */
 export function HeaderTabsView<T extends string>({
 	tabs,
@@ -52,7 +52,6 @@ export function HeaderTabsView<T extends string>({
 			variant="ghost"
 			role="tablist"
 			aria-label={label}
-			data-header-shrink=""
 			onKeyDown={onKeyDown}
 			className="no-drag min-w-0 p-0"
 		>

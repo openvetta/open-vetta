@@ -8,7 +8,7 @@ export interface PageHeaderActionGroupProps {
 
 export function PageHeaderActionGroup({ children, className }: PageHeaderActionGroupProps): JSX.Element {
 	return (
-		<div className={cn("no-drag flex shrink-0 items-center gap-1 has-[[data-header-shrink]]:min-w-0 has-[[data-header-shrink]]:shrink", className)}>
+		<div className={cn("no-drag flex shrink-0 items-center gap-1", className)}>
 			{children}
 		</div>
 	);
