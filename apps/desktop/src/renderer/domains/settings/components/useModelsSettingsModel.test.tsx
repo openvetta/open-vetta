@@ -419,44 +419,54 @@ describe("useModelsSettingsModel form sanitization and diagnostics", () => {
 	});
 });
 
+/** 保存即写回本地配置，测试只看最终配置与用户看到的提示。 */
+async function renderPersistedModel(initial: ModelsConfigData) {
+	const { localModelsConfigAtom } = await import("@shared/store/model-catalog");
+	const { showToast } = await import("@shared/store/toast-atoms");
+	const store = getDefaultStore();
+	store.set(localModelsConfigAtom, initial);
+	const toasts: string[] = [];
+	vi.mocked(showToast).mockImplementation((toast) => {
+		toasts.push(String(toast.message));
+		return "";
+	});
+	const { set } = mockModelsApi();
+	set.mockImplementation(async (next: ModelsConfigData) => store.set(localModelsConfigAtom, next));
+	return { set, toasts, ...renderHook(() => useModelsSettingsModel()) };
+}
+
 describe("useModelsSettingsModel provider name conflicts", () => {
-	async function setup() {
-		const { localModelsConfigAtom } = await import("@shared/store/model-catalog");
-		const { showToast } = await import("@shared/store/toast-atoms");
-		vi.mocked(showToast).mockClear();
-		getDefaultStore().set(localModelsConfigAtom, {
-			providers: {
-				local: { baseUrl: "http://localhost:11434/v1", models: [{ id: "qwen3" }] },
-				kimi: { source: "template", models: [{ id: "k2" }] },
-			},
-		});
-		const { set } = mockModelsApi();
-		return { set, showToast, ...renderHook(() => useModelsSettingsModel()) };
-	}
+	const initial: ModelsConfigData = {
+		providers: {
+			local: { baseUrl: "http://localhost:11434/v1", models: [{ id: "qwen3" }] },
+			kimi: { source: "template", models: [{ id: "k2" }] },
+		},
+	};
+	const setup = () => renderPersistedModel(initial);
 
 	it.each(["local", " kimi "])("refuses to add a provider over the existing %j and keeps the form open", async (name) => {
-		const { result, set, showToast } = await setup();
+		const { result, toasts } = await setup();
 		act(() => result.current.onStartAddProvider());
 		act(() => result.current.setProviderForm((previous) => ({ ...previous, name })));
 		await act(() => result.current.onAddProvider());
 
-		expect(set).not.toHaveBeenCalled();
-		expect(showToast).toHaveBeenCalledWith({ variant: "error", message: "providerNameExists" });
+		expect(result.current.config).toEqual(initial);
+		expect(toasts).toEqual(["providerNameExists"]);
 		expect(result.current.addingProvider).toBe(true);
 		expect(result.current.providerForm.name).toBe(name);
 	});
 
 	it("refuses to rename a provider onto another one, but still saves under its own name", async () => {
-		const { result, set } = await setup();
+		const { result } = await setup();
 		act(() => result.current.onStartEditProvider("local"));
 		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "kimi" })));
 		await act(() => result.current.onUpdateProvider("local"));
-		expect(set).not.toHaveBeenCalled();
+		expect(result.current.config).toEqual(initial);
 		expect(result.current.editingProvider).toBe("local");
 
-		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "local" })));
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "local", baseUrl: "http://localhost:1234/v1" })));
 		await act(() => result.current.onUpdateProvider("local"));
-		expect(set).toHaveBeenCalledTimes(1);
+		expect(result.current.config?.providers.local?.baseUrl).toBe("http://localhost:1234/v1");
 		expect(result.current.editingProvider).toBeNull();
 	});
 });
