@@ -8,5 +8,5 @@ export async function getLLMText(page: (typeof source)["$inferPage"]): Promise<s
 
 	const processed = await page.data.getText("processed");
 	const description = page.data.description ? `\n> ${page.data.description}\n` : "";
-	return `# ${page.data.title}\n${description}\nCanonical page: ${toAbsoluteUrl(page.url)}\n\n${processed}`;
+	return `# ${page.data.title}\n${description}\nCanonical page: ${toAbsoluteUrl(page.url)}\n\n${absolutizeMarkdownLinks(processed)}`;
 }

@@ -46,6 +46,8 @@ describe("llms.txt links", () => {
 		const markdown = [
 			"- [Quick start](/getting-started): install",
 			"- [Models](/product/models/): configure",
+			"- [Section](/product/mcp/#minimal-verification-task): anchor",
+			"- [Section without slash](/product/mcp#setup): anchor",
 			"- [Site](https://www.openvetta.com): website",
 			"- [Protocol relative](//cdn.example.test/a): cdn",
 		].join("\n");
@@ -53,6 +55,8 @@ describe("llms.txt links", () => {
 		expect(absolutizeMarkdownLinks(markdown, origin).split("\n")).toEqual([
 			`- [Quick start](${origin}/getting-started/): install`,
 			`- [Models](${origin}/product/models/): configure`,
+			`- [Section](${origin}/product/mcp/#minimal-verification-task): anchor`,
+			`- [Section without slash](${origin}/product/mcp/#setup): anchor`,
 			"- [Site](https://www.openvetta.com): website",
 			"- [Protocol relative](//cdn.example.test/a): cdn",
 		]);
