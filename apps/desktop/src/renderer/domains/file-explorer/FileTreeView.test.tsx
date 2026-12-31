@@ -307,3 +307,26 @@ describe("FileTreeView drop target", () => {
 		expect(onExternalDrop).toHaveBeenCalledWith(dropped, "/proj");
 	});
 });
+
+describe("FileTreeView drag start", () => {
+	it("快速点击时手抖不算拖拽，按住一会儿再拖才开始", () => {
+		const onNativeDragStart = vi.fn();
+		const now = vi.spyOn(performance, "now");
+		render(<FileTreeView {...makeProps({ onNativeDragStart })} />);
+		const row = document.querySelector<HTMLElement>('[data-file-path="/proj/f-0.ts"]');
+		if (!row) throw new Error("row is not mounted");
+
+		now.mockReturnValue(1000);
+		fireEvent.pointerDown(row);
+		now.mockReturnValue(1080);
+		// 返回 false 表示拖拽被取消，浏览器随后照常派发点击。
+		expect(fireEvent.dragStart(row)).toBe(false);
+		expect(onNativeDragStart).not.toHaveBeenCalled();
+
+		now.mockReturnValue(2000);
+		fireEvent.pointerDown(row);
+		now.mockReturnValue(2250);
+		fireEvent.dragStart(row);
+		expect(onNativeDragStart).toHaveBeenCalledWith(["/proj/f-0.ts"]);
+	});
+});
