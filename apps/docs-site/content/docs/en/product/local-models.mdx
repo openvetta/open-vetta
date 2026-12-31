@@ -4,7 +4,7 @@ description: Connect Ollama, LM Studio, or any OpenAI-compatible server on your 
 ---
 
 <Takeaways>
-  <li>Choose the OpenAI Compatible provider type and point the Base URL at your local server</li>
+  <li>Choose the `openai-completions` API type and point the Base URL at your local server</li>
   <li>Use the exact model name your local server lists as the model ID</li>
   <li>Pick a model that supports tool calling and raise its context length</li>
 </Takeaways>
@@ -25,23 +25,28 @@ This page uses Ollama as the example. LM Studio and other servers differ only in
   <Step>
     ### Create a custom provider
 
-    Open **Settings → Models**, click **Add provider** in the **Providers** area, and switch to **Custom provider**.
+    Open **Settings → Models**, and click **Add provider** in the **Providers** area. A form opens.
   </Step>
   <Step>
     ### Fill in the connection
 
     | Field | Ollama | LM Studio |
     | --- | --- | --- |
-    | API type | `OpenAI Compatible` | `OpenAI Compatible` |
+    | Provider name | Required, for example `ollama` | Required, for example `lm-studio` |
+    | API type | `openai-completions` | `openai-completions` |
     | Base URL | `http://localhost:11434/v1` | `http://localhost:1234/v1` |
     | API key | Any placeholder, for example `ollama` | Any placeholder, for example `lm-studio` |
 
-    Local servers do not check the key. If the form requires one, a placeholder is enough. For LM Studio, use the port shown on its server page.
+    `openai-completions` is the OpenAI-compatible API and the default choice. Local servers do not check the key by default, so a placeholder is enough. For LM Studio, use the port shown on its server page.
   </Step>
   <Step>
     ### Register the model
 
-    Click **Add model** and enter the full name shown by `ollama list`, for example `qwen3:8b`, as the **Model ID**. The display name can be anything. Set the context window as described below.
+    After saving, expand the provider, click **Fetch from API**, then tick and add the models you want.
+
+    You can also click **Add model** and register one manually: enter the full name shown by `ollama list`, for example `qwen3:8b`, as the **Model ID**. The display name can be anything.
+
+    Either way, check the context window as described below.
   </Step>
   <Step>
     ### Make it the default and verify
@@ -73,7 +78,7 @@ Model calls, yes. Vetta needs no account, and with a model running locally your 
 
 ### Do I have to enter an API key?
 
-The local server does not need a real key. If the form will not accept an empty value, enter any placeholder.
+You do not need a real key; any placeholder works. If you turned on key checking in your local server, enter the key it expects.
 
 ### What if the model never calls tools or answers off-topic?
 

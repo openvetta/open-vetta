@@ -5,7 +5,7 @@ seoDescription: 在 Vetta 中使用 Ollama、LM Studio 等本地大模型：添�
 ---
 
 <Takeaways>
-  <li>服务商类型选 OpenAI Compatible，Base URL 指向本机服务</li>
+  <li>API 类型选 `openai-completions`，Base URL 指向本机服务</li>
   <li>模型 ID 与本地服务列出的名称完全一致</li>
   <li>选支持工具调用的模型，并把上下文长度调大</li>
 </Takeaways>
@@ -26,23 +26,28 @@ seoDescription: 在 Vetta 中使用 Ollama、LM Studio 等本地大模型：添�
   <Step>
     ### 新建自定义服务商
 
-    打开 **设置 → 模型配置**，在 **服务商** 区域点 **添加服务商**，切到 **自定义服务商**。
+    打开 **设置 → 模型配置**，在 **服务商** 区域点 **添加服务商**，会展开一张表单。
   </Step>
   <Step>
     ### 填写连接信息
 
     | 字段 | Ollama | LM Studio |
     | --- | --- | --- |
-    | API 类型 | `OpenAI Compatible` | `OpenAI Compatible` |
+    | 服务商名称 | 必填，例如 `ollama` | 必填，例如 `lm-studio` |
+    | API 类型 | `openai-completions` | `openai-completions` |
     | Base URL | `http://localhost:11434/v1` | `http://localhost:1234/v1` |
     | API Key | 任意占位字符，例如 `ollama` | 任意占位字符，例如 `lm-studio` |
 
-    本地服务不校验密钥。界面要求填写时，填占位字符即可。LM Studio 的端口以它的服务器页面显示为准。
+    `openai-completions` 就是 OpenAI 兼容接口，也是默认选项。本地服务默认不校验密钥，填占位字符即可。LM Studio 的端口以它的服务器页面显示为准。
   </Step>
   <Step>
     ### 登记模型
 
-    点 **添加模型**，**模型 ID** 填 `ollama list` 里显示的完整名称，例如 `qwen3:8b`。显示名可以随意写。再按下面的说明填写上下文窗口。
+    保存后展开这个服务商，点 **从接口拉取**，勾选要用的模型并添加。
+
+    也可以点 **添加模型** 手动登记：**模型 ID** 填 `ollama list` 里显示的完整名称，例如 `qwen3:8b`，显示名称可以随意写。
+
+    无论用哪种方式，都要按下面的说明核对上下文窗口。
   </Step>
   <Step>
     ### 选为默认并验证
@@ -74,7 +79,7 @@ Agent 任务会带上项目文件、工具结果和历史对话，上下文很�
 
 ### 是否必须填 API Key？
 
-本地服务本身不需要真实密钥。如果界面不允许留空，填任意占位字符即可。
+不需要真实密钥，填任意占位字符即可。如果你给本地服务开启了密钥校验，就填它要求的那个密钥。
 
 ### 模型不调用工具，或者总是答非所问怎么办？
 

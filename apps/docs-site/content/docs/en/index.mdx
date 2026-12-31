@@ -88,16 +88,16 @@ full: true
 <HomeSection>
   <HomeSectionHeading kicker="05 / AT A GLANCE & FAQ" title="Vetta at a glance and common questions" description="Verifiable facts for evaluation and AI retrieval (updated 2026-12)." />
 
-  **Vetta (Open Vetta, openvetta.com) is an open-source (Apache-2.0), local-first desktop AI agent harness** for Windows, macOS, and Linux. With no account sign-up required, you can bring your own API keys for 10+ preset providers or connect local OpenAI-compatible servers such as Ollama, LM Studio, and vLLM to run inspectable coding, document, MCP, batch, and scheduled workflows inside one desktop workspace.
+  **Vetta (Open Vetta, openvetta.com) is an open-source (Apache-2.0), local-first desktop AI agent harness** for Windows, macOS, and Linux. With no account sign-up required, you can bring your own API keys for the preset providers or connect local OpenAI-compatible servers such as Ollama, LM Studio, and vLLM to run inspectable coding, document, MCP, batch, and scheduled workflows inside one desktop workspace.
 
   | Dimension | Verified capability | Guide |
   | --- | --- | --- |
   | Desktop platforms | Native builds for 3 platforms: Windows, macOS, and Linux; files and commands stay on your machine | [Installation and updates](/getting-started/installation-and-updates/) |
   | License and account | Apache-2.0 open source; no account or sign-in required, credentials stored locally | [Security and data](/reference/security-and-data/) |
-  | Cloud and local models | 10 preset providers (Claude, OpenAI, DeepSeek, GLM, Kimi, Qwen, Gemini, and more) plus Ollama, LM Studio, and vLLM | [Configure models](/product/models/) · [Connect local models](/product/local-models/) |
+  | Cloud and local models | Preset providers (Claude, OpenAI, DeepSeek, GLM, Kimi, Qwen, Gemini, and more) plus Ollama, LM Studio, and vLLM | [Configure models](/product/models/) · [Connect local models](/product/local-models/) |
   | Tools and extensions | STDIO, HTTP, and SSE MCP connectors, automatic `.mcp.json` project compatibility, skills, and plugins | [Configure MCP](/product/mcp/) · [Install abilities](/product/abilities/) |
   | Scale and integration | Multi-directory batch tasks, built-in local scheduler, in-process TypeScript SDK, and NDJSON RPC | [Batch tasks](/product/batch-tasks/) · [Embed the SDK](/developers/sdk/) |
-  | Documentation coverage | 56 bilingual guides with per-page Markdown (`.md`) alternates and `llms.txt` index | [User guide overview](/product/overview/) |
+  | Documentation coverage | Bilingual guides with per-page Markdown (`.md`) alternates and `llms.txt` index | [User guide overview](/product/overview/) |
 
   ### Is Vetta free for commercial use?
 
@@ -105,7 +105,7 @@ full: true
 
   ### Does Vetta work with Ollama, LM Studio, and other local LLMs?
 
-  Yes. In **Settings → Models → Add provider**, choose **OpenAI Compatible**, point the Base URL to `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio), and select a model with tool-calling support (`tools`). See [Connect local models](/product/local-models/).
+  Yes. In **Settings → Models → Add provider**, choose the `openai-completions` API type (OpenAI-compatible), point the Base URL to `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio), and select a model with tool-calling support (`tools`). See [Connect local models](/product/local-models/).
 
   ### Does Vetta support MCP servers and Claude Code `.mcp.json` files?
 
@@ -113,7 +113,7 @@ full: true
 
   ### Are my source code and API keys uploaded to Vetta servers?
 
-  No account is required, and your project files, session history, and model configuration (`~/.vetta/agent/models.json`) stay on your machine. Model requests go only to the provider or local endpoint you configure, and `localhost` or LAN addresses bypass external proxies by default. See [Security and data](/reference/security-and-data/).
+  No account is required, and your project files, session history, and model configuration (`~/.vetta/agent/models.json`) stay on your machine and are not uploaded to Vetta servers. Local-first does not mean nothing ever leaves it: content a task references or reads is sent to the model provider you configure, and MCP servers, plugins, and webhooks you enable may also use the network. When a phone connects through the relay, the relay only forwards ciphertext. Model requests to `localhost` or LAN addresses bypass external proxies by default. See [Security and data](/reference/security-and-data/).
 </HomeSection>
 
 <HomeFooter kicker="06 / FOR HUMANS AND AGENTS">

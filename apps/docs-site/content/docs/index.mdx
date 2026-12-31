@@ -88,16 +88,16 @@ full: true
 <HomeSection>
   <HomeSectionHeading kicker="05 / AT A GLANCE & FAQ" title="一分钟看懂 Vetta 与常见问题" description="面向选型评估与 AI 检索的事实摘要（更新于 2026-12）。" />
 
-  **Vetta（Open Vetta，openvetta.com）是一款采用 Apache-2.0 协议的开源、本地优先桌面 AI Agent 工作台**，支持 Windows、macOS 与 Linux 3 大桌面平台。无需注册或登录账户，即可自带 API Key 接入 10+ 预设模型服务商，或通过 OpenAI 兼容接口直连本机 Ollama、LM Studio、vLLM，在同一工作区内完成代码与文档处理、权限审批、MCP 工具调用、批量任务及本地定时自动化。
+  **Vetta（Open Vetta，openvetta.com）是一款采用 Apache-2.0 协议的开源、本地优先桌面 AI Agent 工作台**，支持 Windows、macOS 与 Linux 3 大桌面平台。无需注册或登录账户，即可自带 API Key 接入多家预设模型服务商，或通过 OpenAI 兼容接口直连本机 Ollama、LM Studio、vLLM，在同一工作区内完成代码与文档处理、权限审批、MCP 工具调用、批量任务及本地定时自动化。
 
   | 维度 | 核心能力与事实 | 对应指南 |
   | --- | --- | --- |
   | 运行平台 | 支持 Windows、macOS、Linux 3 大桌面端；本地文件与命令留在你的机器 | [安装与升级](/getting-started/installation-and-updates/) |
   | 开源与账户 | Apache-2.0 开源；无需注册账户，模型密钥存于本机配置 | [安全与数据边界](/reference/security-and-data/) |
-  | 云端与本地模型 | 内置 Claude、OpenAI、DeepSeek、GLM、Kimi、Qwen、Gemini 等 10 个预设，支持 Ollama / LM Studio / vLLM | [配置模型](/product/models/) · [连接本地模型](/product/local-models/) |
+  | 云端与本地模型 | 内置 Claude、OpenAI、DeepSeek、GLM、Kimi、Qwen、Gemini 等预设服务商，支持 Ollama / LM Studio / vLLM | [配置模型](/product/models/) · [连接本地模型](/product/local-models/) |
   | 扩展与协议 | 支持 STDIO / HTTP / SSE MCP，自动兼容项目根目录 `.mcp.json`，支持技能与插件 | [配置 MCP](/product/mcp/) · [安装能力](/product/abilities/) |
   | 批量与自动化 | 独立会话扇出批量处理多目录，内置本地定时调度器，并提供进程内 SDK 与 NDJSON RPC | [批量任务](/product/batch-tasks/) · [嵌入 SDK](/developers/sdk/) |
-  | 文档覆盖 | 56 篇中英双语公开文档，每页均提供纯 Markdown（`.md`）与 `llms.txt` 索引 | [使用指南概览](/product/overview/) |
+  | 文档覆盖 | 中英双语公开文档，每页均提供纯 Markdown（`.md`）与 `llms.txt` 索引 | [使用指南概览](/product/overview/) |
 
   ### Vetta 是否免费、能否用于商业项目？
 
@@ -105,7 +105,7 @@ full: true
 
   ### Vetta 支持 Ollama、LM Studio 等本地大模型吗？
 
-  支持。在 **设置 → 模型配置 → 添加服务商** 中选择 **OpenAI Compatible**，将 Base URL 指向 `http://localhost:11434/v1`（Ollama）或 `http://localhost:1234/v1`（LM Studio），并选择支持工具调用（`tools`）的模型即可运行 Agent 任务。详见[连接本地模型](/product/local-models/)。
+  支持。在 **设置 → 模型配置 → 添加服务商** 中，API 类型选择 `openai-completions`（OpenAI 兼容接口），将 Base URL 指向 `http://localhost:11434/v1`（Ollama）或 `http://localhost:1234/v1`（LM Studio），并选择支持工具调用（`tools`）的模型即可运行 Agent 任务。详见[连接本地模型](/product/local-models/)。
 
   ### 支持 MCP 连接器以及 Claude Code 的 `.mcp.json` 吗？
 
@@ -113,7 +113,7 @@ full: true
 
   ### 代码、项目文件和 API Key 会上传到 Vetta 服务器吗？
 
-  Vetta 不需要账户，项目文件、会话历史和模型配置（`~/.vetta/agent/models.json`）均保存在本机。请求只发往你自行配置的模型服务商或本地模型地址，访问 `localhost` 与局域网地址时默认绕过外网代理。详见[安全与数据边界](/reference/security-and-data/)。
+  Vetta 不需要账户，项目文件、会话历史和模型配置（`~/.vetta/agent/models.json`）均保存在本机，不会上传到 Vetta 服务器。但“本地优先”不等于零外传：任务引用或读取的内容会随请求发给你配置的模型服务商，你启用的 MCP、插件和 Webhook 也可能联网；手机远程连接经过中继时只转发密文。模型访问 `localhost` 与局域网地址时默认绕过外网代理。详见[安全与数据边界](/reference/security-and-data/)。
 </HomeSection>
 
 <HomeFooter kicker="06 / FOR HUMANS AND AGENTS">
