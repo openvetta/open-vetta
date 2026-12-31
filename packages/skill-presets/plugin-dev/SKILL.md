@@ -30,7 +30,7 @@ Then settle the first version in **one** short message. Ask only what the reques
 | Display name and `id` | Use the name exactly as the user gave it, symbols included, and propose only the id; propose both if there is no name. The id is lowercase letters, digits and hyphens, does not start with `vetta-`, and cannot change after publishing |
 | Access it needs | One plain sentence each, such as "reads files in the current project, to list your to-dos" |
 
-Wait for the user to agree before scaffolding. Then run, in the current directory if it is empty, otherwise in a new subdirectory:
+Wait for the user to agree before scaffolding. Then run, in the current directory if it is empty, otherwise in a new subdirectory named after the id (the release workflow cannot find a plugin whose subdirectory name is not ASCII):
 
 ```bash
 npx -y @vetta-org/plugin-cli@latest init --id <id> --name "<name>" <dir>
@@ -112,10 +112,10 @@ The plugin is already installed and usable at this point, so publishing is optio
 2. Prepare the project: `README.md` (shown as the plugin's introduction), `description`, `author` and a real `icon.svg` in place of the placeholder. Look through every file about to be committed for keys, tokens, personal paths and private data. Run `npm run check`, `npm run build`, `npm run pack` and `npm run validate`.
 3. Confirm that `.github/workflows/vetta-plugin-release.yml` exists at the **repository root**. `init` skips it inside an existing repository; copy it from `publishing.md`.
 4. Check `gh auth status`. If `gh` is missing or signed out, do not ask for a token: have the user sign in with `gh auth login`, or create the empty public repository and add the topic on github.com themselves.
-5. Commit (`git init -b main` first if this is not a repository yet), create the public repository and add the `vetta-plugin` topic, without which it is never listed:
+5. Commit (`git init -b main` first if this is not a repository yet), create the public repository and add the `vetta-plugin` topic, without which it is never listed. Name the repository after the plugin id, never after the project folder or display name: GitHub repository names only allow ASCII letters, digits, `-`, `_` and `.`. The display name in `plugin.json` stays as it is, in any language. If that repository name is taken, ask the user for another one:
 
    ```bash
-   gh repo create <repo> --public --source . --push
+   gh repo create <id> --public --source . --push
    gh repo edit --add-topic vetta-plugin
    ```
 
