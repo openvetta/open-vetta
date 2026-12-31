@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `MarkdownPreviewView` 新增可选的 `documentHtml`：按文档渲染安全的 HTML 子集，图片随文字排列、点击放大；新增可选的 `onOpenFile`，接收文档里的相对链接。`#锚点` 链接会滚动到对应标题，链接不再导航宿主窗口。不传 `documentHtml` 时排版不变。
+
 ## [0.11.0] — 2026-12-30
 
 - 新增 `BackgroundTasksSplitView` 与 `PortsSplitView`：后台任务、端口映射在宽屏下的左右布局。`BackgroundTasksTabPanelView` 新增可选的 `selectedItemKey`，并导出 `backgroundWorkItemKey`。原有视图外观不变。

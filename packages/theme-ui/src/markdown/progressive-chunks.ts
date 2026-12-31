@@ -6,12 +6,18 @@ const TARGET_CHUNK_CHARACTERS = 12_000;
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
 const ATX_HEADING_RE = /^ {0,3}#{1,6}(\s|$)/;
 const FOOTNOTE_DEFINITION_RE = /^ {0,3}\[\^[^\]]+\]:/m;
+/** Containers that commonly hold headings; cutting inside one would close it early. */
+const HTML_CONTAINER_RE = /<(\/?)(?:details|div|table)(?=[\s>])/gi;
+/** An unclosed container must not turn the rest of the document into one chunk. */
+const MAX_CONTAINER_CHUNK_CHARACTERS = TARGET_CHUNK_CHARACTERS * 4;
+
 const LINK_DEFINITION_RE = /^ {0,3}\[[^\]^][^\]]*\]:\s*\S/;
 
 /**
  * Splits a large Markdown document into independently renderable chunks, cutting only
  * before an ATX heading that follows a blank line outside fenced code. A heading always
- * starts a new block, so no list, quote, table or paragraph spans two chunks.
+ * starts a new block, so no list, quote, table or paragraph spans two chunks. Open HTML
+ * containers such as `<details>` are kept whole too, up to a size limit.
  *
  * Link reference definitions apply document-wide, so they are repeated at the end of every
  * chunk (they render nothing). Footnotes collect into one section per render, so a document
@@ -27,6 +33,7 @@ export function splitMarkdownForProgressiveRender(markdown: string): string[] {
 	let current: string[] = [];
 	let currentLength = 0;
 	let fence: string | null = null;
+	let containerDepth = 0;
 	for (let index = 0; index < lines.length; index++) {
 		const line = lines[index] ?? "";
 		const fenceMatch = FENCE_RE.exec(line);
@@ -37,13 +44,19 @@ export function splitMarkdownForProgressiveRender(markdown: string): string[] {
 				ATX_HEADING_RE.test(line) &&
 				index > 0 &&
 				(lines[index - 1] ?? "").trim() === "" &&
-				currentLength >= TARGET_CHUNK_CHARACTERS
+				currentLength >= (containerDepth > 0 ? MAX_CONTAINER_CHUNK_CHARACTERS : TARGET_CHUNK_CHARACTERS)
 			) {
 				chunks.push(current.join("\n"));
 				current = [];
 				currentLength = 0;
+				containerDepth = 0;
 			} else if (LINK_DEFINITION_RE.test(line)) {
 				definitions.push(line);
+			}
+			if (fence === null) {
+				for (const tag of line.matchAll(HTML_CONTAINER_RE)) {
+					containerDepth = Math.max(0, containerDepth + (tag[1] ? -1 : 1));
+				}
 			}
 		} else if (fenceMatch?.[1] && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) {
 			fence = null;

@@ -11,11 +11,19 @@ interface MarkdownPreviewProps {
 }
 
 export const MarkdownPreview = memo(function MarkdownPreview({ content, sourcePath }: MarkdownPreviewProps): JSX.Element {
-	const model = useMarkdownPreviewModel();
+	const model = useMarkdownPreviewModel(sourcePath);
 	const labels = useMarkdownLabels();
 	const host = useMarkdownHost(sourcePath ? pathDirname(sourcePath) : null);
 
 	return (
-		<MarkdownPreviewView host={host} content={content} theme={model.theme} onOpenExternal={model.onOpenExternal} labels={labels} />
+		<MarkdownPreviewView
+			documentHtml
+			host={host}
+			content={content}
+			theme={model.theme}
+			onOpenExternal={model.onOpenExternal}
+			onOpenFile={model.onOpenFile}
+			labels={labels}
+		/>
 	);
 });

@@ -40,4 +40,12 @@ describe("splitMarkdownForProgressiveRender", () => {
 		const markdown = `${sections(40)}\nNote[^1]\n\n[^1]: footnote\n`;
 		expect(splitMarkdownForProgressiveRender(markdown)).toEqual([markdown]);
 	});
+
+	it("keeps an open <details> whole, but not when it is never closed", () => {
+		const closed = `${sections(3)}\n<details>\n\n${sections(8)}\n</details>\n\n${sections(10)}`;
+		for (const chunk of splitMarkdownForProgressiveRender(closed)) {
+			expect(chunk.includes("<details>")).toBe(chunk.includes("</details>"));
+		}
+		expect(splitMarkdownForProgressiveRender(`<details>\n\n${sections(80)}`).length).toBeGreaterThan(2);
+	});
 });

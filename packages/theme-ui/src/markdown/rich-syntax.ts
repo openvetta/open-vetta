@@ -1,3 +1,4 @@
+import type { Options } from "react-markdown";
 import remarkMath from "remark-math";
 import { remarkMathAliases } from "./math-syntax";
 
@@ -10,8 +11,12 @@ interface MarkdownNode {
 	data?: { hName: string; hProperties: Record<string, string> };
 }
 
-/** Keep raw markup out of the host DOM. Only standalone HTML and complete SVG become previews. */
-export function remarkRichMarkup() {
+/**
+ * Keep raw markup out of the host DOM. Only standalone HTML and complete SVG become previews.
+ * With `keepFragments`, HTML that is part of the document (not a whole page) is left for
+ * `rehypeDocumentHtml` to render in place.
+ */
+export function remarkRichMarkup({ keepFragments = false }: { keepFragments?: boolean } = {}) {
 	return (tree: MarkdownNode, file: { value: unknown }): void => {
 		const markdown = String(file.value);
 		function visit(parent: MarkdownNode) {
@@ -79,6 +84,7 @@ export function remarkRichMarkup() {
 						});
 					}
 				} else if (
+					!keepFragments &&
 					parent.type === "root" &&
 					/^\s*(?:<!doctype\s+html|<(?:html|div|section|article|main|style|table|body|head)[\s>])/i.test(source)
 				) {
@@ -91,3 +97,9 @@ export function remarkRichMarkup() {
 }
 
 export const richRemarkPlugins = [remarkMath, remarkMathAliases, remarkRichMarkup];
+/** The same syntax for documents whose HTML fragments are rendered in place. */
+export const documentRemarkPlugins: NonNullable<Options["remarkPlugins"]> = [
+	remarkMath,
+	remarkMathAliases,
+	[remarkRichMarkup, { keepFragments: true }],
+];

@@ -176,13 +176,19 @@ const CELL_CLASS =
 export function MarkdownTableHeaderCell({
 	children,
 	style,
+	colSpan,
+	rowSpan,
 }: {
 	children: ReactNode;
 	style?: CSSProperties;
+	colSpan?: number;
+	rowSpan?: number;
 }): JSX.Element {
 	return (
 		<th
 			style={style}
+			colSpan={colSpan}
+			rowSpan={rowSpan}
 			className={cn(
 				CELL_CLASS,
 				// -top-[3px] 抵消容器的 3px 内边距：表头吸顶时要贴住外框上边缘，
@@ -198,13 +204,19 @@ export function MarkdownTableHeaderCell({
 export function MarkdownTableCell({
 	children,
 	style,
+	colSpan,
+	rowSpan,
 }: {
 	children: ReactNode;
 	style?: CSSProperties;
+	colSpan?: number;
+	rowSpan?: number;
 }): JSX.Element {
 	return (
 		<td
 			style={style}
+			colSpan={colSpan}
+			rowSpan={rowSpan}
 			className={cn(
 				CELL_CLASS,
 				"border-t border-border bg-background text-foreground transition-colors",
