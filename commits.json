@@ -3,6 +3,56 @@
   "byNo": {
     "1": [
       {
+        "hash": "d967c83facc77d5e6457dd2883b8fc462252ed31",
+        "date": "2026-12-31",
+        "subject": "chore(release): 合并 dev 发布 v0.6.85"
+      },
+      {
+        "hash": "afd502bdabe5803b319c54bb04723c5fed3cb999",
+        "date": "2026-12-31",
+        "subject": "docs(release): 定稿 v0.6.85 的双语发布说明"
+      },
+      {
+        "hash": "ebc2394fee44bb158d25e38fa472817b2441e330",
+        "date": "2026-12-31",
+        "subject": "test(file-explorer): 拖放与移动用例改为断言文件最终位置"
+      },
+      {
+        "hash": "d164df57e762d711878d1ce44d49d4231c4a1030",
+        "date": "2026-12-31",
+        "subject": "fix(file-explorer): 快速拖动文件时立即响应"
+      },
+      {
+        "hash": "cb9744f2cc02bcff529fe5392f646907630d111d",
+        "date": "2026-12-31",
+        "subject": "feat(file-explorer): 拖动移动文件后可以撤销"
+      },
+      {
+        "hash": "e022e4648524d7572445e2fb7edb42e785188d9b",
+        "date": "2026-12-31",
+        "subject": "fix(file-explorer): 点击文件时手抖不再触发拖拽"
+      },
+      {
+        "hash": "1c3427835c8ea76c0f1724ebc7f3b3afe7a6a543",
+        "date": "2026-12-31",
+        "subject": "fix(file-explorer): 移动文件遇到同名项时不再覆盖"
+      },
+      {
+        "hash": "fc942c58b2d2552378b7c7e88d05f117f9987090",
+        "date": "2026-12-31",
+        "subject": "fix(file-explorer): 拖放到文件行上时落进它所在的文件夹"
+      },
+      {
+        "hash": "9f0298b19fa803ebd431678b7894b13cc40af3a8",
+        "date": "2026-12-31",
+        "subject": "chore(release): 桌面端版本推进到 0.6.85"
+      },
+      {
+        "hash": "05493da176b5c997fff95b69fb06c0fa2917e24d",
+        "date": "2026-12-31",
+        "subject": "docs(release): v0.6.84 标记为已发布"
+      },
+      {
         "hash": "58e9cac98faad7f9a9e4149d26ede3d154e3ca60",
         "date": "2026-12-31",
         "subject": "chore(release): 合并 dev 发布 v0.6.84"
@@ -451,56 +501,6 @@
         "hash": "197c44bbbcb8a244301fb132246af6eee5b7f867",
         "date": "2026-12-30",
         "subject": "feat(activity-panel): 活动面板拖到最宽后继续拉，直接进入独立模式"
-      },
-      {
-        "hash": "d42b335b7ec893d974bbd4394934ea3ff4c089b2",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 重启后每个会话保持原来的分栏或独立模式"
-      },
-      {
-        "hash": "58e050dfc61a7709ad7e2b2a4725212b0f64ce5d",
-        "date": "2026-12-30",
-        "subject": "style(app-shell): 独立模式的内容区在侧边栏一侧也用窗口圆角"
-      },
-      {
-        "hash": "c95894f2dc965f5fb57c51c7bc24a8db573a1f49",
-        "date": "2026-12-30",
-        "subject": "fix(activity-panel): 独立模式按钮常驻显示"
-      },
-      {
-        "hash": "2eee01e480234e2ffb8e26eff230bfa0fe94646a",
-        "date": "2026-12-30",
-        "subject": "Merge branch 'dev' into feat/activity-standalone"
-      },
-      {
-        "hash": "4111b4d7adda6c595f275866e15c35486391814a",
-        "date": "2026-12-30",
-        "subject": "fix(sidebar): 打开会话或项目时侧边栏跟到它所在的工作空间"
-      },
-      {
-        "hash": "f00c5780bd368281e56645c09ad49711786087ee",
-        "date": "2026-12-30",
-        "subject": "fix(spaces): worktree 会话的上次位置记到所属项目的工作空间"
-      },
-      {
-        "hash": "16a9627b8556d7967da39803a3648cb67acd1910",
-        "date": "2026-12-30",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.9"
-      },
-      {
-        "hash": "51c00278de947f6313f27f7165d7ed3ccadf6180",
-        "date": "2026-12-30",
-        "subject": "feat(conversation): 面板里的悬浮对话合成一整块，样式可由插件调整"
-      },
-      {
-        "hash": "3830d14f8915813c3026b234efa99343f003b5dc",
-        "date": "2026-12-30",
-        "subject": "style(activity-panel): 添加标签的菜单改用通用下拉菜单"
-      },
-      {
-        "hash": "2ec911372be2d9d6cb3569a694efffed3aee28c5",
-        "date": "2026-12-30",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.8"
       }
     ],
     "2": [
