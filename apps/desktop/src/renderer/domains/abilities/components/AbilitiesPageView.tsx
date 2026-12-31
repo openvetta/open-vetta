@@ -3,7 +3,7 @@ import { SegmentedControl } from "@vetta-org/theme-ui/shared";
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { defaultConversationCwdAtom } from "@shared/store/project-atoms";
 import { CapabilitiesTour } from "@shared/tour";
@@ -28,7 +28,6 @@ import {
 } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
 import { AbilityCard } from "./AbilityCard";
-import { AbilityCategoryTabs } from "./AbilityCategoryTabs";
 import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMenu";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AbilityUpdatesStage } from "./AbilityUpdatesStage";
@@ -75,6 +74,12 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 		() => new Proxy({} as AbilitiesModel, { get: (_target, key) => modelRef.current[key as keyof AbilitiesModel] }),
 		[],
 	);
+	const scrollRef = useRef<HTMLDivElement>(null);
+	// 标签在顶栏里，滚到哪都能点：换了分类从头看起，不停在新列表的半中间。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 只在切换分类时回到顶部
+	useLayoutEffect(() => {
+		if (scrollRef.current) scrollRef.current.scrollTop = 0;
+	}, [model.category]);
 	const skillFileInputRef = useRef<HTMLInputElement>(null);
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
@@ -149,7 +154,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 				}}
 			/>
 
-			<div className="flex-1 overflow-y-auto pb-8 [scrollbar-gutter:stable]">
+			<div ref={scrollRef} className="flex-1 overflow-y-auto pb-8 [scrollbar-gutter:stable]">
 				<div className="sticky top-0 z-20 isolate px-8 pb-4">
 					<div
 						aria-hidden
@@ -268,14 +273,6 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 								/>
 							</div>
 						</div>
-
-						{model.categories.length > 0 && (
-							<AbilityCategoryTabs
-								categories={model.categories}
-								value={model.category}
-								onChange={model.setCategory}
-							/>
-						)}
 
 						{model.errors.length > 0 && (
 							<div className="flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-[12px] text-muted-foreground/70">

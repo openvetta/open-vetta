@@ -1,10 +1,11 @@
-import { pageHeaderTitleHiddenAtom } from "@shared/store/atoms";
+import { pageHeaderRightSlotAtom, pageHeaderTitleHiddenAtom } from "@shared/store/atoms";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import type { AbilityScope } from "../types";
 import { useAbilitiesModel } from "../hooks/useAbilitiesModel";
 import { AbilitiesPageView } from "./AbilitiesPageView";
+import { AbilityCategoryTabs } from "./AbilityCategoryTabs";
 import { McpSetupPrompt } from "./McpSetupPrompt";
 import { PluginPermissionPrompt } from "./PluginPermissionPrompt";
 import { AbilityDetailSheet } from "./detail/AbilityDetailSheet";
@@ -31,6 +32,13 @@ export function AbilitiesPage(): JSX.Element {
 		setHeaderTitleHidden(true);
 		return () => setHeaderTitleHidden(false);
 	}, [setHeaderTitleHidden]);
+
+	const setHeaderRightSlot = useSetAtom(pageHeaderRightSlotAtom);
+	const { categories, category, setCategory } = model;
+	useEffect(() => {
+		setHeaderRightSlot(<AbilityCategoryTabs categories={categories} value={category} onChange={setCategory} />);
+		return () => setHeaderRightSlot(null);
+	}, [categories, category, setCategory, setHeaderRightSlot]);
 
 	const closeDetail = useCallback(() => {
 		void navigate({ to: "/abilities", search: {}, replace: true });

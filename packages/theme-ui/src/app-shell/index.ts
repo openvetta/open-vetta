@@ -35,6 +35,8 @@ export type {
 export type { DefaultPageHeaderProps } from "./DefaultPageHeader";
 export { DefaultPageHeader } from "./DefaultPageHeader";
 export { DefaultWindowControls } from "./DefaultWindowControls";
+export type { HeaderTabsViewProps } from "./HeaderTabsView";
+export { HeaderTabsView } from "./HeaderTabsView";
 export type { PageHeaderActionGroupProps } from "./PageHeaderActionGroup";
 export { PageHeaderActionGroup } from "./PageHeaderActionGroup";
 export type { PageHeaderContentProps } from "./PageHeaderContent";

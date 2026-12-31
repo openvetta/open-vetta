@@ -12,6 +12,7 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { resolveAbilityDetailContent } from "../lib/ability-presentation";
+import { AbilityCategoryTabs } from "../components/AbilityCategoryTabs";
 import { AbilitiesPageView } from "../components/AbilitiesPageView";
 import { BundleMembersSection } from "../components/detail/BundleMembersSection";
 import { BundleInstallDialog } from "../components/detail/BundleInstallDialog";
@@ -340,7 +341,15 @@ it("groups the catalog under category headings and drops them once a search leav
 	initI18n();
 	await i18n.changeLanguage("en");
 	const user = userEvent.setup();
-	const Page = (): JSX.Element => <AbilitiesPageView model={useAbilitiesModel()} />;
+	const Page = (): JSX.Element => {
+		const model = useAbilitiesModel();
+		return (
+			<>
+				<AbilityCategoryTabs categories={model.categories} value={model.category} onChange={model.setCategory} />
+				<AbilitiesPageView model={model} />
+			</>
+		);
+	};
 	const view = render(<Page />);
 	const headings = () => screen.queryAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 	await waitFor(() => expect(headings()).toEqual(expect.arrayContaining(["Documents", "Other"])));

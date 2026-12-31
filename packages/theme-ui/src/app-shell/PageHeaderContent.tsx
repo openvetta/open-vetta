@@ -115,7 +115,11 @@ export function PageHeaderContent({
 					model.titleBadge
 				)}
 			</div>
-			<div ref={crowding.rightRef} className="flex shrink-0">
+			{/* 右侧是标签条时由它让出宽度，左侧的侧边栏按钮不能被压没。 */}
+			<div
+				ref={crowding.rightRef}
+				className="flex shrink-0 has-[[data-header-shrink]]:min-w-0 has-[[data-header-shrink]]:shrink-[999]"
+			>
 				<PageHeaderTrailingProvider trailing={windowControls}>
 					{(trailing) => (
 						<ThemePageHeaderWindowActions className={classNames?.actions} trailing={trailing}>
