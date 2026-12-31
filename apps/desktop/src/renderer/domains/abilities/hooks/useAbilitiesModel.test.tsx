@@ -12,8 +12,8 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { resolveAbilityDetailContent } from "../lib/ability-presentation";
-import { AbilityCategoryTabs } from "../components/AbilityCategoryTabs";
 import { AbilitiesPageView } from "../components/AbilitiesPageView";
+import { PageHeaderSlots } from "../components/page-header-slots.test-support";
 import { BundleMembersSection } from "../components/detail/BundleMembersSection";
 import { BundleInstallDialog } from "../components/detail/BundleInstallDialog";
 import { useAbilitiesModel } from "./useAbilitiesModel";
@@ -345,7 +345,7 @@ it("groups the catalog under category headings and drops them once a search leav
 		const model = useAbilitiesModel();
 		return (
 			<>
-				<AbilityCategoryTabs categories={model.categories} value={model.category} onChange={model.setCategory} />
+				<PageHeaderSlots />
 				<AbilitiesPageView model={model} />
 			</>
 		);
@@ -362,7 +362,7 @@ it("groups the catalog under category headings and drops them once a search leav
 	// 分类标签：只有一项的分类也能单独看；搜索不会让标签消失，切到「个人」再回来仍是原来那个。
 	const cards = () => screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 	const tabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
-	expect(tabs()).toEqual(["All", "Documents", "Browser"]);
+	await waitFor(() => expect(tabs()).toEqual(["All", "Documents", "Browser"]));
 	expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
 	await user.click(screen.getByRole("tab", { name: "Browser" }));
 	expect(cards()).toEqual(["Skill C"]);
@@ -406,7 +406,12 @@ it("separates own skills, own MCP servers and universal skills in the personal t
 	initI18n();
 	await i18n.changeLanguage("en");
 	const user = userEvent.setup();
-	const Page = (): JSX.Element => <AbilitiesPageView model={useAbilitiesModel()} />;
+	const Page = (): JSX.Element => (
+		<>
+			<PageHeaderSlots />
+			<AbilitiesPageView model={useAbilitiesModel()} />
+		</>
+	);
 	const view = render(<Page />);
 	await user.click(screen.getByText("Personal"));
 

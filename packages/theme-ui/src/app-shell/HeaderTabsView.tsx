@@ -1,6 +1,6 @@
 import { ButtonGroup } from "@vetta-org/ui/button-group";
 import { cn } from "@vetta-org/ui/utils";
-import type { JSX, KeyboardEvent } from "react";
+import { type JSX, type KeyboardEvent, useLayoutEffect } from "react";
 import { useTabStripScroll } from "../activity/use-tab-strip";
 import {
 	TAB_BUTTON_CLASS,
@@ -20,7 +20,7 @@ export interface HeaderTabsViewProps<T extends string> {
 
 /**
  * 页面自己的顶栏标签，放进页头左侧，外观同活动面板独立模式。只切换，不能关闭或排序。
- * 放不下时标签横向滚动；页头右侧不会被压窄，放在那边会撑出窗口。
+ * 放不下时先让右侧收起文字（见 header-crowding），再不够标签横向滚动；页头右侧不会被压窄，放在那边会撑出窗口。
  */
 export function HeaderTabsView<T extends string>({
 	tabs,
@@ -29,6 +29,12 @@ export function HeaderTabsView<T extends string>({
 	label,
 }: HeaderTabsViewProps<T>): JSX.Element {
 	const { stripRef, overflow, onScroll, onWheel } = useTabStripScroll(active, tabs.length);
+
+	// 标签条能滚动，看实际占用的宽度永远都「放得下」，所以把完整显示要多宽报给顶栏。
+	useLayoutEffect(() => {
+		const root = stripRef.current?.parentElement;
+		if (root && stripRef.current) root.dataset.headerDemand = String(stripRef.current.scrollWidth);
+	});
 
 	const onKeyDown = (event: KeyboardEvent): void => {
 		const current = tabs.findIndex((tab) => tab.key === active);

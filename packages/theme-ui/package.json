@@ -273,6 +273,10 @@
 			"types": "./src/app-shell/HeaderTabsView.tsx",
 			"import": "./src/app-shell/HeaderTabsView.tsx"
 		},
+		"./app-shell/header-crowding": {
+			"types": "./src/app-shell/header-crowding.tsx",
+			"import": "./src/app-shell/header-crowding.tsx"
+		},
 		"./app-shell/PageHeaderActionGroup": {
 			"types": "./src/app-shell/PageHeaderActionGroup.tsx",
 			"import": "./src/app-shell/PageHeaderActionGroup.tsx"

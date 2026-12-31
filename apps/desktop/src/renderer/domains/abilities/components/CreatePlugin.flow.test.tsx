@@ -20,6 +20,7 @@ vi.mock("./AbilityMcpDialogs", () => ({ AbilityMcpDialogs: () => null }));
 vi.mock("@shared/tour", () => ({ CapabilitiesTour: () => null }));
 
 const { AbilitiesPageView } = await import("./AbilitiesPageView");
+const { PageHeaderSlots } = await import("./page-header-slots.test-support");
 
 const CWD = "/home/u/conversation";
 const store = getDefaultStore();
@@ -43,7 +44,12 @@ const model = {
 const draft = (): string => loadSessionInputDraft(newSessionInputDraftKey(CWD, store.get(selectedSpaceAtom))).text;
 
 function openStage(): void {
-	render(<AbilitiesPageView model={model} />);
+	render(
+		<>
+			<PageHeaderSlots />
+			<AbilitiesPageView model={model} />
+		</>,
+	);
 	fireEvent.click(screen.getByRole("button", { name: "制作我的插件" }));
 }
 

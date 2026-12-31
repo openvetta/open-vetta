@@ -1,5 +1,3 @@
-import { SettingsAiAssistButtonView } from "@vetta-org/theme-ui/settings";
-import { SegmentedControl } from "@vetta-org/theme-ui/shared";
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -24,9 +22,9 @@ import {
 	type AbilitiesModel,
 	type AbilityGroup,
 	type AbilityItem,
-	type AbilityScope,
 } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
+import { AbilitiesHeader } from "./AbilitiesHeader";
 import { AbilityCard } from "./AbilityCard";
 import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMenu";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
@@ -131,6 +129,11 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 
 	return (
 		<div className="relative flex h-full w-full flex-1 flex-col overflow-hidden">
+			<AbilitiesHeader
+				model={model}
+				onCreatePlugin={() => setCreatePluginStageOpen(true)}
+				onOpenSources={() => setSourcesDialogOpen(true)}
+			/>
 			<input
 				ref={skillFileInputRef}
 				type="file"
@@ -161,68 +164,14 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 						className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/95 to-transparent"
 					/>
 					<motion.div
-						className="mx-auto flex w-full max-w-4xl items-end justify-between gap-4"
+						className="mx-auto w-full max-w-4xl"
 						initial={{ opacity: 0, y: -8 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.5, ease: easeOut }}
 					>
-						<div className="min-w-0">
-							<h1 className="bg-gradient-to-br from-foreground via-foreground to-foreground/70 bg-clip-text text-[26px] font-bold leading-tight tracking-tight text-transparent">
-								{t("page.title")}
-							</h1>
-						</div>
-						<div className="flex min-h-8 shrink-0 items-center gap-2">
-							{model.batchUpdate.availableCount > 0 || model.batchUpdate.phase === "running" ? (
-								<Button variant="secondary" size="sm" onClick={model.batchUpdate.show}>
-									{model.batchUpdate.phase === "running" ? (
-										<>
-											<span aria-hidden className="vetta-live-spin h-3.5 w-3.5" />
-											{t("updateAll.progress", {
-												done: model.batchUpdate.finishedCount,
-												total: model.batchUpdate.rows.length,
-											})}
-										</>
-									) : (
-										<>
-											{t("updateAll.trigger")}
-											<span className="tabular-nums text-amber-600 dark:text-amber-400">
-												{model.batchUpdate.availableCount}
-											</span>
-										</>
-									)}
-								</Button>
-							) : null}
-							<SettingsAiAssistButtonView
-								label={t("createPlugin.title")}
-								onClick={() => setCreatePluginStageOpen(true)}
-							/>
-							<Button variant="ghost" size="sm" onClick={() => setSourcesDialogOpen(true)}>
-								<span className="icon-[mdi--github] h-3.5 w-3.5" />
-								{t("sources.trigger")}
-							</Button>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								disabled={model.refreshing}
-								onClick={model.refresh}
-								aria-label={t("actions.refresh")}
-								title={t("actions.refresh")}
-							>
-								<span
-									className={`icon-[solar--refresh-linear] h-3.5 w-3.5 ${model.refreshing ? "animate-spin" : ""}`}
-								/>
-							</Button>
-							<div data-tour="capabilities-scope">
-								<SegmentedControl
-									items={[
-										{ key: "discover" as AbilityScope, label: t("scope.discover") },
-										{ key: "mine" as AbilityScope, label: t("scope.mine") },
-									]}
-									value={model.scope}
-									onChange={model.setScope}
-								/>
-							</div>
-						</div>
+						<h1 className="bg-gradient-to-br from-foreground via-foreground to-foreground/70 bg-clip-text text-[26px] font-bold leading-tight tracking-tight text-transparent">
+							{t("page.title")}
+						</h1>
 					</motion.div>
 				</div>
 				<div className="px-8 pt-5">
