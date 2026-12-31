@@ -5,8 +5,7 @@
 	},
 	"banner": {
 		"title": "发现更多能力",
-		"description": "选择想要实现的功能，添加后即可在对话中使用",
-		"details": "查看详情"
+		"description": "选择想要实现的功能，添加后即可在对话中使用"
 	},
 	"loading": "加载中…",
 	"type": {
