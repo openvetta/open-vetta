@@ -206,6 +206,11 @@ export function InteractionView({ port, session, active, entry = null, trailingS
 				className="pointer-events-none absolute inset-0"
 				style={{ backgroundImage: stageGlow(themePrimary ?? "var(--primary)") }}
 			/>
+			{/* 顶部渐隐，与画布的沉浸层同一套高度和颜色：压住点阵，按钮落在纯色上，切换时顶部观感一致。 */}
+			<div
+				aria-hidden
+				className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[60px] bg-gradient-to-b from-background to-transparent"
+			/>
 			{/* 上边距与画布右上角按钮组的 top: 12 一致，切换设计 / 交互时开关不会上下跳；下边距相应减小，舞台高度不变。 */}
 			<div className="relative z-10 flex shrink-0 items-center gap-2 px-3 pt-3 pb-1">
 				<InteractionToolbar
