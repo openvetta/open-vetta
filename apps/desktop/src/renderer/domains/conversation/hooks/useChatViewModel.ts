@@ -1,4 +1,3 @@
-import { useSshHost } from "@shared/hooks/useSshHost";
 import {
 	activeSessionAtom,
 	activeSessionCwdAtom,
@@ -25,7 +24,7 @@ import {
 	sessionsMapAtom,
 	syncHardIsolationContributionModes,
 } from "@shared/store/atoms";
-import { parseProjectLocation } from "@vetta/ssh-transport/project-uri";
+import { standaloneModeAtom } from "@shared/store/standalone-activity-atoms";
 import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
 import { RemoteSessionBadgeView } from "@vetta-org/theme-ui/chat";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
@@ -33,6 +32,7 @@ import { selectAtom } from "jotai/utils";
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatViewModelResult } from "../components/chat-view/types";
+import { useRemoteSessionHost } from "./useRemoteSessionHost";
 
 /**
  * ChatView 只需要当前会话的 path / cwd。订阅 activeSession 整个对象会让流式期间
@@ -153,31 +153,18 @@ export function useChatViewModel(): ChatViewModelResult {
 	// 远程（SSH）会话在标题右侧挂一枚徽标：会话名本身不带主机信息，用户切来切去时很容易
 	// 把远端会话当成本地会话误操作。徽标上直接写主机名——同时开着好几台远端时，只写「远程」
 	// 等于没说，而用户真正要确认的是「这条命令要跑在哪台机器上」。
-	const remoteLocation = useMemo(() => {
-		if (!activeSessionCwd) return null;
-		const location = parseProjectLocation(activeSessionCwd);
-		return location.kind === "ssh" ? location : null;
-	}, [activeSessionCwd]);
-	const remoteHost = useSshHost(remoteLocation?.hostId);
+	// 独立模式没有标题可挂，改由会话标签里项目名后面的图标表示（见 SessionHeaderCrumb）。
+	const remoteHost = useRemoteSessionHost(activeSessionCwd);
+	const standaloneMode = useAtomValue(standaloneModeAtom);
 
 	useEffect(() => {
-		if (!remoteLocation) {
+		if (!remoteHost || standaloneMode) {
 			setHeaderTitleBadge(null);
 			return;
 		}
-		// 主机名要等主进程回话；这一瞬以及主机已被删除时退回「远程」，不把 hostId 那串
-		// UUID 摆给用户看。
-		const label = remoteHost?.label ?? t("chatView.remoteBadge");
-		// 名字可以重复也可以改，连接目标才是唯一没有歧义的那个，所以两者都进悬停提示。
-		const origin = remoteHost === undefined ? remoteLocation.hostId : `${remoteHost.label} (${remoteHost.target})`;
-		setHeaderTitleBadge(
-			createElement(RemoteSessionBadgeView, {
-				label,
-				title: `${origin}:${remoteLocation.remotePath}`,
-			}),
-		);
+		setHeaderTitleBadge(createElement(RemoteSessionBadgeView, { label: remoteHost.label, title: remoteHost.origin }));
 		return () => setHeaderTitleBadge(null);
-	}, [remoteHost, remoteLocation, setHeaderTitleBadge, t]);
+	}, [remoteHost, setHeaderTitleBadge, standaloneMode]);
 
 	// actions / header 保持引用稳定：ChatView 用它们 memo 出 header slot 元素并写进
 	// 全局 pageHeader atom；若每次渲染都换引用，发送/流式期间每条消息都会级联一次
