@@ -3,6 +3,31 @@
   "byNo": {
     "1": [
       {
+        "hash": "39ca283c08c2578cc367ff05a7933fbec7dd87c1",
+        "date": "2026-12-31",
+        "subject": "chore(release): 合并 dev 发布 v0.6.83"
+      },
+      {
+        "hash": "006809d6a6a349b347af10df9868fc45840ad29d",
+        "date": "2026-12-31",
+        "subject": "docs(release): v0.6.83 发布说明补充远程项目的主机展示"
+      },
+      {
+        "hash": "a519626e1abfa4bf8a80b9c5663e24a4ce713450",
+        "date": "2026-12-31",
+        "subject": "feat(project): 项目详情页显示远程主机信息"
+      },
+      {
+        "hash": "972787dd9190d8007eae2f8f69237f4dde591bf2",
+        "date": "2026-12-31",
+        "subject": "feat(standalone): 悬停远程图标立即显示是哪台机器"
+      },
+      {
+        "hash": "e4a202a74f6159bec79c1d14ac85f146d8073ef5",
+        "date": "2026-12-31",
+        "subject": "style(standalone): 远程项目在独立模式下改为项目名后的小图标"
+      },
+      {
         "hash": "43470de3e02350b157793b907275f07897f0223d",
         "date": "2026-12-31",
         "subject": "chore(release): 合并 dev 发布 v0.6.83"
@@ -476,31 +501,6 @@
         "hash": "02af1b93fbbb710bf9f22e2ddf0d4a3586ffc7b5",
         "date": "2026-12-30",
         "subject": "chore: 合并 dev 的 README 更新"
-      },
-      {
-        "hash": "8881b5d54192cea0f762e74106684a02c519f5f4",
-        "date": "2026-12-30",
-        "subject": "chore(release): 桌面端版本推进到 0.6.81"
-      },
-      {
-        "hash": "6bbd1ee918d142125ed3109fc3e1650aa6f4d557",
-        "date": "2026-12-30",
-        "subject": "docs(release): v0.6.80 标记为已发布"
-      },
-      {
-        "hash": "b9ce2389089e45256dfad79ad31cc7de7975ef2b",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 活动面板标签卡可以全屏，与会话在顶栏用标签切换"
-      },
-      {
-        "hash": "74b569fe38e56a66c66f4bb8ebd5829267bb13c2",
-        "date": "2026-12-30",
-        "subject": "refactor(activity-panel): 打开标签卡统一走一个入口"
-      },
-      {
-        "hash": "ff0133963aced3099f7dcd3eefd2f5df21b39c1b",
-        "date": "2026-12-30",
-        "subject": "docs(readme): ModelGo 的展示改为海报"
       }
     ],
     "2": [
