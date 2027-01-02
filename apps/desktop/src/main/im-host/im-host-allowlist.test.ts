@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ImConfig } from "./config-store.js";
+import type { ImCredentials } from "./credential-store.js";
+import type { SidecarHooks } from "./sidecar-manager.js";
+
+const mocks = vi.hoisted(() => ({
+	config: undefined as unknown,
+	credentials: {} as unknown,
+	hooks: {} as unknown,
+}));
+
+vi.mock("electron", () => ({
+	app: { getSystemLocale: () => "en-US", getLocale: () => "en-US" },
+	ipcMain: { handle: vi.fn(), removeHandler: vi.fn() },
+}));
+vi.mock("../config/desktop-config-store.js", () => ({ readConfigSync: () => ({ language: "en" }) }));
+vi.mock("../logger.js", () => ({
+	getAppLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+}));
+vi.mock("../ipc/fs.js", () => ({ DEFAULT_IM_CONVERSATION_CWD: "/tmp/im" }));
+vi.mock("../models/probe.js", () => ({ probeModelProvider: vi.fn(async () => ({ ok: true })) }));
+vi.mock("./signal-cli-locator.js", () => ({ detectSignalCli: () => ({ path: undefined, installHint: "" }) }));
+vi.mock("./binary-resolver.js", () => ({ resolveImGatewayBinary: () => "/tmp/not-used" }));
+// 磁盘换成内存，避免测试读写真实的 ~/.vetta。
+vi.mock("./config-store.js", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./config-store.js")>()),
+	loadImConfig: () => mocks.config,
+	saveImConfig: (config: unknown) => {
+		mocks.config = config;
+	},
+}));
+vi.mock("./credential-store.js", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./credential-store.js")>()),
+	loadCredentials: () => mocks.credentials,
+	saveCredentials: (credentials: unknown) => {
+		mocks.credentials = credentials;
+		return { mode: "plaintext" };
+	},
+}));
+vi.mock("./sidecar-manager.js", () => ({
+	SidecarManager: class {
+		constructor(opts: { hooks: unknown }) {
+			mocks.hooks = opts.hooks;
+		}
+		start = vi.fn();
+		stop = vi.fn();
+		getCurrentChild = () => undefined;
+	},
+}));
+
+import { defaultImConfig } from "./config-store.js";
+import { ImHost } from "./index.js";
+
+const savedConfig = () => mocks.config as ImConfig;
+
+describe("飞书允许账号在保存设置后保留", () => {
+	let host: ImHost;
+
+	beforeEach(() => {
+		mocks.config = { ...defaultImConfig(), transport: "feishu" } satisfies ImConfig;
+		mocks.credentials = {} satisfies ImCredentials;
+		host = new ImHost();
+		(mocks.hooks as SidecarHooks).onFeishuBound?.({
+			appId: "cli_a",
+			appSecret: "secret",
+			tenantBrand: "feishu",
+			openId: "ou_owner",
+		} as Parameters<NonNullable<SidecarHooks["onFeishuBound"]>>[0]);
+	});
+
+	it("扫码绑定后原样保存飞书表单，不丢扫码人", async () => {
+		await host.setConfig({ enabled: false, feishu: { appId: "cli_a", appSecret: "secret" } });
+
+		expect(savedConfig().feishu.allowedUserIds).toEqual(["ou_owner"]);
+	});
+
+	it("换成另一个应用时清空名单，因为 open_id 只在原应用内有效", async () => {
+		await host.setConfig({ enabled: false, feishu: { appId: "cli_b", appSecret: "other" } });
+
+		expect(savedConfig().feishu).toEqual({ appId: "cli_b", baseUrl: undefined, allowedUserIds: undefined });
+	});
+});

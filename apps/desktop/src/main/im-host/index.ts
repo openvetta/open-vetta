@@ -1022,6 +1022,10 @@ export class ImHost {
 				? {
 						appId: payload.feishu.appId,
 						baseUrl: payload.feishu.baseUrl,
+						// The settings form does not edit this list, so keep it.
+						// open_id is scoped to one app: a different app starts empty.
+						allowedUserIds:
+							payload.feishu.appId === this.config.feishu.appId ? this.config.feishu.allowedUserIds : undefined,
 					}
 				: this.config.feishu,
 			wechat: this.config.wechat,
