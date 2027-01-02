@@ -97,11 +97,13 @@ export interface ImHostPublicConfig {
 		verificationToken: string;
 		encryptKey: string;
 		baseUrl?: string;
+		allowedUserIds?: string[];
 	};
 	wechat: {
 		bound: boolean;
 		ilinkBotId?: string;
 		ilinkUserId?: string;
+		allowedUserIds?: string[];
 	};
 	// Static-credential channels mirror the feishu pattern: secrets are
 	// echoed back so the settings form can re-render saved values.
@@ -960,11 +962,13 @@ export class ImHost {
 				verificationToken: this.credentials.feishu?.verificationToken ?? "",
 				encryptKey: this.credentials.feishu?.encryptKey ?? "",
 				baseUrl: this.config.feishu.baseUrl,
+				allowedUserIds: this.config.feishu.allowedUserIds,
 			},
 			wechat: {
 				bound: this.config.wechat.bound,
 				ilinkBotId: this.config.wechat.ilinkBotId,
 				ilinkUserId: this.config.wechat.ilinkUserId,
+				allowedUserIds: this.config.wechat.allowedUserIds,
 			},
 			telegram: {
 				botToken: this.credentials.telegram?.botToken ?? "",

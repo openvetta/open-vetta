@@ -86,6 +86,18 @@ describe("飞书允许账号在保存设置后保留", () => {
 		);
 	});
 
+	it("把飞书和微信的名单交给设置页，避免误报名单为空", () => {
+		(mocks.hooks as SidecarHooks).onWechatBound?.({
+			ilink_bot_id: "bot",
+			ilink_user_id: "wx_owner",
+		} as Parameters<NonNullable<SidecarHooks["onWechatBound"]>>[0]);
+
+		const shown = host.getPublicConfig();
+
+		expect(shown.feishu.allowedUserIds).toEqual(["ou_owner"]);
+		expect(shown.wechat.allowedUserIds).toEqual(["wx_owner"]);
+	});
+
 	it("换成另一个应用时清空名单，因为 open_id 只在原应用内有效", async () => {
 		await host.setConfig({ enabled: false, feishu: { appId: "cli_b", appSecret: "other" } });
 
