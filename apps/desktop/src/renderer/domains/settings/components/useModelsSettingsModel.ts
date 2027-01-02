@@ -178,8 +178,8 @@ export const emptyModel: ModelFormState = {
 
 /** 给副本取一个没被占用的名称：先试「原名-副本」，已占用再依次加数字。 */
 export function suggestDuplicateName(name: string, suffix: string, taken: readonly string[]): string {
-	// 插件按「插件 ID.」前缀认领自己的服务商并整批替换，副本去掉点号才不会被一起清掉。
-	const base = `${name.replaceAll(".", "-")}-${suffix}`;
+	// 插件按「插件 ID.」前缀认领自己的服务商并整批替换，副本去掉点号才不会被一起清掉；名称也不能含 `/`。
+	const base = `${name.replace(/[./]/g, "-")}-${suffix}`;
 	let candidate = base;
 	for (let index = 2; taken.includes(candidate); index++) candidate = `${base}-${index}`;
 	return candidate;
@@ -255,6 +255,11 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			return;
 		}
 		const name = providerForm.name.trim();
+		// 模型标识是「名称/模型 ID」，名称含 `/` 会有歧义；多半是把网址填到了名称里。
+		if (name.includes("/")) {
+			showToast({ variant: "error", message: t("providerNameHasSlash") });
+			return;
+		}
 		// 名称就是配置的键：重名（含预设、插件写入的）会整条覆盖原服务商，必须拦下。
 		if (Object.hasOwn(config.providers, name)) {
 			showToast({ variant: "error", message: t("providerNameExists", { name }) });
@@ -310,6 +315,10 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 
 			const nextName = providerForm.name.trim();
 			if (oldName !== nextName) {
+				if (nextName.includes("/")) {
+					showToast({ variant: "error", message: t("providerNameHasSlash") });
+					return;
+				}
 				if (Object.hasOwn(newProviders, nextName)) {
 					showToast({ variant: "error", message: t("providerNameExists", { name: nextName }) });
 					return;

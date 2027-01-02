@@ -580,6 +580,25 @@ describe("useModelsSettingsModel providers named after a URL", () => {
 		expect(result.current.config?.defaultModel).toBe("example/org/flash");
 	});
 
+	it("refuses a new name containing a slash, but still edits a provider that already has one", async () => {
+		const { result, toasts } = await renderPersistedModel(initial);
+		act(() => result.current.onStartAddProvider());
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "https://other.example.com" })));
+		await act(() => result.current.onAddProvider());
+		expect(result.current.addingProvider).toBe(true);
+
+		act(() => result.current.onStartEditProvider(name));
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "https://renamed.example.com" })));
+		await act(() => result.current.onUpdateProvider(name));
+		expect(result.current.config).toEqual(initial);
+		expect(toasts).toEqual(["providerNameHasSlash", "providerNameHasSlash"]);
+
+		act(() => result.current.setProviderForm((previous) => ({ ...previous, name, baseUrl: "https://new.example.com/v1" })));
+		await act(() => result.current.onUpdateProvider(name));
+		expect(result.current.config?.providers[name]?.baseUrl).toBe("https://new.example.com/v1");
+		expect(suggestDuplicateName(name, "copy", [])).not.toContain("/");
+	});
+
 	it("clears the default model when such a provider is deleted", async () => {
 		const { result } = await renderPersistedModel(initial);
 		await act(() => result.current.onDeleteProvider(name));

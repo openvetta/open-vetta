@@ -1082,6 +1082,7 @@
   "showMoreModels": "查看更多（还有 {{n}} 个）",
   "editProvider": "编辑服务商",
   "providerNameExists": "已有名为「{{name}}」的服务商，请换一个名称",
+  "providerNameHasSlash": "名称不能包含「/」，网址请填到 Base URL",
   "duplicateProvider": "复制服务商",
   "duplicateProviderHint": "基于「{{name}}」新建一个独立的服务商，会一并复制 {{n}} 个模型，之后互不影响。",
   "duplicateNameSuffix": "副本",
