@@ -1,6 +1,7 @@
 import type { Api, AssistantMessage, Message, Model, UserMessage } from "@vetta/ai";
 import { describe, expect, it } from "vitest";
 import {
+	applyStoredEventToConversationDocument,
 	type ConversationDocument,
 	type ConversationDocumentReader,
 	createEmptyConversationDocument,
@@ -349,6 +350,77 @@ describe("greenfield runtime kernel", () => {
 		expect((contextStrategy.inputs[0][0] as UserMessage).content).toBe("provider context");
 		expect((contextStrategy.inputs[0][1] as UserMessage).content).toBe("current input");
 		expect(engine.requests[0].snapshot.id).toBe("snapshot-1");
+	});
+
+	it("keeps background context ahead of the history so follow-up turns extend the same prefix", async () => {
+		const contextStrategy = new RecordingContextStrategy();
+		const harness = await createHarness({
+			contextStrategy,
+			runtimeSnapshot: snapshot(contextStrategy, {
+				contextProviders: [
+					{ id: "per-turn", provide: async () => [userMessage("per turn")] },
+					{ id: "parent", placement: "background", provide: async () => [userMessage("parent")] },
+				],
+			}),
+		});
+
+		await harness.session.send({ message: userMessage("first") });
+		await harness.session.send({ message: userMessage("second") });
+
+		const texts = contextStrategy.inputs.map((messages) =>
+			messages.map((message) => (message.role === "user" ? message.content : message.role)),
+		);
+		expect(texts).toEqual([
+			["parent", "per turn", "first"],
+			["parent", "first", "assistant", "per turn", "second"],
+		]);
+	});
+
+	it.each([
+		["threshold", false],
+		["overflow", false],
+		["manual", true],
+	] as const)("after a %s compaction injects background context: %s", async (reason, injected) => {
+		const contextStrategy = new RecordingContextStrategy();
+		let document = applyStoredEventToConversationDocument(
+			createEmptyConversationDocument({ sessionId: "session-1", createdAt: 1 }),
+			{
+				type: "message.appended",
+				sessionId: "session-1",
+				turnId: "earlier",
+				message: userMessage("earlier"),
+				timestamp: 1,
+			},
+			1,
+		);
+		document = applyStoredEventToConversationDocument(
+			document,
+			{
+				type: "context.compacted",
+				sessionId: "session-1",
+				turnId: "earlier",
+				record: {
+					summary: "summary",
+					summaryMessage: userMessage("summary"),
+					firstKeptEntryId: document.activeLeafId ?? "",
+					tokensBefore: 10,
+					reason,
+				},
+				timestamp: 2,
+			},
+			2,
+		);
+		const harness = await createHarness({
+			contextStrategy,
+			conversationDocumentReader: { readDocument: async () => document },
+			runtimeSnapshot: snapshot(contextStrategy, {
+				contextProviders: [{ id: "parent", placement: "background", provide: async () => [userMessage("parent")] }],
+			}),
+		});
+
+		await harness.session.send({ message: userMessage("next") });
+
+		expect(contextStrategy.inputs[0].some(({ content }) => content === "parent")).toBe(injected);
 	});
 
 	it("uses the product context projector as the authoritative model history", async () => {

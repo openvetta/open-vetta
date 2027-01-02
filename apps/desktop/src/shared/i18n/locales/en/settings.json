@@ -1082,6 +1082,7 @@
   "showMoreModels": "Show more ({{n}} left)",
   "editProvider": "Edit provider",
   "providerNameExists": "A provider named \"{{name}}\" already exists. Choose another name.",
+  "providerNameHasSlash": "The name can't contain \"/\". Put the address in Base URL.",
   "duplicateProvider": "Duplicate provider",
   "duplicateProviderHint": "Creates an independent provider from “{{name}}”, including its models ({{n}}). Later changes to one won't affect the other.",
   "duplicateNameSuffix": "copy",

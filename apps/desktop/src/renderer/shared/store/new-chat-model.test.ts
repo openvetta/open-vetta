@@ -17,6 +17,12 @@ describe("resolveNewChatModel", () => {
 		expect(resolveNewChatModel(config, null, "local/family/second").key).toBe("local/family/second");
 	});
 
+	it("keeps a model whose provider is named after a URL", () => {
+		const name = "https://api.example.com/";
+		const named = { providers: { ...config.providers, [name]: { models: [{ id: "flash" }] } } };
+		expect(resolveNewChatModel(named, `${name}/flash`, null)).toEqual({ key: `${name}/flash`, unavailable: null });
+	});
+
 	it("prioritizes a valid fixed default over either session model", () => {
 		const fixed = { ...config, defaultModel: "local/first" };
 		expect(resolveNewChatModel(fixed, "local/family/second", null).key).toBe("local/first");

@@ -1,5 +1,6 @@
 import { OcrEngine } from "@ocr-web/core";
 import * as pdfjsLib from "pdfjs-dist";
+import { openPdf } from "./open-pdf.js";
 
 interface OcrProgressEvent {
 	page: number;
@@ -64,6 +65,7 @@ declare global {
 // after vite's content-hashed bundling moves the entry script around.
 const ortBaseUrl = new URL("../ort/", import.meta.url).toString();
 const pdfWorkerSrc = new URL("../pdf/pdf.worker.min.mjs", import.meta.url).toString();
+const pdfCMapUrl = new URL("../pdf/cmaps/", import.meta.url).toString();
 const modelsBaseUrl = new URL("../ocr-models/", import.meta.url).toString();
 const detectionUrl = `${modelsBaseUrl}ppocrv5_det.onnx`;
 const recognitionUrl = `${modelsBaseUrl}ppocrv5_rec.onnx`;
@@ -292,10 +294,7 @@ async function runPdfPipeline(payload: OcrPdfStartPayload): Promise<void> {
 		// for the text-layer probe, hand a fresh Uint8Array (over the same
 		// bytes) to PdfOcr below.
 		const pdfBytesU8 = new Uint8Array(pdfBytes);
-		const probeDoc = await pdfjsLib.getDocument({
-			data: new Uint8Array(pdfBytesU8),
-			isEvalSupported: false,
-		}).promise;
+		const probeDoc = await openPdf(new Uint8Array(pdfBytesU8), pdfCMapUrl);
 		const totalPages = probeDoc.numPages;
 		const wanted = parsePageRange(pages, totalPages);
 		log(

@@ -19,6 +19,8 @@ import {
 	type StagedSendInput,
 	selectedModelAtom,
 } from "@shared/store/atoms";
+import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
+import { splitModelKey } from "@vetta/ai/protocol";
 import type { PromptAttachmentRef } from "@vetta/runtime-core";
 import { atom, getDefaultStore } from "jotai";
 import { isUserImageFile, nextId } from "./chat-service";
@@ -41,11 +43,13 @@ const composerEmptyAtom = atom((get) => {
 	);
 });
 
-function modelKeyToParts(key: string | null | undefined): { provider: string; id: string } | undefined {
-	if (!key) return undefined;
-	const separator = key.indexOf("/");
-	if (separator <= 0) return undefined;
-	return { provider: key.slice(0, separator), id: key.slice(separator + 1) };
+/** Splits the selected model key for the optimistic bubble, against the loaded model catalog. */
+export function modelKeyToParts(
+	store: JotaiStore,
+	key: string | null | undefined,
+): { provider: string; id: string } | undefined {
+	const parts = key ? splitModelKey(key, store.get(localModelsConfigAtom)?.providers) : undefined;
+	return parts && { provider: parts.provider, id: parts.modelId };
 }
 
 /**
@@ -116,7 +120,7 @@ function stageSessionSend(
 		text: hasOverride ? rawText : preparedInput.text,
 		...(hasOverride ? {} : { inputSegments: preparedInput.segments }),
 		timestamp: Date.now(),
-		model: modelKeyToParts(selectedModel),
+		model: modelKeyToParts(store, selectedModel),
 		attachments: [...attachmentsByPath.values()],
 		mentionedFiles,
 	});

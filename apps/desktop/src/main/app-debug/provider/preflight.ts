@@ -2,9 +2,11 @@ import {
 	AI_ERROR_CODES,
 	type AIErrorDetails,
 	calculatePromptCacheMetrics,
+	findByModelKey,
 	getAIErrorDetails,
 	isAIError,
 	type Model,
+	modelKeySplits,
 	type SimpleStreamFunction,
 } from "@vetta/ai";
 import type { CodingAgentModelRuntime } from "@vetta/coding-agent/host-services";
@@ -52,16 +54,18 @@ export async function runProviderPreflight(
 	request: ProviderPreflightRequest,
 	signal?: AbortSignal,
 ): Promise<Readonly<Record<string, unknown>>> {
-	const { provider, modelId } = parseModelKey(request.modelKey);
+	assertModelKeyFormat(request.modelKey);
+	const findModel = () =>
+		findByModelKey(request.modelKey, (provider, modelId) => dependencies.models.find(provider, modelId));
 	const startedAt = (dependencies.now ?? Date.now)();
 	const timeoutSignal = AbortSignal.timeout(request.timeoutMs);
 	const callSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 	try {
-		let model = dependencies.models.find(provider, modelId);
+		let model = findModel();
 		let remoteLoadStatus: "unauthorized" | undefined;
 		if (!model) {
 			remoteLoadStatus = await waitForSignal(dependencies.models.loadRemoteModels(), callSignal);
-			model = dependencies.models.find(provider, modelId);
+			model = findModel();
 		}
 		if (!model) {
 			if (remoteLoadStatus === "unauthorized") {
@@ -123,12 +127,10 @@ export async function runProviderPreflight(
 	}
 }
 
-function parseModelKey(modelKey: string): { provider: string; modelId: string } {
-	const separator = modelKey.indexOf("/");
-	if (separator <= 0 || separator === modelKey.length - 1) {
+function assertModelKeyFormat(modelKey: string): void {
+	if (modelKeySplits(modelKey).length === 0) {
 		throw new ProviderPreflightError("MODEL_NOT_FOUND", `Invalid modelKey: ${modelKey}`, { modelKey });
 	}
-	return { provider: modelKey.slice(0, separator), modelId: modelKey.slice(separator + 1) };
 }
 
 function toModelKey(model: Model<string>): string {

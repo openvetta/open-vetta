@@ -40,16 +40,8 @@ export function parseModelPattern(
 }
 
 function tryMatchModel(pattern: string, models: readonly Model<Api>[]): Model<Api> | undefined {
-	const slashIndex = pattern.indexOf("/");
-	if (slashIndex !== -1) {
-		const provider = pattern.substring(0, slashIndex);
-		const modelId = pattern.substring(slashIndex + 1);
-		const match = models.find(
-			(model) =>
-				model.provider.toLowerCase() === provider.toLowerCase() && model.id.toLowerCase() === modelId.toLowerCase(),
-		);
-		if (match) return match;
-	}
+	const keyed = models.find((model) => `${model.provider}/${model.id}`.toLowerCase() === pattern.toLowerCase());
+	if (keyed) return keyed;
 	const exact = models.find((model) => model.id.toLowerCase() === pattern.toLowerCase());
 	if (exact) return exact;
 	const partial = models.filter(

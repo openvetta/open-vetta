@@ -7,12 +7,15 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"vetta-im-gateway/internal/access"
 	"vetta-im-gateway/internal/hostproto"
+	"vetta-im-gateway/internal/transport"
 )
 
 // feishuRegistrationServer replays a scripted device-authorization
@@ -316,4 +319,92 @@ func (l *lockedWriter) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.w.Write(p)
+}
+
+// A scan must let its own user in right away: the gate is built before the
+// scan happens, so without a policy refresh the bot goes online and then
+// ignores the very person who created it until the sidecar restarts.
+func TestHost_FeishuScanAdmitsItsOwner(t *testing.T) {
+	srv := feishuRegistrationServer(t, []string{
+		`{"client_id":"cli_new","client_secret":"sec-new","user_info":{"open_id":"ou_owner","tenant_brand":"feishu"}}`,
+	})
+	in := newPipeReader()
+	out := &captureWriter{}
+	rec := newRecordingTransport()
+	done := make(chan int, 1)
+	go func() {
+		done <- runHostWithIO(hostOptions{
+			stdin:  in,
+			stdout: out,
+			buildTransport: func(spec *buildSpec) (transport.Transport, error) {
+				if spec.Feishu.AppID == "" {
+					return nil, errAwaitingBind
+				}
+				return rec, nil
+			},
+			initTimeout:   2 * time.Second,
+			shutdownGrace: 500 * time.Millisecond,
+		})
+	}()
+
+	initData, _ := hostproto.EncodeFrame(hostproto.InitFrame{
+		Type: hostproto.TypeInit,
+		// BaseURL keeps the post-bind subscription call on the local server.
+		Feishu: &hostproto.FeishuConfig{
+			AccountsDomain: srv.URL, BaseURL: srv.URL, AllowedUserIDs: []string{"ou_previous_app"},
+		},
+		ConversationCwd: testConversationCwd,
+	})
+	in.Write(initData)
+	waitForType(t, out, hostproto.TypeReady, 2*time.Second)
+	bindData, _ := hostproto.EncodeFrame(hostproto.FeishuBindStartFrame{Type: hostproto.TypeFeishuBindStart})
+	in.Write(bindData)
+
+	select {
+	case <-rec.started:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("transport never started after the scan:\n%s", out.Bytes())
+	}
+	rec.mu.Lock()
+	gate, ok := rec.handler.(*access.Gate)
+	rec.mu.Unlock()
+	if !ok {
+		t.Fatal("transport handler is not the access gate")
+	}
+	if !gate.Admit(transport.Sender{UserID: "ou_owner", Private: true}) {
+		t.Error("the scanning user must be admitted without a restart")
+	}
+	for _, stranger := range []string{"ou_stranger", "ou_previous_app"} {
+		if gate.Admit(transport.Sender{UserID: stranger, Private: true}) {
+			t.Errorf("%s must stay denied", stranger)
+		}
+	}
+
+	in.Close()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("host did not exit")
+	}
+}
+
+// wechat's scan talks to a fixed remote host, so the owner hand-off is
+// checked on the coordinator: it must land on the spec the gate policy is
+// read from, including after a config_update replaced that spec.
+func TestWechatBindCoordinator_AdmitsOwnerOnTheLiveSpec(t *testing.T) {
+	stale := &hostproto.WechatConfig{Enabled: true}
+	c := newWechatBindCoordinator(stale, "", nil, nil, nil)
+	live := &buildSpec{Wechat: &hostproto.WechatConfig{Enabled: true, AllowedUserIDs: []string{"wx_friend"}}}
+	c.Adopt(live)
+
+	c.admitOwner("wx_owner")
+	c.admitOwner("wx_owner")
+	c.admitOwner("")
+
+	if got := policyFromSpec(live).AllowedUsers; !slices.Equal(got, []string{"wx_friend", "wx_owner"}) {
+		t.Fatalf("live allowlist = %v", got)
+	}
+	if len(stale.AllowedUserIDs) != 0 {
+		t.Fatalf("stale spec was written: %v", stale.AllowedUserIDs)
+	}
 }

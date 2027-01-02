@@ -1,4 +1,4 @@
-import type { Api, Model } from "@vetta/ai";
+import { type Api, findByModelKey, type Model, modelKeySplits } from "@vetta/ai";
 import { RuntimeHost, type RuntimeHostSession, type SessionEvent } from "@vetta/runtime-core";
 import type { CodingAgentKnowledgeRuntime, CodingAgentKnowledgeWriteOperations } from "../features/knowledge/index.js";
 import type { CodingAgentRuntimeModelSource } from "../runtime-contracts/index.js";
@@ -120,18 +120,19 @@ function createKnowledgeProcessingSession(
 	let disposePromise: Promise<void> | undefined;
 	return {
 		async run(prompt) {
-			const modelKey = parseModelKey(request.modelKey);
-			if (modelKey) {
+			// 未配置加工模型时沿用会话初始模型。
+			const hasModelKey = modelKeySplits(request.modelKey).length > 0;
+			if (hasModelKey) {
 				await modelRuntime.loadRemoteModels();
-				const model = modelRuntime.find(modelKey.provider, modelKey.modelId);
+				const model = findByModelKey(request.modelKey, (provider, modelId) => modelRuntime.find(provider, modelId));
 				if (!model) {
 					throw new Error(`知识库加工模型未找到：${request.modelKey}（请在知识库设置里重新选择加工模型）`);
 				}
 			}
 			const result = await runtimeSession.prompt({
 				text: prompt,
-				modelKey: modelKey ? request.modelKey : undefined,
-				reasoning: modelKey ? request.reasoningLevel : undefined,
+				modelKey: hasModelKey ? request.modelKey : undefined,
+				reasoning: hasModelKey ? request.reasoningLevel : undefined,
 			});
 			if (result.status === "failed") {
 				throw new Error(result.error?.message ?? "Knowledge Processing turn failed");
@@ -167,15 +168,6 @@ function readInitialModel(modelRuntime: CodingAgentRuntimeModelSource): Model<Ap
 		throw new Error("Knowledge Processing requires at least one available model");
 	}
 	return model;
-}
-
-function parseModelKey(modelKey: string): { readonly provider: string; readonly modelId: string } | undefined {
-	const slash = modelKey.indexOf("/");
-	if (slash <= 0) return undefined;
-	return {
-		provider: modelKey.slice(0, slash),
-		modelId: modelKey.slice(slash + 1),
-	};
 }
 
 function adaptKnowledgePageWriter(

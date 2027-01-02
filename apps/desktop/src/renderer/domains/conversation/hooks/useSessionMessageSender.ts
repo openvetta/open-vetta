@@ -66,6 +66,7 @@ import { rewindForMessageEdit } from "../services/message-edit";
 import { applyDraftPlanMode } from "../services/plan-mode-draft";
 import { getSessionRuntimeWhenReady } from "../services/session-runtime-readiness";
 import {
+	modelKeyToParts,
 	restoreStagedNewSessionSend,
 	restoreStagedPendingSessionSend,
 	stagePendingSessionSend,
@@ -80,13 +81,6 @@ export interface SessionMessageSender {
 	sendMessage: (overrideText?: string, options?: SendMessageOptions) => Promise<SendMessageResult | undefined>;
 	abortMessage: () => Promise<void>;
 	sendQueuedNow: (runtimeId: string, id: string) => Promise<void>;
-}
-
-function modelKeyToParts(key: string | null | undefined): { provider: string; id: string } | undefined {
-	if (!key) return undefined;
-	const separator = key.indexOf("/");
-	if (separator <= 0) return undefined;
-	return { provider: key.slice(0, separator), id: key.slice(separator + 1) };
 }
 
 export function useSessionMessageSender({ bumpSuggestionToken }: SessionMessageSenderOptions): SessionMessageSender {
@@ -414,7 +408,7 @@ export function useSessionMessageSender({ bumpSuggestionToken }: SessionMessageS
 					text,
 					...(hasOverride ? {} : { inputSegments: preparedInput.segments }),
 					timestamp: Date.now(),
-					model: modelKeyToParts(selectedModel),
+					model: modelKeyToParts(store, selectedModel),
 					attachments,
 				});
 				// Base64 preview only when persistence failed; structured image paths

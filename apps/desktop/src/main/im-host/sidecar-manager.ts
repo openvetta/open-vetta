@@ -293,6 +293,15 @@ export class SidecarManager {
 		this.spawn();
 	}
 
+	/**
+	 * Record configuration the running sidecar already holds (a completed
+	 * scan), so the next respawn starts from it. Never touches the process:
+	 * restarting here would cut off the sidecar's post-bind setup.
+	 */
+	rememberConfig(next: SidecarConfig): void {
+		if (this.currentConfig) this.currentConfig = next;
+	}
+
 	/** Manual restart triggered by the UI. Resets backoff. */
 	async restart(): Promise<void> {
 		if (!this.currentConfig) return;

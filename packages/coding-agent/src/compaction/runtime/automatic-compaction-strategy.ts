@@ -153,7 +153,7 @@ export class CodingAgentAutomaticCompactionStrategy {
 			}
 		}
 		if (!job) {
-			const preparation = prepareCompaction(entries, settings);
+			const preparation = withBackground(prepareCompaction(entries, settings), input.backgroundMessages);
 			const skipReason = this.skipReason(preparation);
 			if (skipReason || !preparation) {
 				// Crossing the threshold again is checked on every model call; a skip there is not news
@@ -315,6 +315,15 @@ export class CodingAgentAutomaticCompactionStrategy {
 		}
 		return undefined;
 	}
+}
+
+/** The summary replaces the background too, so its generator must see it ahead of the history. */
+function withBackground(
+	preparation: CompactionPreparation | undefined,
+	background: readonly Message[] | undefined,
+): CompactionPreparation | undefined {
+	if (!preparation || !background?.length) return preparation;
+	return { ...preparation, messagesToSummarize: [...background, ...preparation.messagesToSummarize] };
 }
 
 type CompactionEndObservation = Omit<

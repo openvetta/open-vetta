@@ -101,7 +101,8 @@ export function assemblePreparedMessages(
 	triggeringMessage: AssistantMessage | undefined,
 ): Message[] {
 	if (reason === "turn_start") {
-		return [...compactedHistory, ...input.messages.slice(input.historyMessages.length)];
+		const leadingCount = (input.backgroundMessages?.length ?? 0) + input.historyMessages.length;
+		return [...compactedHistory, ...input.messages.slice(leadingCount)];
 	}
 
 	const history =

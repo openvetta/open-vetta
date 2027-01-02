@@ -421,3 +421,20 @@ describe("default model selection", () => {
 		expect(result.model?.id).toBe("deepseek-v4.1-flash");
 	});
 });
+
+describe("providers named after a URL", () => {
+	const urlModel = { ...mockModels[0], id: "deepseek-flash", provider: "https://api.example.com/" };
+
+	test.each([
+		["deepseek-flash", undefined],
+		["deepseek-flash:high", "high"],
+	])("resolves %s from the full model key", (id, thinkingLevel) => {
+		const result = resolveCliModel({
+			cliModel: `https://api.example.com//${id}`,
+			models: { getAll: () => [...mockModels, urlModel] },
+		});
+		expect(result.error).toBeUndefined();
+		expect(result.model).toBe(urlModel);
+		expect(result.thinkingLevel).toBe(thinkingLevel);
+	});
+});

@@ -5,8 +5,10 @@ import {
 	knowledgeRetrievalActiveAtom,
 	type SessionInfo,
 } from "@shared/store/atoms";
+import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
 import { useNavigate } from "@tanstack/react-router";
-import { useSetAtom } from "jotai";
+import { splitModelKey } from "@vetta/ai/protocol";
+import { getDefaultStore, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_SECTION } from "../registry";
@@ -182,15 +184,15 @@ export function useKnowledgeBaseSettingsModel(): KnowledgeBaseSettingsModel {
 	);
 
 	const handleProbe = useCallback(async () => {
-		const slash = modelKey.indexOf("/");
-		if (slash <= 0) {
+		const parts = splitModelKey(modelKey, getDefaultStore().get(localModelsConfigAtom)?.providers);
+		if (!parts) {
 			setProbeResult({ ok: false, msg: t("kbSelectModelFirst") });
 			return;
 		}
 		setProbing(true);
 		setProbeResult(null);
 		try {
-			const ref = { provider: modelKey.slice(0, slash), model: modelKey.slice(slash + 1) };
+			const ref = { provider: parts.provider, model: parts.modelId };
 			const result = await window.vetta.models.probe(ref);
 			setProbeResult({
 				ok: result.ok,

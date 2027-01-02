@@ -73,6 +73,28 @@ afterEach(() => {
 	spawnedChildren.length = 0;
 });
 
+describe("扫码后的启动配置", () => {
+	it("记下新配置时不重启网关，之后重启才用上", async () => {
+		const { manager } = await startedManager([]);
+
+		manager.rememberConfig({
+			binaryPath: "/tmp/im-gateway",
+			conversationCwd: "/tmp/conversation",
+			state: [],
+			feishu: { appId: "cli_a", appSecret: "secret", allowedUserIds: ["ou_owner"] },
+		});
+		expect(spawnedChildren).toHaveLength(1);
+
+		await manager.restart();
+		const frames = framesWrittenTo(spawnedChildren.at(-1) as FakeChild);
+		await vi.waitFor(() =>
+			expect(frames[0]).toMatchObject({ type: "init", feishu: { appId: "cli_a", allowedUserIds: ["ou_owner"] } }),
+		);
+		expect(spawnedChildren).toHaveLength(2);
+		await manager.stop();
+	});
+});
+
 describe("自动化结果投递到 Claw", () => {
 	it("按 requestId 收到成功回执后结束等待", async () => {
 		const { manager, child, frames } = await startedManager(["automation_delivery"]);

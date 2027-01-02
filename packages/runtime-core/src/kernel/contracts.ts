@@ -204,6 +204,11 @@ export interface ContextProviderInput {
 
 export interface ContextProvider {
 	readonly id: string;
+	/**
+	 * `background` 表示会话开始前就存在的稳定背景（如子代理继承的父会话）：排在会话历史之前以保持提示词缓存前缀，
+	 * 并随首次自动压缩并入摘要，此后不再注入。缺省为每轮注入、排在历史之后且压缩时原样保留。
+	 */
+	readonly placement?: "background";
 	provide(input: ContextProviderInput, signal: AbortSignal): Promise<readonly Message[]>;
 }
 
@@ -240,6 +245,11 @@ export interface ContextPreparationInput {
 	readonly modelBinding?: RuntimeTurnModelBinding;
 	/** 未写入会话历史、但必须保留在本次模型调用中的 Provider 消息。 */
 	readonly transientMessages?: readonly Message[];
+	/**
+	 * 排在历史之前、尚未被压缩吸收的背景消息，已包含在 `messages` 中。
+	 * 返回压缩结果时，摘要必须覆盖这些消息，且结果消息不再包含它们；提交后 Runtime Core 不会再次注入。
+	 */
+	readonly backgroundMessages?: readonly Message[];
 	readonly reason?: "turn_start" | "model_call" | "assistant_result" | "assistant_error";
 	/** Agent Engine 内当前模型调用的零基序号；Turn 起始准备阶段不存在。 */
 	readonly modelCallIndex?: number;

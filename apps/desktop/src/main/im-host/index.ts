@@ -97,11 +97,13 @@ export interface ImHostPublicConfig {
 		verificationToken: string;
 		encryptKey: string;
 		baseUrl?: string;
+		allowedUserIds?: string[];
 	};
 	wechat: {
 		bound: boolean;
 		ilinkBotId?: string;
 		ilinkUserId?: string;
+		allowedUserIds?: string[];
 	};
 	// Static-credential channels mirror the feishu pattern: secrets are
 	// echoed back so the settings form can re-render saved values.
@@ -408,6 +410,7 @@ export class ImHost {
 					} catch (err) {
 						this.appendLog("warn", `save wechat bound state failed: ${(err as Error).message}`);
 					}
+					this.manager.rememberConfig(this.buildSidecarConfig());
 					this.dispatchWechatBindEvent({ kind: "bound", ...event });
 				},
 				onWechatUnbound: (event) => {
@@ -476,10 +479,13 @@ export class ImHost {
 					// The sidecar keeps no copy on disk: this is the only
 					// moment the freshly minted credentials can be saved.
 					// appSecret must not reach the log.
+					const sameApp = this.config.feishu.appId === event.appId;
 					this.config = {
 						...this.config,
 						feishu: {
 							...this.config.feishu,
+							// open_id is scoped to one app; the sidecar drops the old list too.
+							allowedUserIds: sameApp ? this.config.feishu.allowedUserIds : undefined,
 							appId: event.appId,
 							baseUrl: event.tenantBrand === "lark" ? LARK_OPEN_BASE_URL : this.config.feishu.baseUrl,
 						},
@@ -497,6 +503,7 @@ export class ImHost {
 					} catch (err) {
 						this.appendLog("error", `save feishu credentials failed: ${(err as Error).message}`);
 					}
+					this.manager.rememberConfig(this.buildSidecarConfig());
 					this.appendLog("info", `feishu app registered: ${event.appId}`);
 					this.dispatchFeishuBindEvent({ kind: "bound", ...event });
 				},
@@ -509,6 +516,7 @@ export class ImHost {
 					} catch (err) {
 						this.appendLog("warn", `clear feishu credentials failed: ${(err as Error).message}`);
 					}
+					this.manager.rememberConfig(this.buildSidecarConfig());
 					this.dispatchFeishuBindEvent({ kind: "unbound", ...event });
 				},
 				onSignalQR: (event) => {
@@ -954,11 +962,13 @@ export class ImHost {
 				verificationToken: this.credentials.feishu?.verificationToken ?? "",
 				encryptKey: this.credentials.feishu?.encryptKey ?? "",
 				baseUrl: this.config.feishu.baseUrl,
+				allowedUserIds: this.config.feishu.allowedUserIds,
 			},
 			wechat: {
 				bound: this.config.wechat.bound,
 				ilinkBotId: this.config.wechat.ilinkBotId,
 				ilinkUserId: this.config.wechat.ilinkUserId,
+				allowedUserIds: this.config.wechat.allowedUserIds,
 			},
 			telegram: {
 				botToken: this.credentials.telegram?.botToken ?? "",
@@ -1022,6 +1032,10 @@ export class ImHost {
 				? {
 						appId: payload.feishu.appId,
 						baseUrl: payload.feishu.baseUrl,
+						// The settings form does not edit this list, so keep it.
+						// open_id is scoped to one app: a different app starts empty.
+						allowedUserIds:
+							payload.feishu.appId === this.config.feishu.appId ? this.config.feishu.allowedUserIds : undefined,
 					}
 				: this.config.feishu,
 			wechat: this.config.wechat,
@@ -1090,10 +1104,13 @@ export class ImHost {
 		// enter config-store; non-secret allow-lists never enter here.
 		const nextCreds: ImCredentials = { ...this.credentials };
 		if (payload.feishu) {
+			// Plugins omit secrets they are not changing. Keep the stored ones,
+			// unless the app changed: they belong to the previous app then.
+			const stored = payload.feishu.appId === this.config.feishu.appId ? this.credentials.feishu : undefined;
 			nextCreds.feishu = {
-				appSecret: payload.feishu.appSecret ?? "",
-				verificationToken: payload.feishu.verificationToken,
-				encryptKey: payload.feishu.encryptKey,
+				appSecret: payload.feishu.appSecret ?? stored?.appSecret ?? "",
+				verificationToken: payload.feishu.verificationToken ?? stored?.verificationToken,
+				encryptKey: payload.feishu.encryptKey ?? stored?.encryptKey,
 			};
 		}
 		if (payload.telegram) {

@@ -1,9 +1,12 @@
+import type { ModelsConfigData } from "@preload/api";
 import { favoriteModelsAtom } from "@shared/store/atoms";
 import { modelCatalog } from "@shared/store/model-catalog";
+import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
 import { showToast } from "@shared/store/toast-atoms";
+import { splitModelKey } from "@vetta/ai/protocol";
 import type { ModelSelectorViewProps } from "@vetta-org/theme-ui/chat";
 import { fmtMultiplier } from "@vetta-org/theme-ui/shared/MultiplierTag";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ResolvedReasoning, resolveReasoning } from "./resolveReasoning";
@@ -74,11 +77,12 @@ export function useModelPickerModel({
 	const reasoningChangeRef = useRef(reasoning?.onChange);
 	reasoningChangeRef.current = reasoning?.onChange;
 
+	const providers = useAtomValue(localModelsConfigAtom)?.providers;
 	const catalogOption = value ? (optionByKey.get(value) ?? null) : null;
 	// 有 key 但目录未就绪（或模型已下架）时仍显示 modelId，避免闪「选择模型」或误显示成空值项。
 	const selectedOption = useMemo(
-		() => catalogOption ?? (value ? fallbackOptionFromKey(value) : null),
-		[catalogOption, value],
+		() => catalogOption ?? (value ? fallbackOptionFromKey(value, providers) : null),
+		[catalogOption, value, providers],
 	);
 	const hasReasoning = reasoning !== undefined;
 	// 推理档位只认目录里的真实配置，fallback option 不参与。
@@ -264,10 +268,8 @@ export function useModelPickerModel({
 }
 
 /** 目录尚未加载出该 key 时，拼一个最小 option 供触发器展示。 */
-export function fallbackOptionFromKey(key: string): ModelOption {
-	const slash = key.indexOf("/");
-	const provider = slash > 0 ? key.slice(0, slash) : key;
-	const modelId = slash > 0 ? key.slice(slash + 1) : key;
+export function fallbackOptionFromKey(key: string, providers?: ModelsConfigData["providers"]): ModelOption {
+	const { provider, modelId } = splitModelKey(key, providers) ?? { provider: key, modelId: key };
 	return { provider, modelId, displayName: modelId, key };
 }
 

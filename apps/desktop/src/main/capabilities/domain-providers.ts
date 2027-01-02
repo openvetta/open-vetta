@@ -29,6 +29,7 @@ import { getImHost } from "../im-host/index.js";
 import type { ImBridgeStatus } from "../im-host/status-store.js";
 import type { JobManager } from "../jobs/job-manager.js";
 import { getKnowledgeService } from "../knowledge/knowledge-service.js";
+import { getDesktopModelSettingsService } from "../models/model-settings-host.js";
 import { getPluginBlobFile } from "../plugins/plugin-storage-service.js";
 import { getDesktopProjectService } from "../projects/project-service-instance.js";
 import { getDesktopSchedulerService } from "../scheduler/scheduler-service.js";
@@ -263,7 +264,10 @@ export function registerDesktopDomainProviders(
 			execute: async ({ agentModel }, context) => {
 				assertNotAborted(context.signal);
 				const config = im.getPublicConfig();
-				const result = await im.setConfig({ enabled: config.enabled, agentModel });
+				const result = await im.setConfig({
+					enabled: config.enabled,
+					agentModel: agentModel && (await getDesktopModelSettingsService().resolveModelRef(agentModel)),
+				});
 				if (!result.ok) throw new Error(result.error ?? "Failed to set IM agent model");
 				return imStatusForCapability(im.getStatus());
 			},

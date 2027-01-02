@@ -1,7 +1,10 @@
 import type { ImTransportSelector } from "@preload/api";
 import { ModelSelect } from "@shared/components/ModelSelect";
+import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
+import { splitModelKey } from "@vetta/ai/protocol";
 import { Button, Switch, cn } from "@vetta-org/ui";
 import { ImChannelIconView, SettingHeading, SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
+import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_SECTION } from "../registry";
 import { ImChannelCard } from "./ImChannelCard";
@@ -61,6 +64,7 @@ interface ChannelPresentation {
 }
 
 export function ImBridgeSettingsView({ model }: { model: ImBridgeSettingsModel }): JSX.Element {
+	const modelsConfig = useAtomValue(localModelsConfigAtom);
 	const { t } = useTranslation("settings");
 	const config = model.config;
 	useSettingsPageHeader({ title: "Vetta Claw" });
@@ -188,9 +192,9 @@ export function ImBridgeSettingsView({ model }: { model: ImBridgeSettingsModel }
 									void model.onPickModel(null);
 									return;
 								}
-								const sep = key.indexOf("/");
-								if (sep < 0) return;
-								void model.onPickModel({ provider: key.slice(0, sep), model: key.slice(sep + 1) });
+								const parts = splitModelKey(key, modelsConfig?.providers);
+								if (!parts) return;
+								void model.onPickModel({ provider: parts.provider, model: parts.modelId });
 							}}
 							allowClear
 							disabled={model.saving}
