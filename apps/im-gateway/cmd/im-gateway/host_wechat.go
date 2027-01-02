@@ -128,6 +128,9 @@ type bindCoordinator interface {
 // the rebuildCh is signaled so the main loop can construct and start the
 // real wechat transport.
 type wechatBindCoordinator struct {
+	// cfg is the live wechat slot; a successful scan adds its owner to the
+	// allowlist there. May be nil in tests.
+	cfg       *hostproto.WechatConfig
 	statePath string
 	out       *hostproto.Writer
 	emitLog   func(level, msg string, fields map[string]any)
@@ -146,12 +149,14 @@ var (
 // path. rebuildCh is non-buffered or buffered≥1 — the coordinator does a
 // non-blocking send so a stalled main loop never wedges the bind flow.
 func newWechatBindCoordinator(
+	cfg *hostproto.WechatConfig,
 	statePath string,
 	out *hostproto.Writer,
 	emitLog func(level, msg string, fields map[string]any),
 	rebuildCh chan<- struct{},
 ) *wechatBindCoordinator {
 	return &wechatBindCoordinator{
+		cfg:       cfg,
 		statePath: statePath,
 		out:       out,
 		emitLog:   emitLog,
@@ -159,11 +164,22 @@ func newWechatBindCoordinator(
 	}
 }
 
-// Adopt picks up the state path from the latest config_update.
+// Adopt picks up the wechat slot and state path from the latest config_update.
 func (c *wechatBindCoordinator) Adopt(spec *buildSpec) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.cfg = spec.Wechat
 	c.statePath = spec.WechatStatePath
+}
+
+// admitOwner puts the account that scanned the code on the live allowlist,
+// so its first message is not denied until the sidecar restarts.
+func (c *wechatBindCoordinator) admitOwner(userID string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cfg != nil {
+		c.cfg.AllowedUserIDs = appendAllowedUser(c.cfg.AllowedUserIDs, userID)
+	}
 }
 
 // Start kicks off the bind flow in a background goroutine. Calling Start
@@ -255,6 +271,7 @@ func (c *wechatBindCoordinator) run(ctx context.Context) {
 		return
 	}
 
+	c.admitOwner(res.Credentials.ILinkUserID)
 	c.emitBindStatus(hostproto.WechatBindStatusConfirmed, "")
 	_ = c.out.WriteFrame(hostproto.WechatBoundEvent{
 		Type:        hostproto.TypeWechatBound,

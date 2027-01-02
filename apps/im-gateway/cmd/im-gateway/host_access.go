@@ -1,11 +1,23 @@
 package main
 
 import (
+	"slices"
 	"strconv"
+	"strings"
 
 	"vetta-im-gateway/internal/access"
 	"vetta-im-gateway/internal/config"
 )
+
+// appendAllowedUser adds userID to an allowlist unless it is blank or
+// already present.
+func appendAllowedUser(users []string, userID string) []string {
+	userID = strings.TrimSpace(userID)
+	if userID == "" || slices.Contains(users, userID) {
+		return users
+	}
+	return append(users, userID)
+}
 
 func policyFromSpec(spec *buildSpec) access.Policy {
 	if spec == nil {

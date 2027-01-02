@@ -386,7 +386,9 @@ loop:
 				rebuildTransport()
 			}
 		case <-bindRebuildCh:
-			// Bind goroutine signaled success.
+			// Bind goroutine signaled success. It may have put the scanning
+			// user on the allowlist, which the gate only sees via SetPolicy.
+			gate.SetPolicy(policyFromSpec(hostState.spec))
 			rebuildTransport()
 			if syncer, ok := hostState.coord.(postBindSyncer); ok {
 				go syncer.SyncAfterBind(context.Background())
@@ -647,7 +649,7 @@ func newBindCoordinator(
 ) (bindCoordinator, string) {
 	switch bindCoordinatorKind(spec) {
 	case "wechat":
-		return newWechatBindCoordinator(spec.WechatStatePath, out, emitLog, rebuildCh), "wechat"
+		return newWechatBindCoordinator(spec.Wechat, spec.WechatStatePath, out, emitLog, rebuildCh), "wechat"
 	case "feishu":
 		return newFeishuBindCoordinator(spec.Feishu, out, emitLog, rebuildCh), "feishu"
 	case "signal":

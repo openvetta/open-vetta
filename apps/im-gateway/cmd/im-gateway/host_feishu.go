@@ -175,6 +175,14 @@ func (c *feishuBindCoordinator) run(ctx context.Context) {
 	}
 
 	// Credentials stay in memory here and are persisted by the parent.
+	c.mu.Lock()
+	// open_id is scoped to one app, so entries recorded for a previous app
+	// can never match again. The scanning user owns the new bot and must be
+	// admitted right away, without waiting for a sidecar restart.
+	if c.cfg.AppID != result.AppID {
+		c.cfg.AllowedUserIDs = nil
+	}
+	c.cfg.AllowedUserIDs = appendAllowedUser(c.cfg.AllowedUserIDs, result.OpenID)
 	c.cfg.AppID = result.AppID
 	c.cfg.AppSecret = result.AppSecret
 	// An app minted inside a Lark tenant lives on the international API
@@ -183,6 +191,7 @@ func (c *feishuBindCoordinator) run(ctx context.Context) {
 	if result.TenantBrand == "lark" && c.cfg.BaseURL == "" {
 		c.cfg.BaseURL = larkOpenBaseURL
 	}
+	c.mu.Unlock()
 	c.emitBindStatus(hostproto.WechatBindStatusConfirmed, "")
 	_ = c.out.WriteFrame(hostproto.FeishuBoundEvent{
 		Type:        hostproto.TypeFeishuBound,
