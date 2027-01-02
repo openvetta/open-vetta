@@ -1104,10 +1104,13 @@ export class ImHost {
 		// enter config-store; non-secret allow-lists never enter here.
 		const nextCreds: ImCredentials = { ...this.credentials };
 		if (payload.feishu) {
+			// Plugins omit secrets they are not changing. Keep the stored ones,
+			// unless the app changed: they belong to the previous app then.
+			const stored = payload.feishu.appId === this.config.feishu.appId ? this.credentials.feishu : undefined;
 			nextCreds.feishu = {
-				appSecret: payload.feishu.appSecret ?? "",
-				verificationToken: payload.feishu.verificationToken,
-				encryptKey: payload.feishu.encryptKey,
+				appSecret: payload.feishu.appSecret ?? stored?.appSecret ?? "",
+				verificationToken: payload.feishu.verificationToken ?? stored?.verificationToken,
+				encryptKey: payload.feishu.encryptKey ?? stored?.encryptKey,
 			};
 		}
 		if (payload.telegram) {

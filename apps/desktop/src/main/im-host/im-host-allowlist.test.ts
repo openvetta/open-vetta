@@ -56,7 +56,7 @@ import { ImHost } from "./index.js";
 
 const savedConfig = () => mocks.config as ImConfig;
 
-describe("飞书允许账号在保存设置后保留", () => {
+describe("飞书允许账号和密钥在保存设置后保留", () => {
 	let host: ImHost;
 
 	beforeEach(() => {
@@ -96,6 +96,27 @@ describe("飞书允许账号在保存设置后保留", () => {
 
 		expect(shown.feishu.allowedUserIds).toEqual(["ou_owner"]);
 		expect(shown.wechat.allowedUserIds).toEqual(["wx_owner"]);
+	});
+
+	it("没带密钥的修改保留已存密钥，换应用时不沿用旧密钥", async () => {
+		await host.setConfig({
+			enabled: false,
+			feishu: { appId: "cli_a", appSecret: "secret", verificationToken: "token", encryptKey: "key" },
+		});
+
+		await host.setConfig({ enabled: false, feishu: { appId: "cli_a" } });
+		expect((mocks.credentials as ImCredentials).feishu).toEqual({
+			appSecret: "secret",
+			verificationToken: "token",
+			encryptKey: "key",
+		});
+
+		await host.setConfig({ enabled: false, feishu: { appId: "cli_b" } });
+		expect((mocks.credentials as ImCredentials).feishu).toEqual({
+			appSecret: "",
+			verificationToken: undefined,
+			encryptKey: undefined,
+		});
 	});
 
 	it("换成另一个应用时清空名单，因为 open_id 只在原应用内有效", async () => {
