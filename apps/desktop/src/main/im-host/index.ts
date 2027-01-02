@@ -408,6 +408,7 @@ export class ImHost {
 					} catch (err) {
 						this.appendLog("warn", `save wechat bound state failed: ${(err as Error).message}`);
 					}
+					this.manager.rememberConfig(this.buildSidecarConfig());
 					this.dispatchWechatBindEvent({ kind: "bound", ...event });
 				},
 				onWechatUnbound: (event) => {
@@ -476,10 +477,13 @@ export class ImHost {
 					// The sidecar keeps no copy on disk: this is the only
 					// moment the freshly minted credentials can be saved.
 					// appSecret must not reach the log.
+					const sameApp = this.config.feishu.appId === event.appId;
 					this.config = {
 						...this.config,
 						feishu: {
 							...this.config.feishu,
+							// open_id is scoped to one app; the sidecar drops the old list too.
+							allowedUserIds: sameApp ? this.config.feishu.allowedUserIds : undefined,
 							appId: event.appId,
 							baseUrl: event.tenantBrand === "lark" ? LARK_OPEN_BASE_URL : this.config.feishu.baseUrl,
 						},
@@ -497,6 +501,7 @@ export class ImHost {
 					} catch (err) {
 						this.appendLog("error", `save feishu credentials failed: ${(err as Error).message}`);
 					}
+					this.manager.rememberConfig(this.buildSidecarConfig());
 					this.appendLog("info", `feishu app registered: ${event.appId}`);
 					this.dispatchFeishuBindEvent({ kind: "bound", ...event });
 				},
@@ -509,6 +514,7 @@ export class ImHost {
 					} catch (err) {
 						this.appendLog("warn", `clear feishu credentials failed: ${(err as Error).message}`);
 					}
+					this.manager.rememberConfig(this.buildSidecarConfig());
 					this.dispatchFeishuBindEvent({ kind: "unbound", ...event });
 				},
 				onSignalQR: (event) => {

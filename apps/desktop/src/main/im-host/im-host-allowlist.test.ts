@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 	config: undefined as unknown,
 	credentials: {} as unknown,
 	hooks: {} as unknown,
+	rememberConfig: vi.fn(),
 }));
 
 vi.mock("electron", () => ({
@@ -20,6 +21,7 @@ vi.mock("../logger.js", () => ({
 vi.mock("../ipc/fs.js", () => ({ DEFAULT_IM_CONVERSATION_CWD: "/tmp/im" }));
 vi.mock("../models/probe.js", () => ({ probeModelProvider: vi.fn(async () => ({ ok: true })) }));
 vi.mock("./signal-cli-locator.js", () => ({ detectSignalCli: () => ({ path: undefined, installHint: "" }) }));
+vi.mock("./coding-agent-spec.js", () => ({ buildCodingAgentSpec: () => ({ command: "node", args: [] }) }));
 vi.mock("./binary-resolver.js", () => ({ resolveImGatewayBinary: () => "/tmp/not-used" }));
 // 磁盘换成内存，避免测试读写真实的 ~/.vetta。
 vi.mock("./config-store.js", async (importOriginal) => ({
@@ -44,6 +46,7 @@ vi.mock("./sidecar-manager.js", () => ({
 		}
 		start = vi.fn();
 		stop = vi.fn();
+		rememberConfig = mocks.rememberConfig;
 		getCurrentChild = () => undefined;
 	},
 }));
@@ -59,6 +62,7 @@ describe("飞书允许账号在保存设置后保留", () => {
 	beforeEach(() => {
 		mocks.config = { ...defaultImConfig(), transport: "feishu" } satisfies ImConfig;
 		mocks.credentials = {} satisfies ImCredentials;
+		mocks.rememberConfig.mockClear();
 		host = new ImHost();
 		(mocks.hooks as SidecarHooks).onFeishuBound?.({
 			appId: "cli_a",
@@ -72,6 +76,14 @@ describe("飞书允许账号在保存设置后保留", () => {
 		await host.setConfig({ enabled: false, feishu: { appId: "cli_a", appSecret: "secret" } });
 
 		expect(savedConfig().feishu.allowedUserIds).toEqual(["ou_owner"]);
+	});
+
+	it("扫码结果同步给网关的启动配置，网关重启后仍认得扫码人", () => {
+		expect(mocks.rememberConfig).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				feishu: expect.objectContaining({ appId: "cli_a", appSecret: "secret", allowedUserIds: ["ou_owner"] }),
+			}),
+		);
 	});
 
 	it("换成另一个应用时清空名单，因为 open_id 只在原应用内有效", async () => {
