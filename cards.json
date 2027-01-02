@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-31T09:29:26Z",
-  "head": "d967c83facc77d5e6457dd2883b8fc462252ed31",
+  "generatedAt": "2027-01-02T07:17:02Z",
+  "head": "5c9d551c0f3ded540411f89069eef8c170d579df",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 5817,
+      "commits": 5831,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -218,6 +218,18 @@
       "firstCommit": "fix(ai): 已符合联合类型某一分支的工具参数不再被强转",
       "firstHash": "e020ab2eea79f2f97555dd843a052532b194732e",
       "seal": "9c860950b35d608b744ad3b991e48a9626add2e8b5dcd4d03d17dd3a8eba682f789c4805137ce23418f134f122fd971fa78817259666cf3882f0a7959a8c510b"
+    },
+    {
+      "no": 19,
+      "handle": "Claniel",
+      "userId": 63687337,
+      "tier": "contributor",
+      "joined": "2026-12-31",
+      "since": "v0.6.86",
+      "commits": 1,
+      "firstCommit": "fix(desktop): 补上 pdf.js 字符映射，中日韩 PDF 不再丢字",
+      "firstHash": "fb48b609931b0003d519acbfdbc390442caa1971",
+      "seal": "a80bcc2406a4cb9df4398aaeedca129d1c7e264e5f17f894a542e3d80b8b33e797cfaf4ea2378fef102a6585a9ff769ab8c6a6017d1c2a05e4453b29995b1a06"
     }
   ]
 }

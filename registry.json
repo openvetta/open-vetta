@@ -126,6 +126,13 @@
       "firstHash": "e020ab2eea79f2f97555dd843a052532b194732e",
       "firstSubject": "fix(ai): 已符合联合类型某一分支的工具参数不再被强转",
       "joined": "2026-12-30"
+    },
+    {
+      "no": 19,
+      "userId": 63687337,
+      "firstHash": "fb48b609931b0003d519acbfdbc390442caa1971",
+      "firstSubject": "fix(desktop): 补上 pdf.js 字符映射，中日韩 PDF 不再丢字",
+      "joined": "2026-12-31"
     }
   ]
 }

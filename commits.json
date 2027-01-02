@@ -3,6 +3,76 @@
   "byNo": {
     "1": [
       {
+        "hash": "5c9d551c0f3ded540411f89069eef8c170d579df",
+        "date": "2027-01-02",
+        "subject": "chore(release): 合并 dev 发布 v0.6.86"
+      },
+      {
+        "hash": "0fd979e3ac1123b26c63638a6644a6c34d1c558c",
+        "date": "2027-01-02",
+        "subject": "docs(release): 定稿 v0.6.86 的双语发布说明"
+      },
+      {
+        "hash": "c2aa2854f61f42a534c946864f0aba03a031f638",
+        "date": "2027-01-02",
+        "subject": "fix(settings): 服务商名称不再接受「/」"
+      },
+      {
+        "hash": "89740d729880e6ea78699454ae140e90c71e21de",
+        "date": "2027-01-02",
+        "subject": "fix(models): 服务商名称带网址时不再提示模型不可用"
+      },
+      {
+        "hash": "189cd842bd4501502b2282501747a612a143c8bb",
+        "date": "2027-01-02",
+        "subject": "fix(desktop): 插件修改飞书配置时不再清空已存密钥"
+      },
+      {
+        "hash": "093cdab603f21d613738b6223a0c4bf8ff420abd",
+        "date": "2027-01-02",
+        "subject": "fix(subagent): 子代理压缩时一并总结继承的父会话"
+      },
+      {
+        "hash": "228a112ba29b167cb555d7dcf36c0ef6e2f025b2",
+        "date": "2027-01-02",
+        "subject": "fix(desktop): 设置页不再误报飞书和微信名单为空"
+      },
+      {
+        "hash": "d36dbcdd59c0d49369d01494661a3f03b1d5ade2",
+        "date": "2027-01-02",
+        "subject": "fix(desktop): 扫码绑定后重启网关不再用回旧配置"
+      },
+      {
+        "hash": "9b216e3dbb1a78493b92a151eff14184c412eaac",
+        "date": "2027-01-02",
+        "subject": "fix(desktop): 保存飞书设置时保留允许的账号"
+      },
+      {
+        "hash": "3f0ceaabe5d36f793fa2bffb119bc2d0fa383818",
+        "date": "2027-01-02",
+        "subject": "fix(im-gateway): 扫码绑定后立即放行扫码人"
+      },
+      {
+        "hash": "e951acd6e3226a872b5317848431ca9b03fd7a53",
+        "date": "2026-12-31",
+        "subject": "test(office-viewer): 补上 PDF 预览中日韩文字的回归测试"
+      },
+      {
+        "hash": "e8df9ba3ae6359041e69e44b587d93bfe061ab98",
+        "date": "2026-12-31",
+        "subject": "Merge pull request #245 from Claniel/pdf-cjk-cmaps"
+      },
+      {
+        "hash": "86a82cdc42711b11d40cf9cb3dd53ffcf9cead3c",
+        "date": "2026-12-31",
+        "subject": "chore(release): 桌面端版本推进到 0.6.86"
+      },
+      {
+        "hash": "1ca7692f143779bbbcdc6edc20ffea7438e618de",
+        "date": "2026-12-31",
+        "subject": "docs(release): v0.6.85 标记为已发布"
+      },
+      {
         "hash": "d967c83facc77d5e6457dd2883b8fc462252ed31",
         "date": "2026-12-31",
         "subject": "chore(release): 合并 dev 发布 v0.6.85"
@@ -431,76 +501,6 @@
         "hash": "f19759b9192cbbc19226204213e36745f486d79d",
         "date": "2026-12-30",
         "subject": "feat(vetta-ui-design): 独立模式下交互时不显示悬浮输入框"
-      },
-      {
-        "hash": "93066363170a4779f3b3feaf51a9f7bf9f419df3",
-        "date": "2026-12-30",
-        "subject": "feat(plugin-sdk): 面板可以临时隐藏独立模式的悬浮对话"
-      },
-      {
-        "hash": "e4b89a8352ef018372154b96c5d83e4fbb9a32b7",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 独立模式右上角改成菜单，避免误点退出"
-      },
-      {
-        "hash": "e9cb89077642091e5a54a0e0a0cb405c7204685c",
-        "date": "2026-12-30",
-        "subject": "feat(new-session): 新会话页也能进入独立模式"
-      },
-      {
-        "hash": "a031f1df7260d970d783d66debc3be1a5489c007",
-        "date": "2026-12-30",
-        "subject": "feat(settings): 外观设置可以选会话默认用分屏还是独立模式"
-      },
-      {
-        "hash": "e38e56910fae30fe6ff3aae2eeeda205d7f92bc6",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 独立模式下后台任务和端口映射改为左右布局"
-      },
-      {
-        "hash": "016e7793304cfa6999513057a6c49614158b3666",
-        "date": "2026-12-30",
-        "subject": "refactor(theme-ui): 拆出后台任务详情与端口列表的公共部分"
-      },
-      {
-        "hash": "f57645eb3aa26507086530093516bc02d159f99e",
-        "date": "2026-12-30",
-        "subject": "feat(swarm): 蜂群面板够宽时并排显示各视图"
-      },
-      {
-        "hash": "f6f3bc034f1aa2d51ba79c1b1db10cdd1db96ff9",
-        "date": "2026-12-30",
-        "subject": "fix(plugins): 停用或卸载插件时允许它保存最后的状态"
-      },
-      {
-        "hash": "ab2a254b635b6543352cacf9f413f364e0d00227",
-        "date": "2026-12-30",
-        "subject": "chore(open-in-app): 去掉没用到的宿主 UI 依赖"
-      },
-      {
-        "hash": "b3848a1c36c01cf5f680b7491361b1cca2ffa50e",
-        "date": "2026-12-30",
-        "subject": "fix(app-shell): 去掉独立模式圆角旁的细线"
-      },
-      {
-        "hash": "338d43319d41094a9cd7dc94f5845fbd08ba78f3",
-        "date": "2026-12-30",
-        "subject": "feat(plugin-sdk): 插件可以把对话放进自己的任何界面"
-      },
-      {
-        "hash": "18758b13c4bcc46da5c0210dd3848f940029efac",
-        "date": "2026-12-30",
-        "subject": "feat(plugin-vite): 插件样式不再进入宿主画的部分"
-      },
-      {
-        "hash": "dab287e2533f7a54e9d7c2036f241e668c024e29",
-        "date": "2026-12-30",
-        "subject": "feat(sidebar): 打开被过滤掉的会话或项目时，把它从过滤里放出来"
-      },
-      {
-        "hash": "197c44bbbcb8a244301fb132246af6eee5b7f867",
-        "date": "2026-12-30",
-        "subject": "feat(activity-panel): 活动面板拖到最宽后继续拉，直接进入独立模式"
       }
     ],
     "2": [
@@ -1570,6 +1570,13 @@
         "hash": "e020ab2eea79f2f97555dd843a052532b194732e",
         "date": "2026-12-30",
         "subject": "fix(ai): 已符合联合类型某一分支的工具参数不再被强转"
+      }
+    ],
+    "19": [
+      {
+        "hash": "fb48b609931b0003d519acbfdbc390442caa1971",
+        "date": "2026-12-31",
+        "subject": "fix(desktop): 补上 pdf.js 字符映射，中日韩 PDF 不再丢字"
       }
     ]
   }
