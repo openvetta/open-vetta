@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { splitModelKey } from "@vetta/ai/protocol";
 import { getAgentDir } from "@vetta/coding-agent/config";
 import { atomicWriteJSON } from "@vetta/toolkit/atomic-write";
 import type {
@@ -184,23 +185,21 @@ function redactProvider(provider: ProviderConfig): ModelProviderConfigSnapshot {
 
 /** 空模型列表表示该 provider 不枚举模型，任何 id 都算存在（与 assertModelKeyExists 一致）。 */
 function modelKeyExists(providers: Record<string, ProviderConfig>, modelKey: string): boolean {
-	const slash = modelKey.indexOf("/");
-	if (slash <= 0) return false;
-	const provider = providers[modelKey.slice(0, slash)];
+	const parts = splitModelKey(modelKey, providers);
+	const provider = parts && providers[parts.provider];
 	if (!provider) return false;
 	const models = provider.models ?? [];
-	return models.length === 0 || models.some((model) => model.id === modelKey.slice(slash + 1));
+	return models.length === 0 || models.some((model) => model.id === parts.modelId);
 }
 
 function assertModelKeyExists(config: ModelsConfig, modelKey: string, operation: string): void {
-	const slash = modelKey.indexOf("/");
-	if (slash <= 0) {
+	const parts = splitModelKey(modelKey, config.providers);
+	if (!parts) {
 		throw new Error(
 			`Refused operation "${operation}": invalid modelKey=${JSON.stringify(modelKey)}. Expected "provider/modelId".`,
 		);
 	}
-	const providerId = modelKey.slice(0, slash);
-	const modelId = modelKey.slice(slash + 1);
+	const { provider: providerId, modelId } = parts;
 	const provider = config.providers[providerId];
 	if (!provider) {
 		throw new Error(
@@ -345,6 +344,12 @@ export class ModelSettingsService {
 		return { provider: providerId, ...redactProvider(provider) };
 	}
 
+	/** Corrects a ref split without the catalog, e.g. by a caller that cut the key at its first "/". */
+	async resolveModelRef<T extends { provider: string; model: string }>(ref: T): Promise<T> {
+		const parts = splitModelKey(`${ref.provider}/${ref.model}`, (await this.getConfig()).providers);
+		return parts ? { ...ref, provider: parts.provider, model: parts.modelId } : ref;
+	}
+
 	async validateModelKey(modelKey: string, operation = "set-default"): Promise<void> {
 		assertModelKeyExists(await this.getConfig(), modelKey, operation);
 	}
@@ -377,10 +382,10 @@ export class ModelSettingsService {
 			if (data.models !== undefined) {
 				next.models = data.models.map((model) => ({ ...model }));
 				const defaultKey = updated.defaultModel;
-				const slash = defaultKey?.indexOf("/") ?? -1;
-				// 与服务商/模型解析一致：在第一个 `/` 处拆分，避免 `a` 与 `a/b` 前缀重叠误删。
-				if (defaultKey && slash > 0 && defaultKey.slice(0, slash) === providerId) {
-					const defaultId = defaultKey.slice(slash + 1);
+				// 按更新前的配置认默认模型归谁，避免 `a` 与 `a/b` 前缀重叠误删。
+				const defaultParts = defaultKey ? splitModelKey(defaultKey, config.providers) : undefined;
+				if (defaultParts?.provider === providerId) {
+					const defaultId = defaultParts.modelId;
 					// 空列表也可能表示不枚举模型。只有确实从旧目录移除的默认模型才清除。
 					if (
 						existing.models?.some((model) => model.id === defaultId) &&
@@ -403,8 +408,7 @@ export class ModelSettingsService {
 			const providers = { ...config.providers };
 			delete providers[providerId];
 			const next = { ...config, providers };
-			const slash = next.defaultModel?.indexOf("/") ?? -1;
-			if (next.defaultModel && slash > 0 && next.defaultModel.slice(0, slash) === providerId)
+			if (next.defaultModel && splitModelKey(next.defaultModel, config.providers)?.provider === providerId)
 				delete next.defaultModel;
 			await this.persist(next, config, "resolved");
 		});

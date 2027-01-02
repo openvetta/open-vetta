@@ -1,5 +1,5 @@
 import type { ThinkingLevel } from "@vetta/agent-core";
-import type { Api, KnownProvider, Model } from "@vetta/ai";
+import { type Api, type KnownProvider, type Model, modelKeySplits } from "@vetta/ai";
 import type { CodingAgentModelCatalogView } from "../model-contracts.js";
 import { parseModelPattern } from "./model-pattern.js";
 import type { ScopedModel } from "./model-scope.js";
@@ -44,14 +44,11 @@ export function resolveCliModel(options: {
 	let pattern = cliModel;
 	let inferredProvider = false;
 	if (!provider) {
-		const slashIndex = cliModel.indexOf("/");
-		if (slashIndex !== -1) {
-			const canonical = providerMap.get(cliModel.substring(0, slashIndex).toLowerCase());
-			if (canonical) {
-				provider = canonical;
-				pattern = cliModel.substring(slashIndex + 1);
-				inferredProvider = true;
-			}
+		const split = modelKeySplits(cliModel).find((parts) => providerMap.has(parts.provider.toLowerCase()));
+		if (split) {
+			provider = providerMap.get(split.provider.toLowerCase());
+			pattern = split.modelId;
+			inferredProvider = true;
 		}
 	}
 	if (!provider) {

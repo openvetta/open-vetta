@@ -58,6 +58,32 @@ describe("RuntimeModel", () => {
 		expect(find).toHaveBeenCalledWith("fallback", "fallback-model");
 	});
 
+	it.each(["https://api.example.com/", "https://api.example.com", "Example https://api.example.com/v1"])(
+		"selects and sends with a model of a provider named %j",
+		async (provider) => {
+			const listed = model(provider, "deepseek-flash", true);
+			const unlisted = model(provider, "org/unlisted", true);
+			const runtime = createRuntime({
+				catalog: {
+					refresh() {},
+					listAvailable: () => [INITIAL_MODEL, listed],
+					find: (name, id) => (name === provider && id === unlisted.id ? unlisted : undefined),
+				},
+			});
+
+			await runtime.selectModel(`${provider}/deepseek-flash`, "always");
+			expect(runtime.readCurrentModel()).toBe(listed);
+			const binding = await runtime.bind({
+				sessionId: "session-1",
+				operationId: "turn-1",
+				reason: "turn",
+				signal: new AbortController().signal,
+				request: { payload: "hello", displayText: "hello", model: { key: `${provider}/org/unlisted` } },
+			});
+			expect(binding.model).toBe(unlisted);
+		},
+	);
+
 	it("keeps selection behavior and credential validation compatible with the legacy controller", async () => {
 		const alternate = model("test", "alternate", true);
 		const resolve = vi.fn(async (candidate: Model<Api>) => (candidate.id === "without-key" ? undefined : "test-key"));

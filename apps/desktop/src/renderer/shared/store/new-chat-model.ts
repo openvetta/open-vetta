@@ -1,4 +1,5 @@
 import type { ModelsConfigData } from "@preload/api";
+import { splitModelKey } from "@vetta/ai/protocol";
 
 /** The most recently used interactive model, independent of a pinned default. */
 export const SELECTED_MODEL_STORAGE_KEY = "vetta-selected-model";
@@ -12,13 +13,12 @@ export function readRecentChatModel(fallback: string | null): string | null {
 }
 
 export function isAvailableChatModel(config: ModelsConfigData, key: string): boolean {
-	const slash = key.indexOf("/");
-	if (slash <= 0 || slash === key.length - 1) return false;
-	const provider = config.providers[key.slice(0, slash)];
+	const parts = splitModelKey(key, config.providers);
+	const provider = parts && config.providers[parts.provider];
 	if (!provider || provider.disabled) return false;
 	const models = provider.models ?? [];
 	// 与主进程的模型设置校验一致，未枚举目录的服务商仍可以使用显式模型 ID。
-	return models.length === 0 || models.some(({ id }) => id === key.slice(slash + 1));
+	return models.length === 0 || models.some(({ id }) => id === parts.modelId);
 }
 
 /** New chats use a fixed default when configured, otherwise they follow the session model. */

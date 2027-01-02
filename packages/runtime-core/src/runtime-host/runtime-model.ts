@@ -1,6 +1,7 @@
 import type { ThinkingLevel } from "@vetta/agent-core";
 import {
 	type Api,
+	findByModelKey,
 	type Model,
 	modelsAreEqual,
 	providerAuthenticationError,
@@ -70,8 +71,7 @@ export class RuntimeModel implements RuntimeModelRuntime {
 	async selectModel(modelKey: string, strategy: RuntimeModelSelectionStrategy): Promise<void> {
 		const model = this.findModel(modelKey);
 		if (!model) {
-			const [provider, ...rest] = modelKey.split("/");
-			throw providerModelNotFoundError(provider, rest.join("/"));
+			throw modelKeyNotFoundError(modelKey);
 		}
 		if (strategy === "if-changed" && modelsAreEqual(this.currentModel, model)) return;
 
@@ -129,8 +129,7 @@ export class RuntimeModel implements RuntimeModelRuntime {
 			model =
 				this.findModel(requested.key) ??
 				(() => {
-					const [provider, ...rest] = requested.key!.split("/");
-					throw providerModelNotFoundError(provider, rest.join("/"));
+					throw modelKeyNotFoundError(requested.key!);
 				})();
 		}
 		const requestedThinkingLevel = (requested.reasoning ?? this.thinkingLevel) as ThinkingLevel;
@@ -160,15 +159,16 @@ export class RuntimeModel implements RuntimeModelRuntime {
 	}
 
 	private findModel(modelKey: string): Model<Api> | undefined {
-		const [provider, ...rest] = modelKey.split("/");
-		const modelId = rest.join("/");
 		return (
-			this.catalog
-				.listAvailable()
-				.find((candidate) => candidate.provider === provider && candidate.id === modelId) ??
-			this.catalog.find(provider, modelId)
+			this.catalog.listAvailable().find((candidate) => `${candidate.provider}/${candidate.id}` === modelKey) ??
+			findByModelKey(modelKey, (provider, modelId) => this.catalog.find(provider, modelId))
 		);
 	}
+}
+
+function modelKeyNotFoundError(modelKey: string) {
+	const [provider, ...rest] = modelKey.split("/");
+	return providerModelNotFoundError(provider, rest.join("/"));
 }
 
 function createModelBinding(

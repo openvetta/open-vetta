@@ -7,6 +7,7 @@ export * from "./message.js";
 export * from "./message-factory.js";
 export * from "./message-memo.js";
 export * from "./model-capabilities.js";
+export * from "./model-key.js";
 export * from "./prompt-cache-diagnostics.js";
 export * from "./reasoning.js";
 export * from "./stream-event.js";

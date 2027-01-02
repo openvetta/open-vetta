@@ -1,3 +1,4 @@
+import { modelKeySplits } from "@vetta/ai";
 import type { RuntimeActiveSessionHost, RuntimeHostSession } from "@vetta/runtime-core";
 import type { CodingAgentRuntimeSessionOptions } from "../../composition/contracts/index.js";
 import type { CodingAgentSdkSessionCapabilityPort, CodingAgentSdkSessionRuntimePort } from "./runtime-contracts.js";
@@ -19,11 +20,7 @@ export function bindCodingAgentSdkSessionRuntime(
 		abort: (reason) => session.abort(reason),
 		readState: () => session.readState(),
 		readMessages: () => session.readMessages(),
-		selectModel: async (modelKey) => {
-			const separator = modelKey.indexOf("/");
-			if (separator < 0) return;
-			await capabilities.selectModel(modelKey.slice(0, separator), modelKey.slice(separator + 1));
-		},
+		selectModel: (modelKey) => selectModelByKey(capabilities, modelKey),
 		setThinkingLevel: (level) => capabilities.setThinkingLevel(level),
 		subscribeExecutionObservation: (handler) => session.subscribeExecutionObservations(handler),
 		dispose: () => session.dispose(),
@@ -51,13 +48,15 @@ export function bindCodingAgentSdkActiveSessionRuntime(
 		abort: (reason) => host.readSession().abort(reason),
 		readState: () => host.readSession().readState(),
 		readMessages: () => host.readSession().readMessages(),
-		selectModel: async (modelKey) => {
-			const separator = modelKey.indexOf("/");
-			if (separator < 0) return;
-			await capabilities.selectModel(modelKey.slice(0, separator), modelKey.slice(separator + 1));
-		},
+		selectModel: (modelKey) => selectModelByKey(capabilities, modelKey),
 		setThinkingLevel: (level) => capabilities.setThinkingLevel(level),
 		subscribeExecutionObservation: (handler) => host.subscribeExecutionObservations(handler),
 		dispose,
 	};
+}
+
+async function selectModelByKey(capabilities: CodingAgentSdkSessionCapabilityPort, modelKey: string): Promise<void> {
+	for (const { provider, modelId } of modelKeySplits(modelKey)) {
+		if (await capabilities.selectModel(provider, modelId)) return;
+	}
 }

@@ -2,7 +2,7 @@ import type { FetchedProviderModel, ModelsConfigData, ModelsDiagnosticsSnapshot 
 import { waitForCommittedPaint } from "@shared/lib/committed-paint";
 import { localModelsConfigAtom, modelCatalog } from "@shared/store/model-catalog";
 import { showToast } from "@shared/store/toast-atoms";
-import { isAnthropicSubscriptionToken } from "@vetta/ai/protocol";
+import { isAnthropicSubscriptionToken, splitModelKey } from "@vetta/ai/protocol";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -325,11 +325,9 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			};
 
 			const currentDefault = config.defaultModel;
-			const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+			const defaultParts = currentDefault ? splitModelKey(currentDefault, config.providers) : undefined;
 			const defaultModel =
-				currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === oldName
-					? `${nextName}/${currentDefault.slice(defaultSlash + 1)}`
-					: currentDefault;
+				defaultParts?.provider === oldName ? `${nextName}/${defaultParts.modelId}` : currentDefault;
 			await saveConfig({ ...config, defaultModel, providers: newProviders });
 			setEditingProvider(null);
 			setProviderForm({ ...emptyProvider });
@@ -347,9 +345,8 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			const newProviders = { ...config.providers };
 			delete newProviders[name];
 			const currentDefault = config.defaultModel;
-			const defaultSlash = currentDefault?.indexOf("/") ?? -1;
 			const defaultModel =
-				currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === name
+				currentDefault && splitModelKey(currentDefault, config.providers)?.provider === name
 					? undefined
 					: currentDefault;
 			await saveConfig({ ...config, defaultModel, providers: newProviders });
@@ -367,9 +364,8 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			if (!current || (current.models || []).length === 0) return;
 			void (async () => {
 				const currentDefault = config.defaultModel;
-				const defaultSlash = currentDefault?.indexOf("/") ?? -1;
 				const defaultModel =
-					currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === name
+					currentDefault && splitModelKey(currentDefault, config.providers)?.provider === name
 						? undefined
 						: currentDefault;
 				await saveConfig({

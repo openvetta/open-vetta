@@ -221,6 +221,33 @@ describe("ModelSettingsService", () => {
 		},
 	);
 
+	it("sets, resolves and clears a default model of a provider named after a URL", async () => {
+		const name = "https://api.example.com/";
+		let config: ModelsConfig = { providers: { [name]: { models: [{ id: "flash" }, { id: "pro" }] } } };
+		const service = new ModelSettingsService({
+			readConfig: async () => config,
+			writeConfig: async (next) => {
+				config = next;
+			},
+			refreshRegistry: async () => {},
+			credentials: createCredentialStore(),
+		});
+
+		await service.setDefault(`${name}/flash`);
+		expect(config.defaultModel).toBe(`${name}/flash`);
+		await expect(service.validateModelKey(`${name}/gone`)).rejects.toThrow("not found on provider");
+		// 插件入口只按第一个 `/` 拆，保存前要还原成真实的服务商。
+		await expect(
+			service.resolveModelRef({ provider: "https:", model: "/api.example.com//flash", reasoningLevel: "high" }),
+		).resolves.toEqual({ provider: name, model: "flash", reasoningLevel: "high" });
+
+		await service.upsertProvider(name, { models: [{ id: "pro" }] });
+		expect(config.defaultModel).toBeUndefined();
+		await service.setDefault(`${name}/pro`);
+		await service.removeProvider(name);
+		expect(config.defaultModel).toBeUndefined();
+	});
+
 	it("does not clear a default owned by an overlapping provider id", async () => {
 		let config: ModelsConfig = {
 			defaultModel: "a/b/c",
