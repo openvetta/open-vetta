@@ -1261,6 +1261,47 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		expect(observations).toMatchObject([{ type: "compaction.start", reason: "threshold", source: "agent" }]);
 	});
 
+	it.each([
+		["finished turns", [userMessage("own request".repeat(40), 3), assistantMessage("own reply", 90, 4)]],
+		["a single running turn", [userMessage("own request", 3), assistantMessage("own reply", 90, 4)]],
+		["nothing but the current request", [userMessage("own request", 3)]],
+	] satisfies [string, Message[]][])("folds inherited background into the summary with %s", async (_name, history) => {
+		const background = [
+			userMessage("parent request".repeat(40), 1),
+			assistantMessage("parent reply", 90, 2),
+		] satisfies Message[];
+		const transient = userMessage("provider context", 10);
+		const summarized: unknown[] = [];
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: async (preparation) => {
+				summarized.push(...preparation.messagesToSummarize);
+				return summaryOf(preparation);
+			},
+			now: () => 42,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, [...background, ...history, transient], []),
+			reason: "model_call",
+			transientMessages: [transient],
+			backgroundMessages: background,
+		};
+
+		const prepared = await runtime.prepare(input, new AbortController().signal);
+
+		expect(summarized.slice(0, 2)).toEqual(background);
+		expect(prepared.compaction?.reason).toBe("threshold");
+		const texts = prepared.messages.map(messageText);
+		expect(texts.slice(0, 2)).toEqual([
+			`${COMPACTION_SUMMARY_PREFIX}summary${COMPACTION_SUMMARY_SUFFIX}`,
+			"provider context",
+		]);
+		expect(texts.some((text) => text.startsWith("parent"))).toBe(false);
+		expect(texts.length).toBeGreaterThan(2);
+	});
+
 	it("compacts and retries only the first matching-model overflow without retaining the error message", async () => {
 		const overflow = overflowAssistantMessage(4);
 		const messages = [

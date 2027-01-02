@@ -1,4 +1,5 @@
 import type { Message, StopReason } from "@vetta/ai";
+import { selectConversationDocumentEntries } from "../conversation/commands.js";
 import type { ConversationDocument, ConversationDocumentReader } from "../conversation/document.js";
 import type { RuntimeFailure } from "../failure-contract.js";
 import { runtimeFailureFromAIErrorDetails } from "../failure-projection.js";
@@ -85,6 +86,7 @@ interface ContextCheckpointPreparation {
 	readonly snapshot: RuntimeSnapshot;
 	readonly modelBinding?: RuntimeTurnModelBinding;
 	readonly providerMessages: readonly Message[];
+	readonly backgroundMessages: readonly Message[];
 	readonly compactionSourceDocument?: ConversationDocument;
 	readonly request: TurnEngineContextCheckpointRequest;
 	readonly state: MutableTurnState;
@@ -359,8 +361,18 @@ export class TurnPipeline {
 			state.started = true;
 
 			await this.enterStage(state.sessionId, turnId, "context_assembly");
+			const backgroundMessages = hasAbsorbedBackground(conversationDocument)
+				? []
+				: await this.collectProviderMessages(
+						snapshot.contextProviders.filter(({ placement }) => placement === "background"),
+						state.sessionId,
+						turnId,
+						conversation,
+						input,
+						signal,
+					);
 			const providerMessages = await this.collectProviderMessages(
-				snapshot.contextProviders,
+				snapshot.contextProviders.filter(({ placement }) => placement !== "background"),
 				state.sessionId,
 				turnId,
 				conversation,
@@ -386,14 +398,16 @@ export class TurnPipeline {
 			const historyMessages = projectRuntimeModelMessages(modelHistory);
 			const assembledMessages = input
 				? [
+						...backgroundMessages,
 						...historyMessages,
 						...providerMessages,
 						...inputContextMessages,
 						input.message,
 						...trailingContextMessages,
 					]
-				: [...historyMessages, ...providerMessages, ...inputContextMessages];
+				: [...backgroundMessages, ...historyMessages, ...providerMessages, ...inputContextMessages];
 			let contextMessages = reconcileRuntimeMessageEnvelopes(assembledMessages, [
+				...backgroundMessages.map(toRuntimeMessageEnvelope),
 				...modelHistory,
 				...providerMessages.map(toRuntimeMessageEnvelope),
 				...turnMessageEnvelopes,
@@ -406,6 +420,7 @@ export class TurnPipeline {
 				messages: assembledMessages,
 				historyMessages,
 				transientMessages: providerMessages,
+				backgroundMessages,
 				reason: "turn_start" as const,
 				tokenBudget: snapshot.tokenBudget,
 				reservedOutputTokens: snapshot.reservedOutputTokens,
@@ -547,6 +562,7 @@ export class TurnPipeline {
 						snapshot,
 						modelBinding,
 						providerMessages,
+						backgroundMessages,
 						compactionSourceDocument:
 							request.reason === "model_call" && (request.modelCallIndex ?? 0) === 0
 								? conversationDocument
@@ -728,6 +744,7 @@ export class TurnPipeline {
 			messages: request.messages,
 			historyMessages,
 			transientMessages: checkpoint.providerMessages,
+			backgroundMessages: hasAbsorbedBackground(currentDocument) ? [] : checkpoint.backgroundMessages,
 			reason: request.reason,
 			modelCallIndex: request.modelCallIndex,
 			triggeringAssistantMessage: request.assistantMessage,
@@ -1233,6 +1250,19 @@ async function attachInputRequestPreparer(
 			if (errors.length > 0) throw new AggregateError(errors, "Failed to release Prompt input generation");
 		},
 	};
+}
+
+/**
+ * Automatic compaction summarizes the background together with the history, so the active branch's
+ * summary replaces it. Manual compaction only sees the conversation document and leaves it in place.
+ */
+function hasAbsorbedBackground(document: ConversationDocument | undefined): boolean {
+	return (
+		document !== undefined &&
+		selectConversationDocumentEntries(document).some(
+			(entry) => entry.type === "compaction" && (entry.reason === "threshold" || entry.reason === "overflow"),
+		)
+	);
 }
 
 function projectConversationContext(

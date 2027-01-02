@@ -341,6 +341,7 @@ function createForkContextFeature(messages: readonly Message[]): AgentFeatureDef
 				contextProviders: [
 					{
 						id: "coding-agent-parent-context",
+						placement: "background",
 						provide: async () => snapshot,
 					},
 				],
